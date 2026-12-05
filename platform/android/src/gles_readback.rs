@@ -45,9 +45,7 @@ impl std::fmt::Display for GlesReadbackError {
                 formatter.write_str("GLES readback dimensions are out of range")
             }
             Self::BufferTooLarge => formatter.write_str("GLES readback buffer is too large"),
-            Self::AllocationFailed => {
-                formatter.write_str("GLES readback buffer allocation failed")
-            }
+            Self::AllocationFailed => formatter.write_str("GLES readback buffer allocation failed"),
             Self::Gl(code) => write!(formatter, "OpenGL ES readback error ({code:#x})"),
         }
     }
@@ -62,10 +60,8 @@ impl From<GlesRendererError> for GlesReadbackError {
 }
 
 pub(super) fn read_pixels(size: RenderSize) -> Result<Vec<Pixel>, GlesReadbackError> {
-    let width =
-        i32::try_from(size.width).map_err(|_| GlesReadbackError::DimensionsOutOfRange)?;
-    let height =
-        i32::try_from(size.height).map_err(|_| GlesReadbackError::DimensionsOutOfRange)?;
+    let width = i32::try_from(size.width).map_err(|_| GlesReadbackError::DimensionsOutOfRange)?;
+    let height = i32::try_from(size.height).map_err(|_| GlesReadbackError::DimensionsOutOfRange)?;
     let pixel_count = (size.width as usize)
         .checked_mul(size.height as usize)
         .ok_or(GlesReadbackError::BufferTooLarge)?;
