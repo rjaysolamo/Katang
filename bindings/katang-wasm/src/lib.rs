@@ -34,9 +34,9 @@ impl WasmAnimation {
     }
 
     /// Advances the animation and returns normalized progress when a frame exists.
-    pub fn tick(&mut self, now_ms: f64) -> Result<Option<f64>, JsValue> {
+    pub fn tick(&mut self, now_ms: f64) -> Result<f64, JsValue> {
         validate_finite(now_ms, "now_ms")?;
-        Ok(self.inner.tick(now_ms).map(|frame| frame.progress))
+        Ok(self.inner.tick(now_ms).map_or(f64::NAN, |frame| frame.progress))
     }
 
     /// Pauses the animation at a monotonic timestamp.
@@ -106,9 +106,9 @@ impl WasmTween {
     }
 
     /// Samples the interpolated scalar value, or returns None if no frame exists.
-    pub fn tick(&mut self, now_ms: f64) -> Result<Option<f64>, JsValue> {
+    pub fn tick(&mut self, now_ms: f64) -> Result<f64, JsValue> {
         validate_finite(now_ms, "now_ms")?;
-        Ok(self.inner.tick(now_ms).map(|frame| frame.value))
+        Ok(self.inner.tick(now_ms).map_or(f64::NAN, |frame| frame.value))
     }
 
     /// Cancels the tween.
