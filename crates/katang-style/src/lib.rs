@@ -8,6 +8,7 @@ use katang_visual::{Color, Opacity};
 mod component;
 mod layout;
 mod responsive;
+mod transition;
 pub use component::{
     ButtonStyle, ButtonVariant, CardStyle, ComponentStyle, InputState, InputStyle,
 };
@@ -15,6 +16,7 @@ pub use layout::{
     AlignItems, FlexDirection, FlexWrap, Gap, JustifyContent, LayoutError, LayoutStyle,
 };
 pub use responsive::{Breakpoint, Responsive, ResponsiveError};
+pub use transition::{StyleTransition, TransitionError, TransitionSpec};
 
 /// Units supported by a length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

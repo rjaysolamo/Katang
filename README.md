@@ -221,6 +221,21 @@ bash tools/katang.sh render-example
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
 
+## Component state transitions
+
+The `katang-style` crate provides deterministic typed transitions for animatable component properties. `StyleTransition<T>` reuses KATANG's shared tween, easing, and interpolation primitives; hosts supply monotonic timestamps for playback and sampling. Transitions can be paused, resumed, cancelled, and retargeted from the most recently sampled value when an interaction interrupts an in-flight change. The API does not own clocks, render components, or prescribe platform interaction behavior.
+
+```rust
+use katang_easing::Ease;
+use katang_style::{StyleTransition, TransitionSpec};
+
+let spec = TransitionSpec::new(180.0, Ease::OutCubic);
+let mut opacity = StyleTransition::new(0.0_f64, 1.0, spec);
+opacity.play(0.0);
+let frame = opacity.tick(90.0);
+assert_eq!(frame.map(|sample| sample.value), Some(0.875));
+```
+
 ## Community
 
 Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
