@@ -56,6 +56,12 @@ impl Ease {
             0.0
         };
 
+        // Preserve endpoints exactly, including curves with floating-point
+        // arithmetic whose formulas can otherwise produce 0.9999999999999998.
+        if t == 0.0 || t == 1.0 {
+            return t;
+        }
+
         match self {
             Self::Linear => t,
             Self::InQuad => t * t,
@@ -87,15 +93,12 @@ impl Ease {
                 if t < 0.5 {
                     (2.0 * t).powi(2) * ((c2 + 1.0) * 2.0 * t - c2) / 2.0
                 } else {
-                    ((2.0 * t - 2.0).powi(2)
-                        * ((c2 + 1.0) * (t * 2.0 - 2.0) + c2)
+                    ((2.0 * t - 2.0).powi(2) * ((c2 + 1.0) * (t * 2.0 - 2.0) + c2)
                         + 2.0)
                         / 2.0
                 }
             }
-            Self::OutExpo if t == 1.0 => 1.0,
             Self::OutExpo => 1.0 - 2.0_f64.powf(-10.0 * t),
-            Self::OutElastic if t == 0.0 || t == 1.0 => t,
             Self::OutElastic => {
                 let c4 = 2.0 * std::f64::consts::PI / 3.0;
                 2.0_f64.powf(-10.0 * t) * ((t * 10.0 - 0.75) * c4).sin() + 1.0
