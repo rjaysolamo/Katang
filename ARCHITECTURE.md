@@ -39,7 +39,7 @@ The host owns the event loop and supplies monotonic frame timestamps. The render
 
 ### 4. Platform runtimes
 
-The `katang-runtime` crate provides the platform-neutral lifecycle boundary: start, suspend, resume, stop, monotonic timestamp validation, and frame-demand signaling. Native hosts adapt their own callbacks into this contract. The crate intentionally does not own OS event loops or platform resources.
+The `katang-runtime` crate provides the platform-neutral lifecycle boundary: start, suspend, resume, stop, monotonic timestamp validation, and frame-demand signaling. Its `ScheduledRuntime` bridge advances `katang-scheduler` using the host timestamp and reports whether scheduled or running animations still need frames. Native hosts adapt their own callbacks into this contract. The crate intentionally does not own OS event loops or platform resources.
 
 Translate platform frame callbacks into monotonic timestamps and advance the shared engine:
 - Native: iOS/Android frame drivers and a stable native ABI.
@@ -98,7 +98,7 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 - **M4 — Advanced keyframes:** completed.
 - **M5 — Visual effects model:** completed; renderer-independent Rust visual parameter types.
 - **M6 — Rendering foundation:** completed; Rust rendering interfaces, host-driven frame contract, and CPU reference backend.
-- **M7 — Native platform support:** in progress; platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination.
+- **M7 — Native platform support:** in progress; platform-neutral runtime lifecycle, scheduler integration, monotonic frame validation, and suspend/resume coordination.
 - **M8 — Performance and v1.0:** planned; profiling, benchmarks, and API stabilization.
 
 Every platform runtime consumes the shared Rust animation semantics rather than reimplementing timing, easing, or interpolation.
