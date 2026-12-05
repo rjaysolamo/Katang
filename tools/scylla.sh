@@ -20,12 +20,14 @@ Commands:
   security          Run cargo-audit, cargo-deny, and cargo-machete (install separately)
   example           Run the typed tween example
   scheduler-example Run the multi-animation scheduler example
+  spring-example    Run the analytical spring example
   help              Show this help
 
 Examples:
   ./tools/scylla.sh check
   ./tools/scylla.sh example
   ./tools/scylla.sh scheduler-example
+  ./tools/scylla.sh spring-example
   ./tools/scylla.sh wasm
 USAGE
 }
@@ -72,6 +74,9 @@ case "$command" in
         ;;
     scheduler-example)
         cargo run -p scylla-scheduler --example basic_scheduler
+        ;;
+    spring-example)
+        cargo run -p scylla-spring --example basic_spring
         ;;
     help|-h|--help)
         usage
