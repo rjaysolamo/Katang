@@ -335,6 +335,42 @@ mod tests {
             Err(RuntimeError::NonMonotonicTimestamp)
         );
         assert_eq!(runtime.callback().steps.len(), 1);
+        assert!(runtime.frame_requested());
+    }
+
+    #[test]
+    fn request_frame_is_ignored_while_suspended_or_stopped() {
+        let mut runtime = NativeRuntime::new(Recorder::default());
+        runtime.start();
+        runtime.suspend();
+        runtime.request_frame();
+        assert!(!runtime.frame_requested());
+
+        runtime.resume();
+        assert!(runtime.frame_requested());
+        runtime.stop();
+        runtime.request_frame();
+        assert!(!runtime.frame_requested());
+    }
+
+    #[test]
+    fn repeated_lifecycle_calls_preserve_frame_demand() {
+        let mut runtime = NativeRuntime::new(Recorder::default());
+        runtime.start();
+        runtime.start();
+        assert!(runtime.frame_requested());
+
+        runtime.suspend();
+        runtime.suspend();
+        assert!(!runtime.frame_requested());
+
+        runtime.resume();
+        runtime.resume();
+        assert!(runtime.frame_requested());
+
+        runtime.stop();
+        runtime.stop();
+        assert!(!runtime.frame_requested());
     }
 
     #[test]
