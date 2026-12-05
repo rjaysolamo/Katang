@@ -52,7 +52,9 @@ dependencies = [
 name = "katang-runtime"
 version = "0.1.0"
 dependencies = [
+ "katang-core",
  "katang-render",
+ "katang-scheduler",
 ]
 
 [[package]]
