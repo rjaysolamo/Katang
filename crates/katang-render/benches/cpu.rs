@@ -38,8 +38,8 @@ fn benchmark_render(rectangle_count: usize) {
         );
         frame.push(DrawCommand::FillRect {
             rect: Rect::new(
-                (column * 28) as f64,
-                (row * 28) as f64,
+                (column * 24) as f64,
+                (row * 16) as f64,
                 24.0,
                 24.0,
             ),
