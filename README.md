@@ -32,6 +32,8 @@ Early development. Public APIs may change. WebAssembly support is a foundation; 
 | `scylla-tween` | Typed tween composition |
 | `scylla-timeline` | Timeline scheduling |
 | `scylla-scheduler` | Generic multi-animation scheduler with stable handles |
+| `scylla-spring` | Analytical damped springs for scalar and 2D values |
+| `scylla-transform` | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation |
 | `scylla-wasm` | Initial WebAssembly binding |
 
 ## Quick start
@@ -56,6 +58,7 @@ Run the complete example:
 ```bash
 cargo run -p scylla-tween --example basic_tween
 cargo run -p scylla-scheduler --example basic_scheduler
+cargo run -p scylla-spring --example basic_spring
 ```
 
 The host supplies timestamps from its monotonic clock. The same tween logic can run under a browser scheduler or a native mobile frame driver.
@@ -63,6 +66,28 @@ The host supplies timestamps from its monotonic clock. The same tween logic can 
 ## Modern motion
 
 Scylla includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds (for example, opacity).
+
+## 3D transforms
+
+The `scylla-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and composable translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
+
+## Spring physics
+
+Use `scylla-spring` for physically-based motion. It solves underdamped, critically damped, and overdamped springs analytically, supports scalar and 2D values, preserves velocity when retargeted, and implements `AnimationDriver` so springs can use the M2 scheduler.
+
+```rust
+use scylla_spring::{Spring, SpringConfig};
+
+let config = SpringConfig::new(1.0, 170.0, 26.0)?;
+let mut spring = Spring::new(0.0_f64, 320.0, config)?;
+spring.play(0.0);
+
+if let Some(frame) = spring.tick(16.67) {
+    println!("x = {}", frame.value);
+}
+```
+
+Run `cargo run -p scylla-spring --example basic_spring` for a complete example.
 
 ## 3D transforms
 
