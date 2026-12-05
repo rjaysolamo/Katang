@@ -17,6 +17,7 @@ Commands:
   lint              Run Clippy with warnings denied
   docs              Build Rust API documentation
   wasm              Build the WebAssembly binding (requires wasm32-unknown-unknown)
+  wasm-sdk          Build the WASM binding and TypeScript package (requires wasm-pack and npm)
   security          Run cargo-audit, cargo-deny, and cargo-machete (install separately)
   example           Run the typed tween example
   scheduler-example Run the multi-animation scheduler example
@@ -29,6 +30,7 @@ Examples:
   ./tools/katang.sh scheduler-example
   ./tools/katang.sh spring-example
   ./tools/katang.sh wasm
+  ./tools/katang.sh wasm-sdk
 USAGE
 }
 
@@ -57,6 +59,9 @@ case "$command" in
         ;;
     wasm)
         cargo build -p katang-wasm --target wasm32-unknown-unknown --release
+        ;;
+    wasm-sdk)
+        (cd bindings/katang-wasm/npm && npm run build)
         ;;
     security)
         for tool in cargo-audit cargo-deny cargo-machete; do
