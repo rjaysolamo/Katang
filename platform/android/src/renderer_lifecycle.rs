@@ -52,9 +52,15 @@ impl std::fmt::Display for RendererLifecycleError {
             Self::Detached => formatter.write_str("renderer has no attached surface"),
             Self::InvalidSize => formatter.write_str("render target dimensions must be non-zero"),
             Self::InvalidTransition => formatter.write_str("invalid renderer lifecycle transition"),
-            Self::SubmissionInFlight => formatter.write_str("a frame submission is already in flight"),
-            Self::UnknownSubmission => formatter.write_str("submission does not match the outstanding frame"),
-            Self::SubmissionIdsExhausted => formatter.write_str("renderer submission identifiers exhausted"),
+            Self::SubmissionInFlight => {
+                formatter.write_str("a frame submission is already in flight")
+            }
+            Self::UnknownSubmission => {
+                formatter.write_str("submission does not match the outstanding frame")
+            }
+            Self::SubmissionIdsExhausted => {
+                formatter.write_str("renderer submission identifiers exhausted")
+            }
         }
     }
 }
@@ -183,10 +189,7 @@ impl RendererLifecycle {
     }
 
     /// Releases the in-flight slot after the backend observes completion.
-    pub fn complete_submission(
-        &mut self,
-        id: SubmissionId,
-    ) -> Result<(), RendererLifecycleError> {
+    pub fn complete_submission(&mut self, id: SubmissionId) -> Result<(), RendererLifecycleError> {
         if self.in_flight != Some(id) {
             return Err(RendererLifecycleError::UnknownSubmission);
         }
@@ -219,7 +222,9 @@ mod tests {
         renderer.resize(size(800, 600)).expect("resize");
         renderer.suspend().expect("suspend");
         assert_eq!(renderer.state(), RendererState::Suspended(size(800, 600)));
-        renderer.resize(size(1024, 768)).expect("resize while suspended");
+        renderer
+            .resize(size(1024, 768))
+            .expect("resize while suspended");
         renderer.resume().expect("resume");
         assert_eq!(renderer.state(), RendererState::Ready(size(1024, 768)));
         renderer.detach().expect("detach");
