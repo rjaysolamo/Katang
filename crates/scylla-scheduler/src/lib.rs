@@ -214,7 +214,7 @@ mod tests {
 
     #[test]
     fn pause_resume_and_cancel_target_only_the_requested_handle() {
-        let mut scheduler = Scheduler::new();
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let first = scheduler.add(animation(100.0)).expect("first handle");
         let second = scheduler.add(animation(100.0)).expect("second handle");
         scheduler.play(first, 0.0).expect("first starts");
@@ -231,7 +231,7 @@ mod tests {
 
     #[test]
     fn removes_finished_animations_without_reusing_handles() {
-        let mut scheduler = Scheduler::new();
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let handle = scheduler.add(animation(0.0)).expect("handle");
         scheduler.play(handle, 0.0).expect("starts");
         scheduler.tick(0.0, |_, _| {});
@@ -243,7 +243,7 @@ mod tests {
 
     #[test]
     fn rejects_unknown_handles() {
-        let mut scheduler = Scheduler::new();
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
         assert_eq!(
             scheduler.cancel(AnimationHandle(99)),
             Err(SchedulerError::UnknownHandle)
@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn ignores_non_finite_timestamps() {
-        let mut scheduler = Scheduler::new();
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let handle = scheduler.add(animation(100.0)).expect("handle");
         scheduler.play(handle, 0.0).expect("starts");
         assert_eq!(scheduler.tick(f64::NAN, |_, _| {}), 0);
