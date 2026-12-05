@@ -11,6 +11,7 @@ description = "Android Choreographer frame callback adapter for KATANG"
 [workspace]
 
 [dependencies]
+katang-render = { path = "../../crates/katang-render" }
 katang-runtime = { path = "../../crates/katang-runtime" }
 
 [target.'cfg(target_os = "android")'.dependencies]
