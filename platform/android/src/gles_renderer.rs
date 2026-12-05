@@ -211,6 +211,32 @@ impl GlesRenderer {
             .map_err(GlesRendererError::Lifecycle)
     }
 
+    /// Reattaches the renderer to a replacement Android native window.
+    ///
+    /// The EGL display and GLES context are retained. A new window surface is
+    /// created and made current before the previous surface is destroyed.
+    /// Call this from the host's native-window-created/recreated lifecycle event.
+    pub fn replace_window(&mut self, window: NativeWindow) -> Result<(), GlesRendererError> {
+        if self.lifecycle.in_flight().is_some() {
+            return Err(GlesRendererError::Lifecycle(
+                RendererLifecycleError::SubmissionInFlight,
+            ));
+        }
+        let size = self.context.replace_window(window)?;
+        self.lifecycle
+            .recreate_surface(size)
+            .map_err(GlesRendererError::Lifecycle)?;
+        let width =
+            i32::try_from(size.width).map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
+        let height =
+            i32::try_from(size.height).map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
+        // SAFETY: the retained GLES context is current on the render thread
+        // with the replacement window surface bound.
+        unsafe { glViewport(0, 0, width, height) };
+        check_gl()?;
+        Ok(())
+    }
+
     /// Refreshes the viewport from the current native-window pixel dimensions.
     pub fn resize(&mut self) -> Result<(), GlesRendererError> {
         let size = self.context.refresh_size()?;
