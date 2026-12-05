@@ -252,13 +252,27 @@ impl<T: Interpolate> KeyframeTrack<T> {
 
 impl<T: Interpolate> AnimationDriver for KeyframeTrack<T> {
     type Frame = KeyframeFrame<T>;
-    fn state(&self) -> AnimationState { KeyframeTrack::state(self) }
-    fn play(&mut self, now_ms: f64) { KeyframeTrack::play(self, now_ms); }
-    fn pause(&mut self, now_ms: f64) { KeyframeTrack::pause(self, now_ms); }
-    fn resume(&mut self, now_ms: f64) { KeyframeTrack::resume(self, now_ms); }
-    fn cancel(&mut self) { KeyframeTrack::cancel(self); }
-    fn reset(&mut self) { KeyframeTrack::reset(self); }
-    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> { KeyframeTrack::tick(self, now_ms) }
+    fn state(&self) -> AnimationState {
+        KeyframeTrack::state(self)
+    }
+    fn play(&mut self, now_ms: f64) {
+        KeyframeTrack::play(self, now_ms);
+    }
+    fn pause(&mut self, now_ms: f64) {
+        KeyframeTrack::pause(self, now_ms);
+    }
+    fn resume(&mut self, now_ms: f64) {
+        KeyframeTrack::resume(self, now_ms);
+    }
+    fn cancel(&mut self) {
+        KeyframeTrack::cancel(self);
+    }
+    fn reset(&mut self) {
+        KeyframeTrack::reset(self);
+    }
+    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> {
+        KeyframeTrack::tick(self, now_ms)
+    }
 }
 
 #[cfg(test)]
@@ -299,7 +313,8 @@ mod tests {
                 Keyframe::new(0.0, 0.0, Ease::Linear),
                 Keyframe::new(10.0, 1.0, Ease::Linear),
                 Keyframe::new(5.0, 2.0, Ease::Linear),
-            ]).err(),
+            ])
+            .err(),
             Some(KeyframeError::InvalidKeyframeTime)
         );
     }
