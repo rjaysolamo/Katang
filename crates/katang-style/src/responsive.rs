@@ -130,10 +130,7 @@ mod tests {
             Breakpoint::new(f64::INFINITY),
             Err(ResponsiveError::NonFiniteWidth)
         );
-        assert_eq!(
-            Breakpoint::new(-1.0),
-            Err(ResponsiveError::NegativeWidth)
-        );
+        assert_eq!(Breakpoint::new(-1.0), Err(ResponsiveError::NegativeWidth));
         assert_eq!(Breakpoint::new(0.0).map(Breakpoint::min_width), Ok(0.0));
         assert_eq!(Breakpoint::new(-0.0), Breakpoint::new(0.0));
     }
@@ -193,16 +190,14 @@ mod tests {
 
         let styles = Responsive::new(Style::new().display(Display::Block))
             .at(Breakpoint::new(600.0)?, Style::new().display(Display::Flex))?;
-        let layouts = Responsive::new(LayoutStyle::new().direction(FlexDirection::Column))
-            .at(
-                Breakpoint::new(600.0)?,
-                LayoutStyle::new().direction(FlexDirection::Row),
-            )?;
-        let typography = Responsive::new(TextStyle::new().align(TextAlign::Start))
-            .at(
-                Breakpoint::new(600.0)?,
-                TextStyle::new().align(TextAlign::Center),
-            )?;
+        let layouts = Responsive::new(LayoutStyle::new().direction(FlexDirection::Column)).at(
+            Breakpoint::new(600.0)?,
+            LayoutStyle::new().direction(FlexDirection::Row),
+        )?;
+        let typography = Responsive::new(TextStyle::new().align(TextAlign::Start)).at(
+            Breakpoint::new(600.0)?,
+            TextStyle::new().align(TextAlign::Center),
+        )?;
 
         assert_eq!(styles.resolve(700.0)?.display_value(), Some(Display::Flex));
         assert_eq!(
