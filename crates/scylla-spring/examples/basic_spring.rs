@@ -31,7 +31,7 @@ fn main() {
     }
 
     // Retargeting preserves the spring's current position and velocity.
-    let now_ms = 2_000.0;
+    let now_ms = 2_100.0;
     if let Err(error) = spring.set_target(80.0, now_ms) {
         eprintln!("Could not retarget spring: {error:?}");
         return;
