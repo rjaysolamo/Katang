@@ -136,7 +136,7 @@ impl LayoutStyle {
     /// Values set in `overrides` take precedence. Properties absent from
     /// `overrides` retain their value from this style.
     #[must_use]
-    pub const fn overlay(self, overrides: Self) -> Self {
+    pub fn overlay(self, overrides: Self) -> Self {
         Self {
             direction: overrides.direction.or(self.direction),
             wrap: overrides.wrap.or(self.wrap),
