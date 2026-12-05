@@ -2,7 +2,7 @@
 
 use katang_render::Rect;
 
-#[cfg(test)]
+#[cfg(any(target_os = "android", test))]
 use katang_render::{Pixel, RenderSize};
 
 /// Returns whether a rectangle has finite coordinates and non-negative extents.
@@ -20,8 +20,8 @@ pub(crate) fn is_valid_rect(rect: Rect) -> bool {
         && (rect.y + rect.height).is_finite()
 }
 
-#[cfg(test)]
-fn decode_bottom_up_rgba(size: RenderSize, bytes: &[u8]) -> Option<Vec<Pixel>> {
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn decode_bottom_up_rgba(size: RenderSize, bytes: &[u8]) -> Option<Vec<Pixel>> {
     let pixel_count = (size.width as usize).checked_mul(size.height as usize)?;
     if bytes.len() != pixel_count.checked_mul(4)? {
         return None;
