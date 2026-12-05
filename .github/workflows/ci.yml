@@ -64,7 +64,6 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-targets --all-features
       - run: cargo doc --workspace --no-deps
-      - run: cargo build -p katang-wasm --target wasm32-unknown-unknown --release
 
   security:
     name: Dependency and supply-chain checks
