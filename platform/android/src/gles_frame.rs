@@ -42,9 +42,7 @@ impl GlesRenderer {
         let mut results = Vec::new();
         results
             .try_reserve_exact(cases.len())
-            .map_err(|_| GlesParityError::Comparison(ParityError::Reference(
-                katang_render::RenderError::TargetTooLarge,
-            )))?;
+            .map_err(|_| GlesParityError::Comparison(ParityError::AllocationFailed))?;
         for case in cases {
             let gpu_pixels = self
                 .render_frame_with_readback(&case.frame)
