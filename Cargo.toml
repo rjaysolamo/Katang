@@ -1,0 +1,45 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/scylla-core",
+    "crates/scylla-easing",
+    "crates/scylla-interpolate",
+    "crates/scylla-timeline",
+    "bindings/scylla-wasm",
+]
+default-members = [
+    "crates/scylla-core",
+    "crates/scylla-easing",
+    "crates/scylla-interpolate",
+    "crates/scylla-timeline",
+    "bindings/scylla-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.80"
+repository = "https://github.com/rjaysolamo/scylla"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+opt-level = 3
+panic = "abort"
+strip = "symbols"
+
+[profile.bench]
+lto = "thin"
+codegen-units = 1

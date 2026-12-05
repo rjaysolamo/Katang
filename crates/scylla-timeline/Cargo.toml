@@ -1,0 +1,13 @@
+[package]
+name = "scylla-timeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Deterministic timeline primitives for Scylla"
+
+[dependencies]
+scylla-core = { path = "../scylla-core" }
+
+[lints]
+workspace = true
