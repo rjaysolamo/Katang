@@ -40,6 +40,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
+| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
 
 ## Quick start
 
@@ -143,6 +144,10 @@ assert_eq!(output.size().width, 320);
 ```
 
 The CPU backend is a correctness baseline, not a performance renderer. GPU acceleration and native surface integration remain later milestones.
+
+## Native runtime boundary
+
+The `katang-runtime` crate coordinates host-driven frame callbacks with runtime lifecycle. It validates monotonic timestamps, calculates frame deltas, supports suspend/resume without counting background time, and stops requesting frames when the callback reports no active work. The host still owns the native event loop and supplies timestamps; this crate does not bind to a specific operating system or graphics API.
 
 ## 3D transforms
 

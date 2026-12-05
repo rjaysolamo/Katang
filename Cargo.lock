@@ -49,6 +49,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "katang-runtime"
+version = "0.1.0"
+dependencies = [
+ "katang-render",
+]
+
+[[package]]
 name = "katang-render"
 version = "0.1.0"
 dependencies = [

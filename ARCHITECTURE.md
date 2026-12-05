@@ -19,6 +19,7 @@ Owns deterministic time progression, lifecycle, easing, interpolation, tweens, t
 - Typed keyframe tracks and playback composition (`katang-keyframes`)
 - Renderer-independent color, gradient, opacity, blur, shadow, and glow values (`katang-visual`)
 - Backend-independent draw commands and deterministic CPU reference rendering (`katang-render`)
+- Host lifecycle and monotonic frame coordination (`katang-runtime`)
 
 The engine must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
 
@@ -37,6 +38,8 @@ The `katang-render` crate defines draw commands, a backend contract, a host-driv
 The host owns the event loop and supplies monotonic frame timestamps. The rendering crate does not create timers, threads, windows, or platform resources.
 
 ### 4. Platform runtimes
+
+The `katang-runtime` crate provides the platform-neutral lifecycle boundary: start, suspend, resume, stop, monotonic timestamp validation, and frame-demand signaling. Native hosts adapt their own callbacks into this contract. The crate intentionally does not own OS event loops or platform resources.
 
 Translate platform frame callbacks into monotonic timestamps and advance the shared engine:
 - Native: iOS/Android frame drivers and a stable native ABI.
@@ -73,8 +76,8 @@ Neon/glow, blur, shadows, gradients, particles, and lighting should be represent
 3. **M3 — Spring physics:** analytical damped springs for typed values. Completed.
 4. **M4 — Advanced keyframes:** typed tracks, per-segment easing, repeat/reverse playback, and scheduler integration. Completed.
 5. **M5 — Visual effects model:** renderer-independent Rust types for color, gradients, opacity, blur, shadow, and glow. Completed.
-6. **M6 — Rendering foundation:** Rust rendering interfaces, host-driven frame contract, and CPU reference backend. In progress.
-7. **M7 — Native platform support:** Rust-native frame drivers and platform integration boundaries.
+6. **M6 — Rendering foundation:** Rust rendering interfaces, host-driven frame contract, and CPU reference backend. Completed.
+7. **M7 — Native platform support:** Rust-native frame lifecycle and platform integration boundaries. In progress.
 8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
 
 Each milestone ships in a reviewable PR with tests and documentation. GPU acceleration remains a rendering capability, not a requirement for the core crate to compile.
@@ -94,8 +97,8 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 - **M3 — Spring physics:** completed.
 - **M4 — Advanced keyframes:** completed.
 - **M5 — Visual effects model:** completed; renderer-independent Rust visual parameter types.
-- **M6 — Rendering foundation:** in progress; Rust rendering interfaces, host-driven frame contract, and CPU reference backend.
-- **M7 — Native platform support:** planned; Rust-native platform integration boundaries.
+- **M6 — Rendering foundation:** completed; Rust rendering interfaces, host-driven frame contract, and CPU reference backend.
+- **M7 — Native platform support:** in progress; platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination.
 - **M8 — Performance and v1.0:** planned; profiling, benchmarks, and API stabilization.
 
 Every platform runtime consumes the shared Rust animation semantics rather than reimplementing timing, easing, or interpolation.
