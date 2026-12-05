@@ -94,7 +94,12 @@ pub enum DrawCommand {
     /// Replace the complete target with a solid color.
     Clear(Color),
     /// Alpha-composite a filled rectangle over the target.
-    FillRect { rect: Rect, color: Color },
+    FillRect {
+        /// Rectangle geometry in pixel coordinates.
+        rect: Rect,
+        /// Fill color used for alpha compositing.
+        color: Color,
+    },
 }
 
 /// A sequence of draw commands for one frame.
