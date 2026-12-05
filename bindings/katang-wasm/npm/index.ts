@@ -1,4 +1,4 @@
-import init, { WasmTween } from "./pkg/katang_wasm";
+import { WasmTween } from "./pkg/katang_wasm";
 
 export type Easing =
   | "linear"
@@ -33,8 +33,7 @@ export class KatangTween {
   private constructor(private readonly inner: WasmTween) {}
 
   /** Initializes the WASM module and creates a tween. */
-  static async create(options: TweenOptions): Promise<KatangTween> {
-    await init();
+  static create(options: TweenOptions): KatangTween {
     const inner = new WasmTween(
       options.from,
       options.to,
