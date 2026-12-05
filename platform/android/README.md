@@ -59,10 +59,9 @@ frames.start()?;
 // Started/resumed -> frames.resume()
 // Paused          -> frames.suspend()
 // Destroyed       -> frames.stop()
-// New work         -> frames.request_frame()
-//
 // For scheduled animations, use with_runtime_mut to access the runtime's
-// callback and add work before requesting the next frame.
+// callback and add work. That method requests one wake-up frame automatically
+// when the runtime is running; subsequent scheduling follows FrameCallback.
 # Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
