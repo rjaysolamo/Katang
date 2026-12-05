@@ -145,6 +145,7 @@ impl<T: Interpolate> KeyframeTrack<T> {
     pub fn pause(&mut self, now_ms: f64) {
         if now_ms.is_finite()
             && self.state == AnimationState::Running
+            && self.started_at_ms.is_some_and(|started| now_ms >= started)
             && self.last_tick_ms.map_or(true, |last| now_ms >= last)
         {
             self.paused_at_ms = Some(now_ms);
@@ -195,6 +196,9 @@ impl<T: Interpolate> KeyframeTrack<T> {
             return None;
         }
         let started_at = self.started_at_ms?;
+        if now_ms < started_at {
+            return None;
+        }
         let elapsed = (now_ms - started_at - self.paused_total_ms).max(0.0);
         self.last_tick_ms = Some(now_ms);
 
@@ -364,6 +368,15 @@ mod tests {
             1
         );
         assert_eq!(value, Some(25.0));
+    }
+
+    #[test]
+    fn ignores_pause_timestamps_before_playback_starts() {
+        let mut animation = track();
+        animation.play(100.0);
+        animation.pause(50.0);
+        assert_eq!(animation.state(), AnimationState::Running);
+        assert_eq!(animation.tick(150.0).expect("sample").value, 100.0);
     }
 
     #[test]
