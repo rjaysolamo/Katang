@@ -65,6 +65,7 @@ version = "0.1.0"
 dependencies = [
  "scylla-core",
  "scylla-interpolate",
+ "scylla-scheduler",
 ]
 
 [[package]]
