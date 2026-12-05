@@ -10,11 +10,15 @@ pub struct FrameTimestamp(u64);
 impl FrameTimestamp {
     /// Creates a timestamp from monotonic nanoseconds supplied by the host.
     #[must_use]
-    pub const fn from_nanos(nanos: u64) -> Self { Self(nanos) }
+    pub const fn from_nanos(nanos: u64) -> Self {
+        Self(nanos)
+    }
 
     /// Returns the timestamp in nanoseconds.
     #[must_use]
-    pub const fn as_nanos(self) -> u64 { self.0 }
+    pub const fn as_nanos(self) -> u64 {
+        self.0
+    }
 
     /// Returns elapsed nanoseconds when earlier is not later than this timestamp.
     #[must_use]
@@ -44,7 +48,9 @@ pub struct RenderSize {
 impl RenderSize {
     /// Creates a render size.
     #[must_use]
-    pub const fn new(width: u32, height: u32) -> Self { Self { width, height } }
+    pub const fn new(width: u32, height: u32) -> Self {
+        Self { width, height }
+    }
 }
 
 /// A rectangle in pixel coordinates.
@@ -64,13 +70,21 @@ impl Rect {
     /// Creates a rectangle. Geometry is validated by the renderer.
     #[must_use]
     pub const fn new(x: f64, y: f64, width: f64, height: f64) -> Self {
-        Self { x, y, width, height }
+        Self {
+            x,
+            y,
+            width,
+            height,
+        }
     }
 
     fn is_valid(self) -> bool {
-        self.x.is_finite() && self.y.is_finite()
-            && self.width.is_finite() && self.height.is_finite()
-            && self.width >= 0.0 && self.height >= 0.0
+        self.x.is_finite()
+            && self.y.is_finite()
+            && self.width.is_finite()
+            && self.height.is_finite()
+            && self.width >= 0.0
+            && self.height >= 0.0
     }
 }
 
@@ -92,7 +106,11 @@ pub struct RenderFrame {
 impl RenderFrame {
     /// Creates an empty frame.
     #[must_use]
-    pub const fn new() -> Self { Self { commands: Vec::new() } }
+    pub const fn new() -> Self {
+        Self {
+            commands: Vec::new(),
+        }
+    }
 
     /// Appends a command and returns the frame for chaining.
     pub fn push(&mut self, command: DrawCommand) -> &mut Self {
@@ -102,7 +120,9 @@ impl RenderFrame {
 
     /// Returns the commands in submission order.
     #[must_use]
-    pub fn commands(&self) -> &[DrawCommand] { &self.commands }
+    pub fn commands(&self) -> &[DrawCommand] {
+        &self.commands
+    }
 }
 
 /// An 8-bit, straight-alpha RGBA pixel.
@@ -132,7 +152,12 @@ impl Pixel {
 }
 
 fn channel(value: f64) -> u8 {
-    ((if value.is_finite() { value.clamp(0.0, 1.0) } else { 0.0 }) * 255.0).round() as u8
+    ((if value.is_finite() {
+        value.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }) * 255.0)
+        .round() as u8
 }
 
 /// A rendered image containing tightly packed row-major RGBA pixels.
@@ -145,16 +170,22 @@ pub struct RenderedFrame {
 impl RenderedFrame {
     /// Returns the output dimensions.
     #[must_use]
-    pub const fn size(&self) -> RenderSize { self.size }
+    pub const fn size(&self) -> RenderSize {
+        self.size
+    }
 
     /// Returns all pixels in row-major order.
     #[must_use]
-    pub fn pixels(&self) -> &[Pixel] { &self.pixels }
+    pub fn pixels(&self) -> &[Pixel] {
+        &self.pixels
+    }
 
     /// Returns the pixel at (x, y), or None when outside the target.
     #[must_use]
     pub fn pixel(&self, x: u32, y: u32) -> Option<Pixel> {
-        if x >= self.size.width || y >= self.size.height { return None; }
+        if x >= self.size.width || y >= self.size.height {
+            return None;
+        }
         let index = (y as usize)
             .checked_mul(self.size.width as usize)?
             .checked_add(x as usize)?;
@@ -200,33 +231,57 @@ pub struct CpuRenderer {
 impl CpuRenderer {
     /// Creates a transparent CPU render target.
     pub fn new(size: RenderSize) -> Result<Self, RenderError> {
-        if size.width == 0 || size.height == 0 { return Err(RenderError::EmptyTarget); }
+        if size.width == 0 || size.height == 0 {
+            return Err(RenderError::EmptyTarget);
+        }
         let pixel_count = (size.width as usize)
             .checked_mul(size.height as usize)
             .ok_or(RenderError::TargetTooLarge)?;
         let mut pixels = Vec::new();
-        pixels.try_reserve_exact(pixel_count).map_err(|_| RenderError::TargetTooLarge)?;
+        pixels
+            .try_reserve_exact(pixel_count)
+            .map_err(|_| RenderError::TargetTooLarge)?;
         pixels.resize(pixel_count, Pixel::default());
-        Ok(Self { output: RenderedFrame { size, pixels } })
+        Ok(Self {
+            output: RenderedFrame { size, pixels },
+        })
     }
 
     /// Returns the most recently rendered output.
     #[must_use]
-    pub const fn output(&self) -> &RenderedFrame { &self.output }
+    pub const fn output(&self) -> &RenderedFrame {
+        &self.output
+    }
 
     fn clear(&mut self, color: Color) {
         self.output.pixels.fill(Pixel::from_color(color));
     }
 
     fn fill_rect(&mut self, rect: Rect, color: Color) -> Result<(), RenderError> {
-        if !rect.is_valid() { return Err(RenderError::InvalidGeometry); }
-        if rect.width == 0.0 || rect.height == 0.0 { return Ok(()); }
+        if !rect.is_valid() {
+            return Err(RenderError::InvalidGeometry);
+        }
+        if rect.width == 0.0 || rect.height == 0.0 {
+            return Ok(());
+        }
 
-        let left = rect.x.floor().max(0.0).min(f64::from(self.output.size.width)) as u32;
-        let top = rect.y.floor().max(0.0).min(f64::from(self.output.size.height)) as u32;
-        let right = (rect.x + rect.width).ceil().max(0.0)
+        let left = rect
+            .x
+            .floor()
+            .max(0.0)
             .min(f64::from(self.output.size.width)) as u32;
-        let bottom = (rect.y + rect.height).ceil().max(0.0)
+        let top = rect
+            .y
+            .floor()
+            .max(0.0)
+            .min(f64::from(self.output.size.height)) as u32;
+        let right = (rect.x + rect.width)
+            .ceil()
+            .max(0.0)
+            .min(f64::from(self.output.size.width)) as u32;
+        let bottom = (rect.y + rect.height)
+            .ceil()
+            .max(0.0)
             .min(f64::from(self.output.size.height)) as u32;
         let source = Pixel::from_color(color);
 
@@ -264,7 +319,9 @@ fn composite(source: Pixel, destination: Pixel) -> Pixel {
     let destination_alpha = u32::from(destination.alpha);
     let inverse_source = 255 - source_alpha;
     let output_alpha = source_alpha + (destination_alpha * inverse_source + 127) / 255;
-    if output_alpha == 0 { return Pixel::default(); }
+    if output_alpha == 0 {
+        return Pixel::default();
+    }
 
     let blend = |source_channel: u8, destination_channel: u8| -> u8 {
         let source_premultiplied = u32::from(source_channel) * source_alpha;
@@ -284,13 +341,22 @@ fn composite(source: Pixel, destination: Pixel) -> Pixel {
 
 #[cfg(test)]
 mod tests {
-    use super::{CpuRenderer, DrawCommand, FrameTimestamp, Rect, RenderBackend, RenderError, RenderFrame, RenderSize};
+    use super::{
+        CpuRenderer, DrawCommand, FrameTimestamp, Rect, RenderBackend, RenderError, RenderFrame,
+        RenderSize,
+    };
     use katang_visual::Color;
 
     #[test]
     fn rejects_empty_targets() {
-        assert_eq!(CpuRenderer::new(RenderSize::new(0, 4)).err(), Some(RenderError::EmptyTarget));
-        assert_eq!(CpuRenderer::new(RenderSize::new(4, 0)).err(), Some(RenderError::EmptyTarget));
+        assert_eq!(
+            CpuRenderer::new(RenderSize::new(0, 4)).err(),
+            Some(RenderError::EmptyTarget)
+        );
+        assert_eq!(
+            CpuRenderer::new(RenderSize::new(4, 0)).err(),
+            Some(RenderError::EmptyTarget)
+        );
     }
 
     #[test]
@@ -325,7 +391,11 @@ mod tests {
             rect: Rect::new(0.0, 0.0, 1.0, 1.0),
             color: Color::new(1.0, 0.0, 0.0, 0.5),
         });
-        let pixel = renderer.render(&frame).expect("render succeeds").pixel(0, 0).expect("inside");
+        let pixel = renderer
+            .render(&frame)
+            .expect("render succeeds")
+            .pixel(0, 0)
+            .expect("inside");
         assert_eq!(pixel.red, 128);
         assert_eq!(pixel.blue, 127);
         assert_eq!(pixel.alpha, 255);
@@ -339,7 +409,10 @@ mod tests {
             rect: Rect::new(0.0, 0.0, f64::NAN, 1.0),
             color: Color::WHITE,
         });
-        assert_eq!(renderer.render(&frame).err(), Some(RenderError::InvalidGeometry));
+        assert_eq!(
+            renderer.render(&frame).err(),
+            Some(RenderError::InvalidGeometry)
+        );
     }
 
     #[test]
@@ -357,7 +430,10 @@ mod tests {
             color: Color::BLACK,
         });
 
-        assert_eq!(renderer.render(&invalid).err(), Some(RenderError::InvalidGeometry));
+        assert_eq!(
+            renderer.render(&invalid).err(),
+            Some(RenderError::InvalidGeometry)
+        );
         assert_eq!(renderer.output(), &before);
     }
 
