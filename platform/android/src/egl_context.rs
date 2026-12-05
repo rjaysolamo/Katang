@@ -37,8 +37,7 @@ const EGL_OPENGL_ES_API: u32 = 0x30A0;
 #[link(name = "EGL")]
 unsafe extern "C" {
     fn eglGetDisplay(display_id: *mut c_void) -> EglDisplay;
-    fn eglInitialize(display: EglDisplay, major: *mut i32, minor: *mut i32)
-        -> EglBoolean;
+    fn eglInitialize(display: EglDisplay, major: *mut i32, minor: *mut i32) -> EglBoolean;
     fn eglChooseConfig(
         display: EglDisplay,
         attributes: *const i32,
@@ -106,7 +105,10 @@ impl std::fmt::Display for EglContextError {
                 write!(formatter, "EGL OpenGL ES API binding failed ({code:#x})")
             }
             Self::ConfigUnavailable(code) => {
-                write!(formatter, "EGL ES 3 window configuration unavailable ({code:#x})")
+                write!(
+                    formatter,
+                    "EGL ES 3 window configuration unavailable ({code:#x})"
+                )
             }
             Self::SurfaceCreation(code) => {
                 write!(formatter, "EGL window surface creation failed ({code:#x})")
