@@ -243,10 +243,10 @@ mod tests {
 
     #[test]
     fn scheduled_runtime_advances_animations_and_stops_when_complete() {
+        let mut samples = Vec::new();
         let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
             samples.push(frame.progress);
         }));
-        let mut samples = Vec::new();
         let handle = runtime
             .callback_mut()
             .scheduler_mut()
