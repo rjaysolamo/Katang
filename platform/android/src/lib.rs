@@ -6,6 +6,7 @@
 //! calls and C callback trampoline are the only unsafe boundary.
 
 mod renderer_lifecycle;
+mod render_validation;
 
 pub use renderer_lifecycle::{
     RendererLifecycle, RendererLifecycleError, RendererState, SubmissionId,
