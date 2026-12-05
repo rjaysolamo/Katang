@@ -12,7 +12,6 @@ use katang_render::RenderSize;
 use super::native_window::{NativeWindow, NativeWindowError};
 
 type EglBoolean = u32;
-type i32 = i32;
 type EglDisplay = *mut c_void;
 type EglConfig = *mut c_void;
 type EglSurface = *mut c_void;
