@@ -297,15 +297,34 @@ mod tests {
     }
 
     #[test]
-    fn removes_finished_animations_without_reusing_handles() {
+    fn removes_completed_and_cancelled_animations_without_reusing_handles() {
         let mut scheduler: Scheduler<Animation> = Scheduler::new();
-        let handle = scheduler.add(animation(0.0)).expect("handle");
-        scheduler.play(&handle, 0.0).expect("starts");
+        let completed = scheduler.add(animation(0.0)).expect("completed handle");
+        let cancelled = scheduler.add(animation(100.0)).expect("cancelled handle");
+        scheduler.play(&completed, 0.0).expect("starts");
         scheduler.tick(0.0, |_, _| {});
-        assert_eq!(scheduler.remove_finished(), 1);
-        assert_eq!(scheduler.state(&handle), Err(SchedulerError::UnknownHandle));
+        scheduler.cancel(&cancelled).expect("cancels");
+
+        assert_eq!(scheduler.remove_finished(), 2);
+        assert_eq!(scheduler.state(&completed), Err(SchedulerError::UnknownHandle));
+        assert_eq!(scheduler.state(&cancelled), Err(SchedulerError::UnknownHandle));
+
         let next = scheduler.add(animation(10.0)).expect("next handle");
-        assert_ne!(handle, next);
+        assert_ne!(completed, next);
+        assert_ne!(cancelled, next);
+    }
+
+    #[test]
+    fn remove_returns_only_the_requested_animation() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let first = scheduler.add(animation(100.0)).expect("first handle");
+        let second = scheduler.add(animation(200.0)).expect("second handle");
+
+        let removed = scheduler.remove(&first).expect("removes first");
+        assert_eq!(removed.state(), AnimationState::Idle);
+        assert_eq!(scheduler.state(&first), Err(SchedulerError::UnknownHandle));
+        assert_eq!(scheduler.state(&second), Ok(AnimationState::Idle));
+        assert_eq!(scheduler.len(), 1);
     }
 
     #[test]
