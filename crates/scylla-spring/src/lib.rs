@@ -79,7 +79,7 @@ impl SpringConfig {
             return Err(SpringError::InvalidConfig);
         }
         let omega = (stiffness / mass).sqrt();
-        let damping_ratio = damping / (2.0 * (stiffness * mass).sqrt());
+        let damping_ratio = (damping / mass) / (2.0 * omega);
         if !omega.is_finite() || !damping_ratio.is_finite() {
             return Err(SpringError::InvalidConfig);
         }
@@ -137,6 +137,7 @@ pub struct SpringFrame<T> {
 #[derive(Debug, Clone, Copy)]
 pub struct Spring<T: SpringValue> {
     initial: T,
+    initial_target: T,
     target: T,
     position: T,
     velocity: T,
@@ -152,7 +153,7 @@ impl<T: SpringValue> Spring<T> {
             return Err(SpringError::NonFiniteValue);
         }
         Ok(Self {
-            initial, target, position: initial, velocity: initial.scale(0.0),
+            initial, initial_target: target, target, position: initial, velocity: initial.scale(0.0),
             config, state: AnimationState::Idle, last_tick_ms: None,
         })
     }
@@ -233,6 +234,7 @@ impl<T: SpringValue> Spring<T> {
     /// Resets position, velocity, and lifecycle.
     pub fn reset(&mut self) {
         self.position = self.initial;
+        self.target = self.initial_target;
         self.velocity = self.initial.scale(0.0);
         self.state = AnimationState::Idle;
         self.last_tick_ms = None;
@@ -259,7 +261,7 @@ impl<T: SpringValue> Spring<T> {
 
         let displacement = self.position.sub(self.target);
         let omega = (self.config.stiffness / self.config.mass).sqrt();
-        let zeta = self.config.damping / (2.0 * (self.config.stiffness * self.config.mass).sqrt());
+        let zeta = (self.config.damping / self.config.mass) / (2.0 * omega);
         let (next_displacement, next_velocity) = solve_damped(displacement, self.velocity, omega, zeta, dt);
         self.position = self.target.add(next_displacement);
         self.velocity = next_velocity;
