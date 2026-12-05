@@ -3,6 +3,7 @@
 use katang_render::{Pixel, RenderSize};
 
 use super::gles_renderer::GlesRendererError;
+use super::render_validation::decode_bottom_up_rgba;
 
 const GL_NO_ERROR: u32 = 0;
 const GL_RGBA: u32 = 0x1908;
@@ -95,21 +96,5 @@ pub(super) fn read_pixels(size: RenderSize) -> Result<Vec<Pixel>, GlesReadbackEr
         return Err(GlesReadbackError::Gl(error));
     }
 
-    let mut pixels = Vec::new();
-    pixels
-        .try_reserve_exact(pixel_count)
-        .map_err(|_| GlesReadbackError::AllocationFailed)?;
-    for top_y in 0..size.height as usize {
-        let source_y = size.height as usize - 1 - top_y;
-        for x in 0..size.width as usize {
-            let offset = (source_y * size.width as usize + x) * 4;
-            pixels.push(Pixel {
-                red: bytes[offset],
-                green: bytes[offset + 1],
-                blue: bytes[offset + 2],
-                alpha: bytes[offset + 3],
-            });
-        }
-    }
-    Ok(pixels)
+    decode_bottom_up_rgba(size, &bytes).ok_or(GlesReadbackError::AllocationFailed)
 }
