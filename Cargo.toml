@@ -10,7 +10,6 @@ members = [
     "crates/katang-scheduler",
     "crates/katang-spring",
     "crates/katang-keyframes",
-    "bindings/katang-wasm",
 ]
 default-members = [
     "crates/katang-core",
