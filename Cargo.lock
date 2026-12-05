@@ -51,6 +51,15 @@ name = "scylla-interpolate"
 version = "0.1.0"
 
 [[package]]
+name = "scylla-scheduler"
+version = "0.1.0"
+dependencies = [
+ "scylla-core",
+ "scylla-easing",
+ "scylla-tween",
+]
+
+[[package]]
 name = "scylla-timeline"
 version = "0.1.0"
 dependencies = [
