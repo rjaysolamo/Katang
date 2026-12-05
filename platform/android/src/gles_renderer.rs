@@ -72,7 +72,7 @@ unsafe extern "C" {
     fn glGetProgramiv(program: u32, name: u32, value: *mut i32);
     fn glDeleteProgram(program: u32);
     fn glUseProgram(program: u32);
-    fn glGetUniformLocation(program: u32, name: *const i8) -> i32;
+    fn glGetUniformLocation(program: u32, name: *const std::ffi::c_char) -> i32;
     fn glUniform2f(location: i32, first: f32, second: f32);
     fn glUniform4f(location: i32, first: f32, second: f32, third: f32, fourth: f32);
     fn glDrawArrays(mode: u32, first: i32, count: i32);
