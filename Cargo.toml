@@ -12,6 +12,7 @@ members = [
     "crates/katang-keyframes",
     "crates/katang-visual",
     "crates/katang-render",
+    "crates/katang-runtime",
 ]
 default-members = [
     "crates/katang-core",
