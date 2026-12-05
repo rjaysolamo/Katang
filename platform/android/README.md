@@ -107,8 +107,9 @@ surface and window reference are released. Surface replacement is rejected
 while a frame submission is outstanding and preserves the suspended state.
 The renderer still uses synchronous EGL buffer swapping; this is not an
 asynchronous GPU-completion path and must not be treated as a validated
-non-blocking Choreographer submission path. CPU/GPU pixel parity and
-physical-device smoke testing remain follow-up work in M10.
+non-blocking Choreographer submission path. A reusable CPU/GPU parity suite
+is available for device diagnostics; physical-device smoke testing remains
+required before M10 is complete.
 
 ## GPU framebuffer readback diagnostics
 
