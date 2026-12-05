@@ -6,7 +6,7 @@ Scylla is a renderer-independent Rust animation engine. Your application owns th
 
 - Rust stable (the repository's `rust-toolchain.toml` installs rustfmt, Clippy, and the WebAssembly target).
 - Cargo.
-- Bash only if you want to use the optional `tools/scylla.sh) helper.
+- Bash only if you want to use the optional `tools/scylla.sh` helper.
 
 ## Run the example
 
@@ -19,7 +19,7 @@ cargo run -p scylla-tween --example basic_tween
 Or use the project helper:
 
 ```bash
-./tools/scylla.sh example
+bash tools/scylla.sh example
 ```
 
 ## Add Scylla to a Rust application
@@ -81,7 +81,7 @@ Install the target if it is not already installed:
 
 ```bash
 rustup target add wasm32-unknown-unknown
-./tools/scylla.sh wasm
+bash tools/scylla.sh wasm
 ```
 
 This validates the WASM crate build. A JavaScript package, browser frame driver, DOM adapter, and production browser integration are not included yet.
@@ -89,13 +89,13 @@ This validates the WASM crate build. A JavaScript package, browser frame driver,
 ## Developer tooling
 
 ```bash
-./tools/scylla.sh help
-./tools/scylla.sh check
-./tools/scylla.sh test
-./tools/scylla.sh lint
-./tools/scylla.sh docs
-./tools/scylla.sh wasm
-./tools/scylla.sh security
+bash tools/scylla.sh help
+bash tools/scylla.sh check
+bash tools/scylla.sh test
+bash tools/scylla.sh lint
+bash tools/scylla.sh docs
+bash tools/scylla.sh wasm
+bash tools/scylla.sh security
 ```
 
 Install optional security tools once:
