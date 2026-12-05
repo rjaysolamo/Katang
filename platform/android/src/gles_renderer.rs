@@ -72,7 +72,12 @@ unsafe extern "C" {
     fn glUniform4f(location: i32, first: f32, second: f32, third: f32, fourth: f32);
     fn glDrawArrays(mode: u32, first: i32, count: i32);
     fn glEnable(capability: u32);
-    fn glBlendFuncSeparate(source_rgb: u32, destination_rgb: u32, source_alpha: u32, destination_alpha: u32);
+    fn glBlendFuncSeparate(
+        source_rgb: u32,
+        destination_rgb: u32,
+        source_alpha: u32,
+        destination_alpha: u32,
+    );
 }
 
 /// Errors returned by the Android GLES 3 renderer.
@@ -98,11 +103,17 @@ impl std::fmt::Display for GlesRendererError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Egl(error) => std::fmt::Display::fmt(error, formatter),
-            Self::DimensionsOutOfRange => formatter.write_str("GLES viewport dimensions are out of range"),
-            Self::InvalidGeometry => formatter.write_str("rectangle geometry must be finite and non-negative"),
+            Self::DimensionsOutOfRange => {
+                formatter.write_str("GLES viewport dimensions are out of range")
+            }
+            Self::InvalidGeometry => {
+                formatter.write_str("rectangle geometry must be finite and non-negative")
+            }
             Self::ShaderCompilation => formatter.write_str("OpenGL ES shader compilation failed"),
             Self::ProgramLink => formatter.write_str("OpenGL ES program linking failed"),
-            Self::UniformUnavailable => formatter.write_str("required rectangle shader uniform is unavailable"),
+            Self::UniformUnavailable => {
+                formatter.write_str("required rectangle shader uniform is unavailable")
+            }
             Self::Gl(code) => write!(formatter, "OpenGL ES error ({code:#x})"),
         }
     }
@@ -174,7 +185,12 @@ impl GlesRenderer {
     pub fn clear(&mut self, color: Color) -> Result<(), GlesRendererError> {
         // SAFETY: the owned EGL context remains current on this render thread.
         unsafe {
-            glClearColor(color.red as f32, color.green as f32, color.blue as f32, color.alpha as f32);
+            glClearColor(
+                color.red as f32,
+                color.green as f32,
+                color.blue as f32,
+                color.alpha as f32,
+            );
             glClear(GL_COLOR_BUFFER_BIT);
         }
         check_gl()?;
@@ -205,7 +221,11 @@ impl GlesRenderer {
         // SAFETY: the linked program and its uniforms belong to the current context.
         unsafe {
             glUseProgram(self.program);
-            glUniform2f(self.viewport_location, size.width as f32, size.height as f32);
+            glUniform2f(
+                self.viewport_location,
+                size.width as f32,
+                size.height as f32,
+            );
             glUniform4f(
                 self.rect_location,
                 rect.x as f32,
@@ -287,7 +307,8 @@ fn compile_shader(kind: u32, source: &str) -> Result<u32, GlesRendererError> {
     if shader == 0 {
         return Err(GlesRendererError::ShaderCompilation);
     }
-    let source = std::ffi::CString::new(source).map_err(|_| GlesRendererError::ShaderCompilation)?;
+    let source =
+        std::ffi::CString::new(source).map_err(|_| GlesRendererError::ShaderCompilation)?;
     let pointer = source.as_ptr();
     // SAFETY: pointer remains valid for the duration of glShaderSource.
     unsafe {
