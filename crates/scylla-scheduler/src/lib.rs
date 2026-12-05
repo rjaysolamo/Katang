@@ -53,14 +53,19 @@ pub struct Scheduler<T: AnimationDriver> {
 
 impl<T: AnimationDriver> Default for Scheduler<T> {
     fn default() -> Self {
-        Self { entries: Vec::new(), next_handle: Some(1) }
+        Self {
+            entries: Vec::new(),
+            next_handle: Some(1),
+        }
     }
 }
 
 impl<T: AnimationDriver> Scheduler<T> {
     /// Creates an empty scheduler.
     #[must_use]
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Registers an animation and returns its stable handle.
     ///
@@ -106,13 +111,19 @@ impl<T: AnimationDriver> Scheduler<T> {
 
     /// Returns the lifecycle state for a registered animation.
     pub fn state(&self, handle: AnimationHandle) -> Result<AnimationState, SchedulerError> {
-        self.entries.iter().find(|entry| entry.handle == handle)
-            .map(|entry| entry.animation.state()).ok_or(SchedulerError::UnknownHandle)
+        self.entries
+            .iter()
+            .find(|entry| entry.handle == handle)
+            .map(|entry| entry.animation.state())
+            .ok_or(SchedulerError::UnknownHandle)
     }
 
     /// Removes an animation and returns ownership of it.
     pub fn remove(&mut self, handle: AnimationHandle) -> Result<T, SchedulerError> {
-        let index = self.entries.iter().position(|entry| entry.handle == handle)
+        let index = self
+            .entries
+            .iter()
+            .position(|entry| entry.handle == handle)
             .ok_or(SchedulerError::UnknownHandle)?;
         Ok(self.entries.remove(index).animation)
     }
@@ -123,10 +134,12 @@ impl<T: AnimationDriver> Scheduler<T> {
     /// callback when the host no longer needs to inspect their final states.
     pub fn remove_finished(&mut self) -> usize {
         let previous_len = self.entries.len();
-        self.entries.retain(|entry| !matches!(
-            entry.animation.state(),
-            AnimationState::Completed | AnimationState::Cancelled
-        ));
+        self.entries.retain(|entry| {
+            !matches!(
+                entry.animation.state(),
+                AnimationState::Completed | AnimationState::Cancelled
+            )
+        });
         previous_len - self.entries.len()
     }
 
@@ -138,8 +151,14 @@ impl<T: AnimationDriver> Scheduler<T> {
     ///
     /// The callback must not attempt to mutate this scheduler while it is
     /// being ticked.
-    pub fn tick(&mut self, now_ms: f64, mut on_frame: impl FnMut(AnimationHandle, T::Frame)) -> usize {
-        if !now_ms.is_finite() { return 0; }
+    pub fn tick(
+        &mut self,
+        now_ms: f64,
+        mut on_frame: impl FnMut(AnimationHandle, T::Frame),
+    ) -> usize {
+        if !now_ms.is_finite() {
+            return 0;
+        }
         let mut sampled = 0;
         for entry in &mut self.entries {
             if let Some(frame) = entry.animation.tick(now_ms) {
@@ -152,15 +171,22 @@ impl<T: AnimationDriver> Scheduler<T> {
 
     /// Returns the number of registered animations.
     #[must_use]
-    pub fn len(&self) -> usize { self.entries.len() }
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
 
     /// Returns whether no animations are registered.
     #[must_use]
-    pub fn is_empty(&self) -> bool { self.entries.is_empty() }
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
 
     fn get_mut(&mut self, handle: AnimationHandle) -> Result<&mut T, SchedulerError> {
-        self.entries.iter_mut().find(|entry| entry.handle == handle)
-            .map(|entry| &mut entry.animation).ok_or(SchedulerError::UnknownHandle)
+        self.entries
+            .iter_mut()
+            .find(|entry| entry.handle == handle)
+            .map(|entry| &mut entry.animation)
+            .ok_or(SchedulerError::UnknownHandle)
     }
 }
 
@@ -175,7 +201,7 @@ mod tests {
 
     #[test]
     fn ticks_multiple_animations_with_one_timestamp() {
-        let mut scheduler = Scheduler::new();
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let first = scheduler.add(animation(100.0)).expect("first handle");
         let second = scheduler.add(animation(200.0)).expect("second handle");
         scheduler.play(first, 0.0).expect("first starts");
@@ -218,7 +244,10 @@ mod tests {
     #[test]
     fn rejects_unknown_handles() {
         let mut scheduler = Scheduler::new();
-        assert_eq!(scheduler.cancel(AnimationHandle(99)), Err(SchedulerError::UnknownHandle));
+        assert_eq!(
+            scheduler.cancel(AnimationHandle(99)),
+            Err(SchedulerError::UnknownHandle)
+        );
     }
 
     #[test]
