@@ -77,6 +77,7 @@ void katang_display_link_invalidate(void *handle) {
     target.callback = NULL;
     target.context = NULL;
     [target.displayLink invalidate];
+    target.displayLink = nil;
 }
 
 void katang_display_link_destroy(void *handle) {
