@@ -1,18 +1,19 @@
 # Scylla
 
-**A Rust-native, performance-first web animation engine.**
+**A Rust-native, cross-platform animation engine.**
 
-Scylla is an independent animation engine designed around a browser-independent Rust core, deterministic time progression, typed interpolation, and a thin browser runtime.
+Scylla is an independent animation engine designed around a browser- and UI-independent Rust core, deterministic time progression, typed interpolation, and thin platform runtimes.
 
 > Status: early development / experimental. APIs are not yet stable.
 
 ## Design principles
 
-- **Rust owns animation math and state.** Browser APIs are adapters, not the engine.
-- **One scheduler.** Active animations share a centralized frame clock.
-- **Batch updates.** Calculate first, then commit updates through the browser bridge.
-- **Typed values.** Avoid repeated CSS string parsing in the hot path.
-- **Measure before optimizing.** Native benchmarks and real-browser benchmarks are separate.
+- **Rust owns animation math and state.** Platform APIs are adapters, not the engine.
+- **One animation model.** Web, native mobile, and graphics integrations share timing and interpolation semantics.
+- **Deterministic time.** Hosts provide monotonic timestamps; the core never owns a platform frame clock.
+- **Typed values.** Avoid repeated string parsing in per-frame hot paths.
+- **Separate rendering.** DOM, native views, Canvas, and GPU backends consume engine output without changing animation behavior.
+- **Measure before optimizing.** Native benchmarks and real-platform benchmarks are separate.
 
 ## Workspace
 
@@ -20,22 +21,38 @@ Scylla is an independent animation engine designed around a browser-independent 
 | --- | --- |
 | `scylla-core` | Animation lifecycle and deterministic progress |
 | `scylla-easing` | Easing curves |
-| `scylla-interpolate` | Typed interpolation |
+| `scylla-interpolate` | Typed interpolation primitives and trait |
+| `scylla-tween` | Typed tween composition |
 | `scylla-timeline` | Timeline scheduling |
-| `scylla-wasm` | Browser-facing WASM package |
+| `scylla-wasm` | Initial WebAssembly binding |
 
 ## Quick start
 
+Compose the existing lifecycle, easing, and interpolation primitives with a typed tween:
+
 ```rust
-use scylla_core::{Animation, AnimationConfig, AnimationState};
+use scylla_core::AnimationConfig;
+use scylla_easing::Ease;
+use scylla_tween::Tween;
 
-let mut animation = Animation::new(AnimationConfig::new(800.0));
-assert_eq!(animation.state(), AnimationState::Idle);
+let mut tween = Tween::new(0.0_f64, 100.0, AnimationConfig::new(800.0))
+    .with_ease(Ease::OutCubic);
 
-animation.play(0.0);
-let frame = animation.tick(400.0).expect("active animation");
-assert!((frame.progress - 0.5).abs() < f64::EPSILON);
+tween.play(0.0);
+let frame = tween.tick(400.0).expect("active tween");
+assert!((frame.value - 87.5).abs() < f64::EPSILON);
 ```
+
+The host supplies timestamps from its own monotonic clock. The same tween implementation can therefore run under a browser scheduler or a native mobile frame driver.
+
+## Architecture
+
+- `scylla-core`, `scylla-easing`, `scylla-interpolate`, and `scylla-tween` contain platform-independent animation behavior.
+- Platform runtimes will own frame scheduling and bridge communication.
+- Rendering adapters will translate sampled values into DOM/CSS, native UI, Canvas, or GPU updates.
+- The core must not depend on browser APIs, mobile frameworks, graphics APIs, or a particular UI toolkit.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform design and implementation sequence.
 
 ## Development
 
@@ -63,7 +80,7 @@ cargo deny check
 
 ## Current scope
 
-This initial scaffold focuses on deterministic, browser-independent engine primitives. It does **not** yet ship a DOM adapter, CSS parser, browser scheduler, Canvas renderer, or WebGPU backend. Those should be added only after the core API and browser bridge are benchmarked.
+The shared lifecycle, easing, interpolation, timeline, and typed tween primitives are implemented. Browser scheduling, DOM/CSS integration, native mobile bindings, Canvas rendering, and GPU backends remain future work.
 
 ## License
 
