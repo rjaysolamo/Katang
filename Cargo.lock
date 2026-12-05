@@ -81,18 +81,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "katang-visual"
-version = "0.1.0"
-dependencies = [
- "katang-interpolate",
-]
-
-[[package]]
 name = "katang-tween"
 version = "0.1.0"
 dependencies = [
  "katang-core",
  "katang-easing",
+ "katang-interpolate",
+]
+
+[[package]]
+name = "katang-visual"
+version = "0.1.0"
+dependencies = [
  "katang-interpolate",
 ]
 
