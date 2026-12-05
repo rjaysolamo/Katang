@@ -40,6 +40,18 @@ To apply formatting after editing:
 cargo fmt --all
 ```
 
+## Performance benchmark
+
+Run the scheduler tick baseline in the optimized benchmark profile:
+
+```bash
+cargo bench -p katang-scheduler --bench tick
+```
+
+The benchmark uses only the Rust standard library and existing workspace crates. It prepares the scheduler before timing, then measures repeated frame ticks at 100, 1,000, and 10,000 registered tweens. It reports elapsed nanoseconds per frame and per animation.
+
+Treat the output as a local comparison aid, not a portable performance claim or a CI threshold. Compare runs using the same machine, stable toolchain, release settings, and power profile. Do not use benchmark timings as correctness assertions.
+
 ## WebAssembly check
 
 ```bash

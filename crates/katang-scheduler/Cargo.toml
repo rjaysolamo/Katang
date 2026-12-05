@@ -6,6 +6,10 @@ license.workspace = true
 rust-version.workspace = true
 description = "Generic, allocation-conscious animation scheduling for Katang"
 
+[[bench]]
+name = "tick"
+harness = false
+
 [dependencies]
 katang-core = { path = "../katang-core", version = "0.1.0" }
 

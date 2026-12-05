@@ -189,6 +189,18 @@ The shared Rust engine owns lifecycle, easing, interpolation, tween behavior, sp
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and milestone roadmap. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
+## Performance baselines
+
+KATANG includes a dependency-free scheduler tick microbenchmark. It measures the cost of advancing 100, 1,000, and 10,000 active typed tweens over a fixed number of host-supplied frames. The benchmark reports observations only; it does not define machine-independent performance guarantees or CI pass/fail thresholds.
+
+Run it in release mode with:
+
+```bash
+cargo bench -p katang-scheduler --bench tick
+```
+
+Compare results only on the same machine, Rust toolchain, build profile, and power conditions. Benchmark results are not correctness tests.
+
 ## Development
 
 Install the stable Rust toolchain and project components:
