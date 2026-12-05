@@ -96,12 +96,24 @@ impl std::fmt::Display for EglContextError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::NativeWindow(error) => std::fmt::Display::fmt(error, formatter),
-            Self::DisplayUnavailable(code) => write!(formatter, "EGL display unavailable ({code:#x})"),
-            Self::DisplayInitialization(code) => write!(formatter, "EGL display initialization failed ({code:#x})"),
-            Self::ApiBinding(code) => write!(formatter, "EGL OpenGL ES API binding failed ({code:#x})"),
-            Self::ConfigUnavailable(code) => write!(formatter, "EGL ES 3 window configuration unavailable ({code:#x})"),
-            Self::SurfaceCreation(code) => write!(formatter, "EGL window surface creation failed ({code:#x})"),
-            Self::ContextCreation(code) => write!(formatter, "EGL ES 3 context creation failed ({code:#x})"),
+            Self::DisplayUnavailable(code) => {
+                write!(formatter, "EGL display unavailable ({code:#x})")
+            }
+            Self::DisplayInitialization(code) => {
+                write!(formatter, "EGL display initialization failed ({code:#x})")
+            }
+            Self::ApiBinding(code) => {
+                write!(formatter, "EGL OpenGL ES API binding failed ({code:#x})")
+            }
+            Self::ConfigUnavailable(code) => {
+                write!(formatter, "EGL ES 3 window configuration unavailable ({code:#x})")
+            }
+            Self::SurfaceCreation(code) => {
+                write!(formatter, "EGL window surface creation failed ({code:#x})")
+            }
+            Self::ContextCreation(code) => {
+                write!(formatter, "EGL ES 3 context creation failed ({code:#x})")
+            }
             Self::MakeCurrent(code) => write!(formatter, "EGL make-current failed ({code:#x})"),
         }
     }
@@ -137,7 +149,9 @@ impl EglContext {
         let display = unsafe { eglGetDisplay(EGL_DEFAULT_DISPLAY) };
         if display == EGL_NO_DISPLAY {
             // SAFETY: eglGetError is valid after an EGL call.
-            return Err(EglContextError::DisplayUnavailable(unsafe { eglGetError() }));
+            return Err(EglContextError::DisplayUnavailable(unsafe {
+                eglGetError()
+            }));
         }
 
         let mut major = 0;
@@ -146,7 +160,9 @@ impl EglContext {
         // major/minor are valid writable output pointers.
         if unsafe { eglInitialize(display, &mut major, &mut minor) } == EGL_FALSE {
             // SAFETY: eglGetError reports the preceding EGL failure.
-            return Err(EglContextError::DisplayInitialization(unsafe { eglGetError() }));
+            return Err(EglContextError::DisplayInitialization(unsafe {
+                eglGetError()
+            }));
         }
 
         // SAFETY: display is initialized and OpenGL ES is a valid EGL client API.
@@ -178,7 +194,13 @@ impl EglContext {
         // SAFETY: display is initialized; attributes is EGL_NONE-terminated;
         // config and config_count are valid output pointers.
         let configured = unsafe {
-            eglChooseConfig(display, attributes.as_ptr(), &mut config, 1, &mut config_count)
+            eglChooseConfig(
+                display,
+                attributes.as_ptr(),
+                &mut config,
+                1,
+                &mut config_count,
+            )
         };
         if configured == EGL_FALSE || config_count < 1 || config.is_null() {
             // SAFETY: eglGetError reports the preceding EGL failure.
@@ -190,9 +212,8 @@ impl EglContext {
 
         // SAFETY: config belongs to display and window retains a live NDK
         // reference for the lifetime of the EGL surface.
-        let surface = unsafe {
-            eglCreateWindowSurface(display, config, window.as_ptr().cast(), ptr::null())
-        };
+        let surface =
+            unsafe { eglCreateWindowSurface(display, config, window.as_ptr().cast(), ptr::null()) };
         if surface == EGL_NO_SURFACE {
             // SAFETY: eglGetError reports the preceding EGL failure.
             let error = unsafe { eglGetError() };
@@ -264,12 +285,7 @@ impl Drop for EglContext {
         // SAFETY: all handles were created by this value and are still live.
         // Teardown stays on the render thread because the value is !Send.
         unsafe {
-            eglMakeCurrent(
-                self.display,
-                EGL_NO_SURFACE,
-                EGL_NO_SURFACE,
-                EGL_NO_CONTEXT,
-            );
+            eglMakeCurrent(self.display, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
             eglDestroyContext(self.display, self.context);
             eglDestroySurface(self.display, self.surface);
             eglTerminate(self.display);
