@@ -287,13 +287,15 @@ mod android {
             &mut self,
             operation: impl FnOnce(&mut NativeRuntime<C>) -> R,
         ) -> Result<R, FrameAdapterError> {
-            let result = operation(
-                &mut self
+            let result = {
+                let mut state = self
                     .state
                     .lock()
-                    .map_err(|_| FrameAdapterError::StatePoisoned)?
-                    .runtime,
-            );
+                    .map_err(|_| FrameAdapterError::StatePoisoned)?;
+                let result = operation(&mut state.runtime);
+                state.runtime.request_frame();
+                result
+            };
             self.schedule()?;
             Ok(result)
         }
@@ -311,6 +313,19 @@ mod android {
                 &self.state,
                 self.choreographer.raw.as_ptr() as usize,
             )
+        }
+    }
+
+    impl<C> Drop for AndroidFrameAdapter<C> {
+        fn drop(&mut self) {
+            let pending = self
+                .state
+                .lock()
+                .ok()
+                .and_then(|mut state| state.pending.take());
+            if let Some(id) = pending {
+                let _ = cancel_callback(id);
+            }
         }
     }
 
