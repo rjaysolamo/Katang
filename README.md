@@ -96,6 +96,10 @@ The `katang-style` crate also models text presentation with typed font weight, f
 
 The `katang-style` crate models flex direction, wrapping, item alignment, main-axis distribution, and non-negative spacing gaps as typed Rust values. These properties describe layout intent; a renderer or future layout engine is responsible for calculating geometry.
 
+## Rust-native responsive styling
+
+The `katang-style` crate provides generic responsive values with validated logical-pixel breakpoints. A host supplies available width, and KATANG deterministically selects the matching style, typography, or layout value. KATANG does not inspect windows, generate media queries, or perform layout.
+
 ## Modern motion
 
 KATANG includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds, such as opacity.
