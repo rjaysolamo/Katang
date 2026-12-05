@@ -374,9 +374,13 @@ mod tests {
     fn ignores_pause_timestamps_before_playback_starts() {
         let mut animation = track();
         animation.play(100.0);
+
+        // A pause before playback starts must not change the running timeline.
         animation.pause(50.0);
+
         assert_eq!(animation.state(), AnimationState::Running);
-        assert_eq!(animation.tick(150.0).expect("sample").value, 100.0);
+        assert_eq!(animation.tick(150.0).expect("first sample").value, 25.0);
+        assert_eq!(animation.tick(200.0).expect("second sample").value, 100.0);
     }
 
     #[test]
