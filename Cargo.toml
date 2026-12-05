@@ -9,6 +9,7 @@ members = [
     "crates/scylla-timeline",
     "crates/scylla-scheduler",
     "crates/scylla-spring",
+    "crates/scylla-keyframes",
     "bindings/scylla-wasm",
 ]
 default-members = [
@@ -19,6 +20,8 @@ default-members = [
     "crates/scylla-tween",
     "crates/scylla-timeline",
     "crates/scylla-scheduler",
+    "crates/scylla-spring",
+    "crates/scylla-keyframes",
     "bindings/scylla-wasm",
 ]
 
