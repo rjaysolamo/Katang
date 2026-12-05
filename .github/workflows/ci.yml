@@ -73,9 +73,9 @@ jobs:
         with:
           components: rustfmt, clippy
           targets: aarch64-linux-android
-      - uses: android-actions/setup-android@v3
-        with:
-          ndk-version: 27.2.12479018
+      - uses: android-actions/setup-android@v4
+      - name: Install Android NDK
+        run: sdkmanager --install "ndk;27.2.12479018"
       - name: Configure Android NDK
         run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
       - uses: Swatinem/rust-cache@v2
