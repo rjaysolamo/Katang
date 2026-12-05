@@ -114,8 +114,7 @@ mod ios {
             // on the main run loop. The boxed state remains at a stable address
             // until Drop invalidates the display link and releases the target.
             let raw = unsafe { katang_display_link_create(Some(dispatch_frame::<C>), context) };
-            let handle =
-                NonNull::new(raw).ok_or(FrameAdapterError::DisplayLinkUnavailable)?;
+            let handle = NonNull::new(raw).ok_or(FrameAdapterError::DisplayLinkUnavailable)?;
 
             Ok(Self {
                 handle,
@@ -250,7 +249,10 @@ mod ios {
                 }
             };
 
-            match state.runtime.on_frame(FrameTimestamp::from_nanos(timestamp)) {
+            match state
+                .runtime
+                .on_frame(FrameTimestamp::from_nanos(timestamp))
+            {
                 Ok(requested) => i32::from(requested),
                 Err(error) => {
                     state.last_error = Some(FrameAdapterError::Runtime(error));
