@@ -32,17 +32,3 @@ impl GlesRenderer {
     }
 }
 
-fn validate_rect(rect: Rect) -> Result<(), GlesRendererError> {
-    if !rect.x.is_finite()
-        || !rect.y.is_finite()
-        || !rect.width.is_finite()
-        || !rect.height.is_finite()
-        || rect.width < 0.0
-        || rect.height < 0.0
-        || !(rect.x + rect.width).is_finite()
-        || !(rect.y + rect.height).is_finite()
-    {
-        return Err(GlesRendererError::InvalidGeometry);
-    }
-    Ok(())
-}
