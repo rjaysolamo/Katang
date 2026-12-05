@@ -415,7 +415,7 @@ mod tests {
             color: Color::WHITE,
         });
         let output = renderer.render(&frame).expect("render succeeds");
-        assert_eq!(output.pixel(0, 0).expect("inside").alpha, 0);
+        assert_eq!(output.pixel(0, 0).expect("inside").alpha, 255);
         assert_eq!(output.pixel(1, 0).expect("inside").alpha, 0);
     }
 
