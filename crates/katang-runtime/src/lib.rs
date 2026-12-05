@@ -1,0 +1,256 @@
+#![forbid(unsafe_code)]
+//! Platform-neutral runtime lifecycle and monotonic frame-clock coordination.
+
+use katang_render::FrameTimestamp;
+
+/// The lifecycle state of a host-driven runtime.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeState {
+    /// Runtime has not been started.
+    Idle,
+    /// Runtime is accepting frame callbacks.
+    Running,
+    /// Runtime is suspended, usually because the host is backgrounded.
+    Suspended,
+    /// Runtime has been permanently stopped.
+    Stopped,
+}
+
+/// Time information for one accepted host frame.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FrameStep {
+    /// Timestamp supplied by the host.
+    pub timestamp: FrameTimestamp,
+    /// Time since the previous accepted frame, or zero for the first frame.
+    pub delta_nanos: u64,
+}
+
+/// Errors returned when a host frame violates the runtime contract.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeError {
+    /// A frame timestamp moved backwards.
+    NonMonotonicTimestamp,
+}
+
+impl std::fmt::Display for RuntimeError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NonMonotonicTimestamp => {
+                formatter.write_str("host frame timestamp must be monotonic")
+            }
+        }
+    }
+}
+
+impl std::error::Error for RuntimeError {}
+
+/// Receives accepted frame steps from the platform-neutral runtime.
+pub trait FrameCallback {
+    /// Processes one frame and returns true when another frame is required.
+    fn on_frame(&mut self, step: FrameStep) -> bool;
+}
+
+/// Coordinates host frame callbacks with runtime lifecycle transitions.
+///
+/// The host remains responsible for the native event loop and frame clock.
+/// Suspending clears the previous timestamp so background time is not included
+/// in the first delta after resume.
+#[derive(Debug, Clone)]
+pub struct NativeRuntime<C> {
+    callback: C,
+    state: RuntimeState,
+    last_timestamp: Option<FrameTimestamp>,
+    frame_requested: bool,
+}
+
+impl<C> NativeRuntime<C>
+where
+    C: FrameCallback,
+{
+    /// Creates an idle runtime around a frame callback.
+    #[must_use]
+    pub const fn new(callback: C) -> Self {
+        Self {
+            callback,
+            state: RuntimeState::Idle,
+            last_timestamp: None,
+            frame_requested: false,
+        }
+    }
+
+    /// Returns the current runtime state.
+    #[must_use]
+    pub const fn state(&self) -> RuntimeState {
+        self.state
+    }
+
+    /// Returns whether the host should schedule another frame.
+    #[must_use]
+    pub const fn frame_requested(&self) -> bool {
+        self.frame_requested
+    }
+
+    /// Returns an immutable reference to the callback.
+    #[must_use]
+    pub const fn callback(&self) -> &C {
+        &self.callback
+    }
+
+    /// Returns a mutable reference to the callback.
+    pub fn callback_mut(&mut self) -> &mut C {
+        &mut self.callback
+    }
+
+    /// Starts an idle runtime and requests its first frame.
+    pub fn start(&mut self) {
+        if self.state == RuntimeState::Idle {
+            self.state = RuntimeState::Running;
+            self.last_timestamp = None;
+            self.frame_requested = true;
+        }
+    }
+
+    /// Suspends a running runtime and stops requesting frames.
+    pub fn suspend(&mut self) {
+        if self.state == RuntimeState::Running {
+            self.state = RuntimeState::Suspended;
+            self.last_timestamp = None;
+            self.frame_requested = false;
+        }
+    }
+
+    /// Resumes a suspended runtime and requests a fresh frame.
+    pub fn resume(&mut self) {
+        if self.state == RuntimeState::Suspended {
+            self.state = RuntimeState::Running;
+            self.last_timestamp = None;
+            self.frame_requested = true;
+        }
+    }
+
+    /// Permanently stops the runtime. A stopped runtime cannot be restarted.
+    pub fn stop(&mut self) {
+        self.state = RuntimeState::Stopped;
+        self.last_timestamp = None;
+        self.frame_requested = false;
+    }
+
+    /// Delivers a host timestamp to the callback when the runtime is running.
+    ///
+    /// Returns an error for backwards timestamps without invoking the callback.
+    /// Returns false when the runtime is not accepting frames.
+    pub fn on_frame(&mut self, timestamp: FrameTimestamp) -> Result<bool, RuntimeError> {
+        if self.state != RuntimeState::Running || !self.frame_requested {
+            return Ok(false);
+        }
+
+        let delta_nanos = match self.last_timestamp {
+            Some(previous) => timestamp
+                .elapsed_since(previous)
+                .ok_or(RuntimeError::NonMonotonicTimestamp)?,
+            None => 0,
+        };
+
+        let step = FrameStep {
+            timestamp,
+            delta_nanos,
+        };
+        self.last_timestamp = Some(timestamp);
+        self.frame_requested = self.callback.on_frame(step);
+        Ok(self.frame_requested)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FrameCallback, FrameStep, NativeRuntime, RuntimeError, RuntimeState};
+    use katang_render::FrameTimestamp;
+
+    #[derive(Debug, Default)]
+    struct Recorder {
+        steps: Vec<FrameStep>,
+        keep_running: bool,
+    }
+
+    impl FrameCallback for Recorder {
+        fn on_frame(&mut self, step: FrameStep) -> bool {
+            self.steps.push(step);
+            self.keep_running
+        }
+    }
+
+    #[test]
+    fn starts_and_requests_first_frame() {
+        let mut runtime = NativeRuntime::new(Recorder::default());
+        assert_eq!(runtime.state(), RuntimeState::Idle);
+        runtime.start();
+        assert_eq!(runtime.state(), RuntimeState::Running);
+        assert!(runtime.frame_requested());
+    }
+
+    #[test]
+    fn computes_monotonic_deltas() {
+        let callback = Recorder {
+            keep_running: true,
+            ..Recorder::default()
+        };
+        let mut runtime = NativeRuntime::new(callback);
+        runtime.start();
+        assert!(runtime.on_frame(FrameTimestamp::from_nanos(100)).unwrap());
+        assert!(runtime.on_frame(FrameTimestamp::from_nanos(140)).unwrap());
+        assert_eq!(runtime.callback().steps[0].delta_nanos, 0);
+        assert_eq!(runtime.callback().steps[1].delta_nanos, 40);
+    }
+
+    #[test]
+    fn rejects_backwards_timestamps_without_calling_callback() {
+        let callback = Recorder {
+            keep_running: true,
+            ..Recorder::default()
+        };
+        let mut runtime = NativeRuntime::new(callback);
+        runtime.start();
+        runtime.on_frame(FrameTimestamp::from_nanos(20)).unwrap();
+        assert_eq!(
+            runtime.on_frame(FrameTimestamp::from_nanos(10)),
+            Err(RuntimeError::NonMonotonicTimestamp)
+        );
+        assert_eq!(runtime.callback().steps.len(), 1);
+    }
+
+    #[test]
+    fn suspend_and_resume_exclude_background_time() {
+        let callback = Recorder {
+            keep_running: true,
+            ..Recorder::default()
+        };
+        let mut runtime = NativeRuntime::new(callback);
+        runtime.start();
+        runtime.on_frame(FrameTimestamp::from_nanos(100)).unwrap();
+        runtime.suspend();
+        assert!(!runtime.frame_requested());
+        assert!(!runtime.on_frame(FrameTimestamp::from_nanos(1_000)).unwrap());
+        runtime.resume();
+        runtime.on_frame(FrameTimestamp::from_nanos(5_000)).unwrap();
+        assert_eq!(runtime.callback().steps[1].delta_nanos, 0);
+    }
+
+    #[test]
+    fn callback_can_stop_future_frame_requests() {
+        let mut runtime = NativeRuntime::new(Recorder::default());
+        runtime.start();
+        assert!(!runtime.on_frame(FrameTimestamp::from_nanos(1)).unwrap());
+        assert!(!runtime.frame_requested());
+        assert!(!runtime.on_frame(FrameTimestamp::from_nanos(2)).unwrap());
+    }
+
+    #[test]
+    fn stopped_runtime_cannot_restart() {
+        let mut runtime = NativeRuntime::new(Recorder::default());
+        runtime.start();
+        runtime.stop();
+        runtime.start();
+        assert_eq!(runtime.state(), RuntimeState::Stopped);
+        assert!(!runtime.frame_requested());
+    }
+}
