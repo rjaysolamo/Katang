@@ -201,6 +201,17 @@ cargo bench -p katang-scheduler --bench tick
 
 Compare results only on the same machine, Rust toolchain, build profile, and power conditions. Benchmark results are not correctness tests.
 
+
+### CPU renderer baseline
+
+A dependency-free benchmark measures the CPU reference renderer at a fixed 640×360 target with 10, 100, and 500 filled rectangles. It reports average nanoseconds per frame and is intended for same-machine comparisons, not portable performance claims or CI thresholds.
+
+Run it with:
+
+```bash
+cargo bench -p katang-render --bench cpu
+```
+
 ## Development
 
 Install the stable Rust toolchain and project components:
