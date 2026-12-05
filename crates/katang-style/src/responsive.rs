@@ -187,30 +187,34 @@ mod tests {
 
     #[test]
     fn supports_typed_style_values() -> Result<(), ResponsiveError> {
-        use crate::{FlexDirection, LayoutStyle, Length, Style, TextStyle};
+        use crate::{Display, FlexDirection, LayoutStyle, Style, TextAlign, TextStyle};
 
-        let styles = Responsive::new(Style::new().width(Length::px(320.0).map_err(|_| {
-            ResponsiveError::NonFiniteWidth
-        })?))
-        .at(
-            Breakpoint::new(600.0)?,
-            Style::new().width(Length::px(560.0).map_err(|_| {
-                ResponsiveError::NonFiniteWidth
-            })?),
-        )?;
+        let styles = Responsive::new(Style::new().display(Display::Block))
+            .at(Breakpoint::new(600.0)?, Style::new().display(Display::Flex))?;
         let layouts = Responsive::new(LayoutStyle::new().direction(FlexDirection::Column))
             .at(
                 Breakpoint::new(600.0)?,
                 LayoutStyle::new().direction(FlexDirection::Row),
             )?;
-        let typography = Responsive::new(TextStyle::new());
+        let typography = Responsive::new(TextStyle::new().align(TextAlign::Start))
+            .at(
+                Breakpoint::new(600.0)?,
+                TextStyle::new().align(TextAlign::Center),
+            )?;
 
-        assert_eq!(styles.resolve(700.0)?.width_value().map(Length::value), Some(560.0));
+        assert_eq!(styles.resolve(700.0)?.display_value(), Some(Display::Flex));
         assert_eq!(
             layouts.resolve(700.0)?.direction_value(),
             Some(FlexDirection::Row)
         );
-        assert_eq!(typography.resolve(320.0)?, &TextStyle::new());
+        assert_eq!(
+            typography.resolve(320.0)?.align_value(),
+            Some(TextAlign::Start)
+        );
+        assert_eq!(
+            typography.resolve(700.0)?.align_value(),
+            Some(TextAlign::Center)
+        );
         Ok(())
     }
 }
