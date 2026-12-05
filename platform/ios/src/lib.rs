@@ -137,9 +137,12 @@ mod ios {
             };
             let run_loop = NSRunLoop::mainRunLoop();
 
-            // SAFETY: This method is called only on the main thread, and the
-            // display link and run loop are both valid retained objects.
-            unsafe { link.addToRunLoop_forMode(&run_loop, NSRunLoopCommonModes) };
+            // SAFETY: This method is called only on the main thread, and
+            // Foundation exposes this process-wide run-loop mode as a valid
+            // static constant.
+            let common_modes = unsafe { NSRunLoopCommonModes };
+            // SAFETY: The display link and run loop are valid retained objects.
+            unsafe { link.addToRunLoop_forMode(&run_loop, common_modes) };
             link.setPaused(true);
 
             Ok(Self { target, link })
@@ -278,7 +281,10 @@ mod ios {
 
     impl<C> Drop for IosFrameAdapter<C> {
         fn drop(&mut self) {
-            self.native.invalidate();
+            if !self.invalidated {
+                self.native.invalidate();
+                self.invalidated = true;
+            }
         }
     }
 
