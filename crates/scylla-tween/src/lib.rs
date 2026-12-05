@@ -53,22 +53,34 @@ impl<T: Interpolate> Tween<T> {
 
     /// Returns the current lifecycle state.
     #[must_use]
-    pub fn state(&self) -> AnimationState { self.animation.state() }
+    pub fn state(&self) -> AnimationState {
+        self.animation.state()
+    }
 
     /// Starts the tween at a caller-provided monotonic timestamp.
-    pub fn play(&mut self, now_ms: f64) { self.animation.play(now_ms); }
+    pub fn play(&mut self, now_ms: f64) {
+        self.animation.play(now_ms);
+    }
 
     /// Pauses the tween while preserving its progress.
-    pub fn pause(&mut self, now_ms: f64) { self.animation.pause(now_ms); }
+    pub fn pause(&mut self, now_ms: f64) {
+        self.animation.pause(now_ms);
+    }
 
     /// Resumes a paused tween.
-    pub fn resume(&mut self, now_ms: f64) { self.animation.resume(now_ms); }
+    pub fn resume(&mut self, now_ms: f64) {
+        self.animation.resume(now_ms);
+    }
 
     /// Cancels the tween.
-    pub fn cancel(&mut self) { self.animation.cancel(); }
+    pub fn cancel(&mut self) {
+        self.animation.cancel();
+    }
 
     /// Resets the tween to its initial idle state.
-    pub fn reset(&mut self) { self.animation.reset(); }
+    pub fn reset(&mut self) {
+        self.animation.reset();
+    }
 
     /// Advances the tween and returns its interpolated value when a frame exists.
     pub fn tick(&mut self, now_ms: f64) -> Option<TweenFrame<T>> {
@@ -86,13 +98,27 @@ impl<T: Interpolate> Tween<T> {
 impl<T: Interpolate> AnimationDriver for Tween<T> {
     type Frame = TweenFrame<T>;
 
-    fn state(&self) -> AnimationState { Tween::state(self) }
-    fn play(&mut self, now_ms: f64) { Tween::play(self, now_ms); }
-    fn pause(&mut self, now_ms: f64) { Tween::pause(self, now_ms); }
-    fn resume(&mut self, now_ms: f64) { Tween::resume(self, now_ms); }
-    fn cancel(&mut self) { Tween::cancel(self); }
-    fn reset(&mut self) { Tween::reset(self); }
-    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> { Tween::tick(self, now_ms) }
+    fn state(&self) -> AnimationState {
+        Tween::state(self)
+    }
+    fn play(&mut self, now_ms: f64) {
+        Tween::play(self, now_ms);
+    }
+    fn pause(&mut self, now_ms: f64) {
+        Tween::pause(self, now_ms);
+    }
+    fn resume(&mut self, now_ms: f64) {
+        Tween::resume(self, now_ms);
+    }
+    fn cancel(&mut self) {
+        Tween::cancel(self);
+    }
+    fn reset(&mut self) {
+        Tween::reset(self);
+    }
+    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> {
+        Tween::tick(self, now_ms)
+    }
 }
 
 #[cfg(test)]
