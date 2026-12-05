@@ -50,6 +50,8 @@ pub enum ParityError {
     /// The CPU reference renderer rejected the target or frame.
     Reference(RenderError),
     /// The GPU output did not contain exactly one pixel per target pixel.
+    AllocationFailed,
+    /// The GPU output did not contain exactly one pixel per target pixel.
     PixelCountMismatch {
         /// Number of pixels produced by the CPU reference.
         expected: usize,
@@ -62,6 +64,7 @@ impl std::fmt::Display for ParityError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Reference(error) => std::fmt::Display::fmt(error, formatter),
+            Self::AllocationFailed => formatter.write_str("parity result allocation failed"),
             Self::PixelCountMismatch { expected, actual } => {
                 write!(formatter, "pixel count mismatch: expected {expected}, got {actual}")
             }
