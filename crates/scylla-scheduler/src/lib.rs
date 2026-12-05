@@ -465,6 +465,54 @@ mod tests {
     }
 
     #[test]
+    fn schedules_delayed_animations_without_emitting_early_frames() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let delayed = scheduler
+            .add(Animation::new(AnimationConfig::new(100.0).with_delay(50.0)))
+            .expect("delayed handle");
+
+        scheduler.play(&delayed, 0.0).expect("starts");
+        assert_eq!(scheduler.state(&delayed), Ok(AnimationState::Scheduled));
+        assert_eq!(scheduler.tick(25.0, |_, _| {}), 0);
+        assert_eq!(scheduler.state(&delayed), Ok(AnimationState::Scheduled));
+
+        let mut progress = None;
+        assert_eq!(
+            scheduler.tick(100.0, |handle, frame| {
+                if handle == &delayed {
+                    progress = Some(frame.progress);
+                }
+            }),
+            1
+        );
+        assert_eq!(progress, Some(0.5));
+        assert_eq!(scheduler.state(&delayed), Ok(AnimationState::Running));
+    }
+
+    #[test]
+    fn pausing_a_scheduled_animation_preserves_its_remaining_delay() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let delayed = scheduler
+            .add(Animation::new(AnimationConfig::new(100.0).with_delay(50.0)))
+            .expect("delayed handle");
+
+        scheduler.play(&delayed, 0.0).expect("starts");
+        scheduler.pause(&delayed, 25.0).expect("pauses before delay");
+        assert_eq!(scheduler.state(&delayed), Ok(AnimationState::Paused));
+        scheduler.resume(&delayed, 75.0).expect("resumes");
+
+        assert_eq!(scheduler.tick(99.0, |_, _| {}), 0);
+        assert_eq!(scheduler.state(&delayed), Ok(AnimationState::Scheduled));
+
+        let mut progress = None;
+        assert_eq!(
+            scheduler.tick(125.0, |_, frame| progress = Some(frame.progress)),
+            1
+        );
+        assert_eq!(progress, Some(0.0));
+    }
+
+    #[test]
     fn ignores_non_finite_timestamps() {
         let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let handle = scheduler.add(animation(100.0)).expect("handle");
