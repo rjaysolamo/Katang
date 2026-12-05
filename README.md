@@ -38,7 +38,6 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-scheduler` | Multi-animation scheduler with stable handles |
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
-| `katang-wasm` | Validated WebAssembly animation and scalar tween bindings |
 
 ## Quick start
 
@@ -98,44 +97,13 @@ track.play(0.0);
 let frame = track.tick(125.0);
 ```
 
-## JavaScript and WebAssembly
-
-The `bindings/katang-wasm` crate exposes the shared Rust animation clock and scalar tween API to JavaScript. The TypeScript package in `bindings/katang-wasm/npm` provides a small ergonomic wrapper without reimplementing animation math.
-
-```ts
-import { KatangTween } from "@katang/wasm";
-
-const tween = KatangTween.create({
-  from: 0,
-  to: 320,
-  durationMs: 600,
-  easing: "out-cubic",
-});
-
-tween.play(performance.now());
-
-function frame(now: number): void {
-  const value = tween.tick(now);
-  if (value !== null) {
-    element.style.transform = `translateX(${value}px)`;
-  }
-  if (tween.state === "running" || tween.state === "scheduled") {
-    requestAnimationFrame(frame);
-  }
-}
-
-requestAnimationFrame(frame);
-```
-
-The host owns frame scheduling and supplies monotonic timestamps. The SDK does not access the DOM or create its own clock. See [the WASM SDK guide](bindings/katang-wasm/npm/README.md) for setup and supported easing names.
-
 ## 3D transforms
 
 The `katang-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
 
 ## Architecture and roadmap
 
-The shared engine owns lifecycle, easing, interpolation, tween behavior, spring physics, keyframe playback, and deterministic scheduling. Platform runtimes own frame clocks and bindings. Rendering adapters apply sampled values to DOM/CSS, Canvas, native UI, or GPU targets.
+The shared Rust engine owns lifecycle, easing, interpolation, tween behavior, spring physics, keyframe playback, and deterministic scheduling. Rust rendering adapters apply sampled values to native and GPU targets.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and milestone roadmap. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
@@ -144,7 +112,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and m
 Install the stable Rust toolchain and project components:
 
 ```bash
-rustup toolchain install stable --component rustfmt --component clippy --target wasm32-unknown-unknown
+rustup toolchain install stable --component rustfmt --component clippy
 rustup show
 ```
 
@@ -157,10 +125,6 @@ cargo test --workspace --all-targets --all-features
 cargo test --workspace --doc
 cargo check --workspace --all-targets --all-features
 cargo doc --workspace --no-deps
-cargo build -p katang-wasm --target wasm32-unknown-unknown --release
-cd bindings/katang-wasm/npm
-npm install
-npm run build
 ```
 
 Use the helper script:
