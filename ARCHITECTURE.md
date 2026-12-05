@@ -18,6 +18,7 @@ Owns deterministic time progression, lifecycle, easing, interpolation, tweens, t
 - Analytical damped spring motion (`katang-spring`)
 - Typed keyframe tracks and playback composition (`katang-keyframes`)
 - Renderer-independent color, gradient, opacity, blur, shadow, and glow values (`katang-visual`)
+- Backend-independent draw commands and deterministic CPU reference rendering (`katang-render`)
 
 The engine must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
 
@@ -29,7 +30,13 @@ Current foundation:
 - `katang-interpolate`: typed interpolation and 2D points.
 - `katang-transform`: 3D vectors, normalized quaternions, shortest-arc spherical rotation interpolation, and composable 3D transforms.
 
-### 3. Platform runtimes
+### 3. Rendering foundation (Rust)
+
+The `katang-render` crate defines draw commands, a backend contract, a host-driven frame callback contract, and a deterministic CPU reference renderer. The initial CPU path supports clear, filled rectangles, clipping, and straight-alpha RGBA compositing. It provides a correctness oracle before GPU acceleration is introduced.
+
+The host owns the event loop and supplies monotonic frame timestamps. The rendering crate does not create timers, threads, windows, or platform resources.
+
+### 4. Platform runtimes
 
 Translate platform frame callbacks into monotonic timestamps and advance the shared engine:
 - Native: iOS/Android frame drivers and a stable native ABI.
@@ -37,7 +44,7 @@ Translate platform frame callbacks into monotonic timestamps and advance the sha
 
 Runtimes must not reimplement easing, interpolation, or lifecycle semantics.
 
-### 4. Rendering backends
+### 5. Rendering backends
 
 Consume sampled values and apply them to targets:
 - GPU rendering backends where supported.
@@ -65,8 +72,8 @@ Neon/glow, blur, shadows, gradients, particles, and lighting should be represent
 2. **M2 — Animation scheduler:** stable handles and multi-animation lifecycle. Completed.
 3. **M3 — Spring physics:** analytical damped springs for typed values. Completed.
 4. **M4 — Advanced keyframes:** typed tracks, per-segment easing, repeat/reverse playback, and scheduler integration. Completed.
-5. **M5 — Visual effects model:** renderer-independent Rust types for color, gradients, opacity, blur, shadow, and glow. In progress.
-6. **M6 — Rendering foundation:** Rust rendering interfaces, frame drivers, and CPU reference backend.
+5. **M5 — Visual effects model:** renderer-independent Rust types for color, gradients, opacity, blur, shadow, and glow. Completed.
+6. **M6 — Rendering foundation:** Rust rendering interfaces, host-driven frame contract, and CPU reference backend. In progress.
 7. **M7 — Native platform support:** Rust-native frame drivers and platform integration boundaries.
 8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
 
@@ -86,8 +93,8 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 - **M2 — Animation scheduler:** completed.
 - **M3 — Spring physics:** completed.
 - **M4 — Advanced keyframes:** completed.
-- **M5 — Visual effects model:** in progress; renderer-independent Rust visual parameter types.
-- **M6 — Rendering foundation:** planned; Rust rendering interfaces and CPU reference backend.
+- **M5 — Visual effects model:** completed; renderer-independent Rust visual parameter types.
+- **M6 — Rendering foundation:** in progress; Rust rendering interfaces, host-driven frame contract, and CPU reference backend.
 - **M7 — Native platform support:** planned; Rust-native platform integration boundaries.
 - **M8 — Performance and v1.0:** planned; profiling, benchmarks, and API stabilization.
 
