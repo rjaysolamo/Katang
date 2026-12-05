@@ -105,7 +105,7 @@ The `bindings/katang-wasm` crate exposes the shared Rust animation clock and sca
 ```ts
 import { KatangTween } from "@katang/wasm";
 
-const tween = await KatangTween.create({
+const tween = KatangTween.create({
   from: 0,
   to: 320,
   durationMs: 600,
