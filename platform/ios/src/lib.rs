@@ -23,9 +23,7 @@ pub enum FrameAdapterError {
 impl fmt::Display for FrameAdapterError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::WrongThread => {
-                formatter.write_str("iOS frame adapter requires the main thread")
-            }
+            Self::WrongThread => formatter.write_str("iOS frame adapter requires the main thread"),
             Self::InvalidTimestamp => {
                 formatter.write_str("CADisplayLink supplied an invalid timestamp")
             }
@@ -68,7 +66,7 @@ mod ios {
     use katang_runtime::{FrameCallback, NativeRuntime, RuntimeState};
     use objc2::rc::Retained;
     use objc2::{define_class, msg_send, sel, ClassType, DefinedClass};
-    use objc2_foundation::{NSRunLoop, NSThread, NSObject, NSRunLoopCommonModes};
+    use objc2_foundation::{NSObject, NSRunLoop, NSRunLoopCommonModes, NSThread};
     use objc2_quartz_core::CADisplayLink;
 
     type NativeFrameCallback = unsafe extern "C" fn(f64, *mut c_void) -> i32;
