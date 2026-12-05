@@ -78,13 +78,6 @@ impl NativeWindow {
             u32::try_from(height).map_err(|_| NativeWindowError::DimensionsOutOfRange)?;
         Ok(RenderSize::new(width, height))
     }
-
-    /// Returns the borrowed raw pointer for EGL surface creation.
-    ///
-    /// The pointer must not outlive this wrapper. Callers must not release it.
-    pub(crate) const fn as_ptr(&self) -> *mut ndk_sys::ANativeWindow {
-        self.raw.as_ptr()
-    }
 }
 
 impl Drop for NativeWindow {
