@@ -27,6 +27,9 @@ pub use egl_context::{EglContext, EglContextError};
 mod gles_renderer;
 
 #[cfg(target_os = "android")]
+mod gles_frame;
+
+#[cfg(target_os = "android")]
 pub use gles_renderer::{GlesRenderer, GlesRendererError};
 
 #[cfg(target_os = "android")]
@@ -79,8 +82,6 @@ mod android {
             .map_err(|_| ChoreographerError::RegistryPoisoned)?
             .insert(id, Box::new(callback));
 
-        // The integer is an opaque token only. The callback trampoline
-        // converts it back to an integer and never dereferences it.
         let data = id as *mut c_void;
 
         // SAFETY: the pointer was obtained from AChoreographer_getInstance on
