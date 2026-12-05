@@ -1,40 +1,61 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/katang-core", "crates/katang-easing", "crates/katang-interpolate",
-    "crates/katang-transform", "crates/katang-tween", "crates/katang-timeline",
-    "crates/katang-scheduler", "crates/katang-spring", "crates/katang-keyframes",
-    "crates/katang-visual", "crates/katang-render", "crates/katang-runtime",
+    "crates/katang-core",
+    "crates/katang-easing",
+    "crates/katang-interpolate",
+    "crates/katang-transform",
+    "crates/katang-tween",
+    "crates/katang-timeline",
+    "crates/katang-scheduler",
+    "crates/katang-spring",
+    "crates/katang-keyframes",
+    "crates/katang-visual",
+    "crates/katang-render",
+    "crates/katang-runtime",
     "crates/katang-style",
 ]
 default-members = [
-    "crates/katang-core", "crates/katang-easing", "crates/katang-interpolate",
-    "crates/katang-transform", "crates/katang-tween", "crates/katang-timeline",
-    "crates/katang-scheduler", "crates/katang-spring", "crates/katang-keyframes",
-    "crates/katang-visual", "crates/katang-render", "crates/katang-runtime",
+    "crates/katang-core",
+    "crates/katang-easing",
+    "crates/katang-interpolate",
+    "crates/katang-transform",
+    "crates/katang-tween",
+    "crates/katang-timeline",
+    "crates/katang-scheduler",
+    "crates/katang-spring",
+    "crates/katang-keyframes",
+    "crates/katang-visual",
+    "crates/katang-render",
+    "crates/katang-runtime",
     "crates/katang-style",
 ]
+
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 rust-version = "1.80"
 repository = "https://github.com/rjaysolamo/Katang"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 missing_docs = "warn"
+
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
 module_name_repetitions = "allow"
 must_use_candidate = "allow"
 missing_errors_doc = "allow"
 missing_panics_doc = "allow"
+
 [profile.release]
 lto = "fat"
 codegen-units = 1
 opt-level = 3
 panic = "abort"
 strip = "symbols"
+
 [profile.bench]
 lto = "thin"
 codegen-units = 1
