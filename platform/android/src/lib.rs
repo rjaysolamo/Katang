@@ -5,8 +5,8 @@
 //! This crate is deliberately outside the shared KATANG workspace. Its NDK
 //! calls and C callback trampoline are the only unsafe boundary.
 
-mod renderer_lifecycle;
 mod render_validation;
+mod renderer_lifecycle;
 
 pub use renderer_lifecycle::{
     RendererLifecycle, RendererLifecycleError, RendererState, SubmissionId,
