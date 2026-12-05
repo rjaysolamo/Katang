@@ -79,3 +79,21 @@ thread, pointer, and callback-lifetime assumptions it relies on.
 The adapter exposes lifecycle methods and a controlled mutable runtime
 accessor. It does not own the NativeActivity event loop, input queue, window,
 or rendering surface. Device-level validation remains separate from host CI.
+
+## GLES renderer lifecycle foundation
+
+The host-testable `RendererLifecycle` state machine defines the renderer's
+surface transitions independently of EGL and GLES:
+
+- Detached → Ready on attach with non-zero physical pixel dimensions.
+- Ready ↔ Suspended without accepting submissions while suspended.
+- Resize, suspend, and detach are rejected while a frame is outstanding.
+- Exactly one `SubmissionId` may be in flight; a matching completion releases
+  the slot. Stale completions are rejected.
+- The lifecycle contract does not wait for GPU completion or schedule frames.
+  The eventual GLES adapter must report completion asynchronously and preserve
+  Choreographer timestamps unchanged.
+
+This is the first M10 implementation slice, not yet an EGL/GLES renderer.
+Native window ownership, EGL context/surface management, GLES command
+execution, and device smoke testing remain follow-up work in this milestone.
