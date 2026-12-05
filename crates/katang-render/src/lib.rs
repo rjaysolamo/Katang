@@ -85,6 +85,8 @@ impl Rect {
             && self.height.is_finite()
             && self.width >= 0.0
             && self.height >= 0.0
+            && (self.x + self.width).is_finite()
+            && (self.y + self.height).is_finite()
     }
 }
 
@@ -418,6 +420,25 @@ mod tests {
             renderer.render(&frame).err(),
             Some(RenderError::InvalidGeometry)
         );
+    }
+
+    #[test]
+    fn rejects_finite_geometry_with_overflowing_edges() {
+        let mut renderer = CpuRenderer::new(RenderSize::new(2, 2)).expect("valid target");
+        for rect in [
+            Rect::new(f64::MAX, 0.0, f64::MAX, 1.0),
+            Rect::new(0.0, f64::MAX, 1.0, f64::MAX),
+        ] {
+            let mut frame = RenderFrame::new();
+            frame.push(DrawCommand::FillRect {
+                rect,
+                color: Color::WHITE,
+            });
+            assert_eq!(
+                renderer.render(&frame).err(),
+                Some(RenderError::InvalidGeometry)
+            );
+        }
     }
 
     #[test]
