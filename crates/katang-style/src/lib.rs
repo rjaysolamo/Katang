@@ -145,7 +145,11 @@ impl Border {
     /// Creates a border definition.
     #[must_use]
     pub const fn new(width: Length, color: Color, style: BorderStyle) -> Self {
-        Self { width, color, style }
+        Self {
+            width,
+            color,
+            style,
+        }
     }
 }
 
