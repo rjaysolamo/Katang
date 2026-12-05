@@ -12,51 +12,52 @@ use katang_render::RenderSize;
 use super::native_window::{NativeWindow, NativeWindowError};
 
 type EglBoolean = u32;
-type EglInt = i32;
+type i32 = i32;
 type EglDisplay = *mut c_void;
 type EglConfig = *mut c_void;
 type EglSurface = *mut c_void;
 type EglContextHandle = *mut c_void;
 
 const EGL_FALSE: EglBoolean = 0;
-const EGL_NONE: EglInt = 0x3038;
+const EGL_NONE: i32 = 0x3038;
 const EGL_DEFAULT_DISPLAY: *mut c_void = ptr::null_mut();
 const EGL_NO_DISPLAY: EglDisplay = ptr::null_mut();
 const EGL_NO_SURFACE: EglSurface = ptr::null_mut();
 const EGL_NO_CONTEXT: EglContextHandle = ptr::null_mut();
-const EGL_RED_SIZE: EglInt = 0x3024;
-const EGL_GREEN_SIZE: EglInt = 0x3023;
-const EGL_BLUE_SIZE: EglInt = 0x3022;
-const EGL_ALPHA_SIZE: EglInt = 0x3021;
-const EGL_SURFACE_TYPE: EglInt = 0x3033;
-const EGL_WINDOW_BIT: EglInt = 0x0004;
-const EGL_RENDERABLE_TYPE: EglInt = 0x3040;
-const EGL_OPENGL_ES3_BIT: EglInt = 0x0040;
-const EGL_CONTEXT_CLIENT_VERSION: EglInt = 0x3098;
+const EGL_RED_SIZE: i32 = 0x3024;
+const EGL_GREEN_SIZE: i32 = 0x3023;
+const EGL_BLUE_SIZE: i32 = 0x3022;
+const EGL_ALPHA_SIZE: i32 = 0x3021;
+const EGL_SURFACE_TYPE: i32 = 0x3033;
+const EGL_WINDOW_BIT: i32 = 0x0004;
+const EGL_RENDERABLE_TYPE: i32 = 0x3040;
+const EGL_OPENGL_ES3_BIT: i32 = 0x0040;
+const EGL_CONTEXT_CLIENT_VERSION: i32 = 0x3098;
+const EGL_OPENGL_ES_API: u32 = 0x30A0;
 
 #[link(name = "EGL")]
 unsafe extern "C" {
     fn eglGetDisplay(display_id: *mut c_void) -> EglDisplay;
-    fn eglInitialize(display: EglDisplay, major: *mut EglInt, minor: *mut EglInt)
+    fn eglInitialize(display: EglDisplay, major: *mut i32, minor: *mut i32)
         -> EglBoolean;
     fn eglChooseConfig(
         display: EglDisplay,
-        attributes: *const EglInt,
+        attributes: *const i32,
         configs: *mut EglConfig,
-        config_size: EglInt,
-        config_count: *mut EglInt,
+        config_size: i32,
+        config_count: *mut i32,
     ) -> EglBoolean;
     fn eglCreateWindowSurface(
         display: EglDisplay,
         config: EglConfig,
         window: *mut c_void,
-        attributes: *const EglInt,
+        attributes: *const i32,
     ) -> EglSurface;
     fn eglCreateContext(
         display: EglDisplay,
         config: EglConfig,
         share_context: EglContextHandle,
-        attributes: *const EglInt,
+        attributes: *const i32,
     ) -> EglContextHandle;
     fn eglMakeCurrent(
         display: EglDisplay,
@@ -67,7 +68,8 @@ unsafe extern "C" {
     fn eglDestroySurface(display: EglDisplay, surface: EglSurface) -> EglBoolean;
     fn eglDestroyContext(display: EglDisplay, context: EglContextHandle) -> EglBoolean;
     fn eglTerminate(display: EglDisplay) -> EglBoolean;
-    fn eglGetError() -> EglInt;
+    fn eglBindAPI(api: u32) -> EglBoolean;
+    fn eglGetError() -> i32;
 }
 
 /// Failure while creating or managing the Android EGL context.
@@ -76,17 +78,19 @@ pub enum EglContextError {
     /// Native-window ownership or dimension validation failed.
     NativeWindow(NativeWindowError),
     /// Android could not provide the default EGL display.
-    DisplayUnavailable(EglInt),
+    DisplayUnavailable(i32),
     /// EGL could not initialize the display.
-    DisplayInitialization(EglInt),
+    DisplayInitialization(i32),
+    /// EGL could not bind the OpenGL ES client API.
+    ApiBinding(i32),
     /// No EGL configuration supports an RGBA window and OpenGL ES 3.
-    ConfigUnavailable(EglInt),
+    ConfigUnavailable(i32),
     /// EGL could not create a window surface.
-    SurfaceCreation(EglInt),
+    SurfaceCreation(i32),
     /// EGL could not create an OpenGL ES 3 context.
-    ContextCreation(EglInt),
+    ContextCreation(i32),
     /// EGL could not make the new context current.
-    MakeCurrent(EglInt),
+    MakeCurrent(i32),
 }
 
 impl std::fmt::Display for EglContextError {
@@ -95,6 +99,7 @@ impl std::fmt::Display for EglContextError {
             Self::NativeWindow(error) => std::fmt::Display::fmt(error, formatter),
             Self::DisplayUnavailable(code) => write!(formatter, "EGL display unavailable ({code:#x})"),
             Self::DisplayInitialization(code) => write!(formatter, "EGL display initialization failed ({code:#x})"),
+            Self::ApiBinding(code) => write!(formatter, "EGL OpenGL ES API binding failed ({code:#x})"),
             Self::ConfigUnavailable(code) => write!(formatter, "EGL ES 3 window configuration unavailable ({code:#x})"),
             Self::SurfaceCreation(code) => write!(formatter, "EGL window surface creation failed ({code:#x})"),
             Self::ContextCreation(code) => write!(formatter, "EGL ES 3 context creation failed ({code:#x})"),
@@ -122,7 +127,7 @@ pub struct EglContext {
     context: EglContextHandle,
     window: NativeWindow,
     size: RenderSize,
-    version: (EglInt, EglInt),
+    version: (i32, i32),
 }
 
 impl EglContext {
@@ -143,6 +148,15 @@ impl EglContext {
         if unsafe { eglInitialize(display, &mut major, &mut minor) } == EGL_FALSE {
             // SAFETY: eglGetError reports the preceding EGL failure.
             return Err(EglContextError::DisplayInitialization(unsafe { eglGetError() }));
+        }
+
+        // SAFETY: display is initialized and OpenGL ES is a valid EGL client API.
+        if unsafe { eglBindAPI(EGL_OPENGL_ES_API) } == EGL_FALSE {
+            // SAFETY: eglGetError reports the preceding EGL failure.
+            let error = unsafe { eglGetError() };
+            // SAFETY: this constructor owns the initialized display.
+            unsafe { eglTerminate(display) };
+            return Err(EglContextError::ApiBinding(error));
         }
 
         let attributes = [
@@ -235,7 +249,7 @@ impl EglContext {
 
     /// Returns the EGL major and minor version initialized by Android.
     #[must_use]
-    pub const fn egl_version(&self) -> (EglInt, EglInt) {
+    pub const fn egl_version(&self) -> (i32, i32) {
         self.version
     }
 
