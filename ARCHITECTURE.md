@@ -96,7 +96,8 @@ browser APIs, CSS parsing, font engines, or a platform renderer.
 - Rendering adapters translate style values at the platform edge.
 - Font loading, text shaping, glyph rasterization, layout, and responsive
   behavior remain separate capabilities.
-\n## Data flow
+
+## Data flow
 
 1. Application creates animation and renderer-independent values.
 2. Platform runtime receives a frame callback and supplies a monotonic timestamp.
