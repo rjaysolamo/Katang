@@ -101,6 +101,7 @@ scheduler.remove_finished();
 
 - add registers an animation and returns a stable AnimationHandle.
 - play, pause, resume, cancel, and reset target one handle.
+- play_all, pause_all, resume_all, cancel_all, and reset_all apply lifecycle operations to every registered animation.
 - state reads an animation's lifecycle state.
 - tick advances all entries with one timestamp and invokes the callback for each produced frame.
 - remove returns ownership of one animation.
