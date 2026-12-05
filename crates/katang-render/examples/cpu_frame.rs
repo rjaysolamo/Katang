@@ -1,3 +1,5 @@
+//! Renders a small sample frame with the CPU reference backend.
+
 use katang_render::{
     CpuRenderer, DrawCommand, Rect, RenderBackend, RenderError, RenderFrame, RenderSize,
 };
