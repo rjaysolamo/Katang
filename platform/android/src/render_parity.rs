@@ -35,6 +35,15 @@ impl ParityReport {
     }
 }
 
+/// Result for one named parity scenario.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParityResult {
+    /// Stable scenario name.
+    pub name: &'static str,
+    /// Per-channel comparison statistics.
+    pub report: ParityReport,
+}
+
 /// Errors returned while preparing or comparing a parity case.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ParityError {
@@ -130,7 +139,7 @@ pub fn compare_to_cpu(
             cpu.blue.abs_diff(gpu.blue),
             cpu.alpha.abs_diff(gpu.alpha),
         ];
-        let pixel_delta = delta.into_iter().max().unwrap_or(0);
+        let pixel_delta = delta.into_iter().max().map_or(0, |value| value);
         report.max_channel_delta = report.max_channel_delta.max(pixel_delta);
         if pixel_delta > tolerance {
             report.mismatched_pixels += 1;
@@ -142,7 +151,7 @@ pub fn compare_to_cpu(
 #[cfg(test)]
 mod tests {
     use super::{compare_to_cpu, standard_parity_cases, ParityError};
-    use katang_render::{Pixel, RenderSize};
+    use katang_render::{CpuRenderer, Pixel, RenderBackend, RenderSize};
 
     #[test]
     fn provides_all_required_parity_scenarios() {
@@ -162,13 +171,10 @@ mod tests {
     #[test]
     fn accepts_identical_cpu_reference_pixels() {
         let case = &standard_parity_cases(RenderSize::new(8, 8))[0];
-        let report = compare_to_cpu(
-            case.size,
-            &case.frame,
-            &vec![Pixel::default(); 64],
-            u8::MAX,
-        )
-        .expect("matching pixel count");
+        let mut cpu = CpuRenderer::new(case.size).expect("valid target");
+        let pixels = cpu.render(&case.frame).expect("CPU render").pixels().to_vec();
+        let report = compare_to_cpu(case.size, &case.frame, &pixels, 0)
+            .expect("matching pixel count");
         assert!(report.matches());
     }
 
