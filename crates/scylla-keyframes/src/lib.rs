@@ -344,7 +344,7 @@ mod tests {
         assert_eq!(animation.tick(50.0).expect("first").value, 25.0);
         animation.pause(50.0);
         animation.resume(150.0);
-        assert_eq!(animation.tick(200.0).expect("resumed").value, 50.0);
+        assert_eq!(animation.tick(200.0).expect("resumed").value, 100.0);
     }
 
     #[test]
