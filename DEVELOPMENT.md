@@ -1,0 +1,121 @@
+# Rust development and tooling
+
+This guide documents the small, practical Rust toolchain used by Scylla. CI runs the same core checks so contributors can reproduce failures locally.
+
+## Toolchain
+
+The repository pins the stable channel and the required components in `rust-toolchain.toml`:
+
+- `rustfmt` for consistent formatting.
+- `clippy` for static linting.
+- `wasm32-unknown-unknown` for compiling the WebAssembly binding.
+
+Install or update the toolchain with:
+
+```bash
+rustup toolchain install stable --component rustfmt --component clippy --target wasm32-unknown-unknown
+rustup show
+rustc --version
+cargo --version
+rustup component list --installed
+rustup target list --installed
+```
+
+## Everyday checks
+
+Run these commands from the workspace root:
+
+| Tool | Command | Purpose |
+| --- | --- | --- |
+| rustfmt | `cargo fmt --all -- --check` | Checks formatting without modifying files |
+| Clippy | `cargo clippy --workspace --all-targets --all-features -- -D warnings` | Lints all workspace targets and treats warnings as errors |
+| Tests | `cargo test --workspace --all-targets --all-features` | Runs unit, integration, and target tests |
+| Doc tests | `cargo test --workspace --doc` | Runs examples embedded in Rust documentation |
+| Check | `cargo check --workspace --all-targets --all-features` | Type-checks workspace targets |
+| Rustdoc | `cargo doc --workspace --no-deps` | Builds workspace API documentation |
+
+To apply formatting after editing:
+
+```bash
+cargo fmt --all
+```
+
+## WebAssembly check
+
+```bash
+cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
+```
+
+This verifies the Rust/WASM compilation target. It does not replace browser integration tests.
+
+## Dependency and supply-chain tools
+
+Install the tools once:
+
+```bash
+cargo install cargo-audit --locked
+cargo install cargo-deny --locked
+cargo install cargo-machete --locked
+```
+
+Run them when dependencies or manifests change:
+
+```bash
+cargo audit
+cargo deny check
+cargo machete
+```
+
+- **cargo-audit** checks dependencies against the RustSec advisory database.
+- **cargo-deny** checks advisories, licenses, dependency bans, and registry/source policy using `deny.toml`.
+- **cargo-machete** detects dependencies that appear unused.
+
+These are separate checks; passing one does not imply the others passed.
+
+## Error-handling conventions
+
+Scylla is a library workspace. Keep errors explicit and close to the crate that owns them.
+
+- Use the standard library's `Result<T, E>` for operations that can genuinely fail.
+- When a crate has one small, clear error type, it may expose `pub type Result<T> = std::result::Result<T, Error>;` to keep signatures short.
+- Prefer a small enum when callers need to distinguish a few actionable failure cases.
+- Use `?` to propagate errors; handle or translate them at the application/platform boundary.
+- Use `Option<T>` for an expected missing value, not as a substitute for an error.
+- Do not add `anyhow`, `eyre`, `thiserror`, or a custom error framework for simple cases.
+- Do not add fallible return types to infallible operations just to make APIs look uniform.
+- Avoid `unwrap()` and `expect()` in production library code. Tests may use assertions to express expected outcomes.
+
+Example for a crate that needs a small error type:
+
+```rust
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Error {
+    InvalidDuration,
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+pub fn checked_duration(duration_ms: f64) -> Result<f64> {
+    if !duration_ms.is_finite() || duration_ms < 0.0 {
+        return Err(Error::InvalidDuration);
+    }
+
+    Ok(duration_ms)
+}
+```
+
+Do not create this error type in crates that currently have no fallible operations.
+
+## Suggested local workflow
+
+```bash
+cargo fmt --all
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-targets --all-features
+cargo test --workspace --doc
+cargo check --workspace --all-targets --all-features
+cargo doc --workspace --no-deps
+cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
+```
+
+Then run `cargo audit`, `cargo deny check`, and `cargo machete` if dependencies or manifests changed.
