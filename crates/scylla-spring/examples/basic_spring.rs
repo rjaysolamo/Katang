@@ -1,3 +1,5 @@
+//! Demonstrates Scylla spring motion and velocity-preserving retargeting.
+
 use scylla_spring::{Spring, SpringConfig};
 
 fn main() {
