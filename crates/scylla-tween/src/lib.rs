@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Typed, renderer-independent tween composition for Scylla.
 
-use scylla_core::{Animation, AnimationConfig, AnimationFrame, AnimationState};
+use scylla_core::{Animation, AnimationConfig, AnimationDriver, AnimationFrame, AnimationState};
 use scylla_easing::Ease;
 use scylla_interpolate::Interpolate;
 
@@ -53,34 +53,22 @@ impl<T: Interpolate> Tween<T> {
 
     /// Returns the current lifecycle state.
     #[must_use]
-    pub fn state(&self) -> AnimationState {
-        self.animation.state()
-    }
+    pub fn state(&self) -> AnimationState { self.animation.state() }
 
     /// Starts the tween at a caller-provided monotonic timestamp.
-    pub fn play(&mut self, now_ms: f64) {
-        self.animation.play(now_ms);
-    }
+    pub fn play(&mut self, now_ms: f64) { self.animation.play(now_ms); }
 
     /// Pauses the tween while preserving its progress.
-    pub fn pause(&mut self, now_ms: f64) {
-        self.animation.pause(now_ms);
-    }
+    pub fn pause(&mut self, now_ms: f64) { self.animation.pause(now_ms); }
 
     /// Resumes a paused tween.
-    pub fn resume(&mut self, now_ms: f64) {
-        self.animation.resume(now_ms);
-    }
+    pub fn resume(&mut self, now_ms: f64) { self.animation.resume(now_ms); }
 
     /// Cancels the tween.
-    pub fn cancel(&mut self) {
-        self.animation.cancel();
-    }
+    pub fn cancel(&mut self) { self.animation.cancel(); }
 
     /// Resets the tween to its initial idle state.
-    pub fn reset(&mut self) {
-        self.animation.reset();
-    }
+    pub fn reset(&mut self) { self.animation.reset(); }
 
     /// Advances the tween and returns its interpolated value when a frame exists.
     pub fn tick(&mut self, now_ms: f64) -> Option<TweenFrame<T>> {
@@ -95,6 +83,18 @@ impl<T: Interpolate> Tween<T> {
     }
 }
 
+impl<T: Interpolate> AnimationDriver for Tween<T> {
+    type Frame = TweenFrame<T>;
+
+    fn state(&self) -> AnimationState { Tween::state(self) }
+    fn play(&mut self, now_ms: f64) { Tween::play(self, now_ms); }
+    fn pause(&mut self, now_ms: f64) { Tween::pause(self, now_ms); }
+    fn resume(&mut self, now_ms: f64) { Tween::resume(self, now_ms); }
+    fn cancel(&mut self) { Tween::cancel(self); }
+    fn reset(&mut self) { Tween::reset(self); }
+    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> { Tween::tick(self, now_ms) }
+}
+
 #[cfg(test)]
 mod tests {
     use super::Tween;
@@ -107,7 +107,6 @@ mod tests {
         let mut tween =
             Tween::new(0.0_f64, 100.0, AnimationConfig::new(100.0)).with_ease(Ease::InCubic);
         tween.play(0.0);
-
         let frame = tween.tick(50.0).expect("active tween");
         assert_eq!(frame.raw_progress, 0.5);
         assert_eq!(frame.progress, 0.125);
@@ -123,7 +122,6 @@ mod tests {
             AnimationConfig::new(100.0),
         );
         tween.play(0.0);
-
         let frame = tween.tick(50.0).expect("active tween");
         assert_eq!(frame.value, Point2 { x: 5.0, y: 20.0 });
     }
@@ -133,7 +131,6 @@ mod tests {
         let mut tween = Tween::new(0.0_f32, 1.0, AnimationConfig::new(100.0).with_delay(25.0));
         tween.play(0.0);
         assert!(tween.tick(10.0).is_none());
-
         let frame = tween.tick(125.0).expect("completed tween");
         assert_eq!(frame.value, 1.0);
         assert!(frame.completed);
@@ -146,7 +143,6 @@ mod tests {
         tween.play(0.0);
         tween.pause(25.0);
         tween.resume(75.0);
-
         let frame = tween.tick(100.0).expect("resumed tween");
         assert_eq!(frame.value, 5.0);
     }
@@ -156,7 +152,6 @@ mod tests {
         let mut tween = Tween::new(0.0_f64, 10.0, AnimationConfig::new(100.0));
         tween.play(0.0);
         tween.cancel();
-
         assert!(tween.tick(50.0).is_none());
         assert_eq!(tween.state(), AnimationState::Cancelled);
     }
