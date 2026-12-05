@@ -23,7 +23,9 @@ impl WasmAnimation {
     #[wasm_bindgen(constructor)]
     pub fn new(duration_ms: f64) -> Result<WasmAnimation, JsValue> {
         validate_non_negative(duration_ms, "duration_ms")?;
-        Ok(Self { inner: Animation::new(AnimationConfig::new(duration_ms)) })
+        Ok(Self {
+            inner: Animation::new(AnimationConfig::new(duration_ms)),
+        })
     }
 
     /// Starts the animation at a caller-provided monotonic timestamp.
@@ -36,7 +38,10 @@ impl WasmAnimation {
     /// Advances the animation and returns normalized progress when a frame exists.
     pub fn tick(&mut self, now_ms: f64) -> Result<f64, JsValue> {
         validate_finite(now_ms, "now_ms")?;
-        Ok(self.inner.tick(now_ms).map_or(f64::NAN, |frame| frame.progress))
+        Ok(self
+            .inner
+            .tick(now_ms)
+            .map_or(f64::NAN, |frame| frame.progress))
     }
 
     /// Pauses the animation at a monotonic timestamp.
@@ -54,13 +59,19 @@ impl WasmAnimation {
     }
 
     /// Cancels the animation.
-    pub fn cancel(&mut self) { self.inner.cancel(); }
+    pub fn cancel(&mut self) {
+        self.inner.cancel();
+    }
 
     /// Resets the animation to its idle state.
-    pub fn reset(&mut self) { self.inner.reset(); }
+    pub fn reset(&mut self) {
+        self.inner.reset();
+    }
 
     /// Returns the lifecycle state as a stable lowercase string.
-    pub fn state(&self) -> String { state_name(self.inner.state()).to_owned() }
+    pub fn state(&self) -> String {
+        state_name(self.inner.state()).to_owned()
+    }
 }
 
 /// A scalar tween exposed to JavaScript with Katang's native easing and interpolation.
@@ -74,14 +85,23 @@ impl WasmTween {
     /// Creates a scalar tween. Durations must be finite and non-negative.
     /// Easing names use kebab-case, such as "out-cubic".
     #[wasm_bindgen(constructor)]
-    pub fn new(from: f64, to: f64, duration_ms: f64, delay_ms: f64, easing: &str) -> Result<WasmTween, JsValue> {
+    pub fn new(
+        from: f64,
+        to: f64,
+        duration_ms: f64,
+        delay_ms: f64,
+        easing: &str,
+    ) -> Result<WasmTween, JsValue> {
         validate_finite(from, "from")?;
         validate_finite(to, "to")?;
         validate_non_negative(duration_ms, "duration_ms")?;
         validate_non_negative(delay_ms, "delay_ms")?;
-        let ease = parse_ease(easing).ok_or_else(|| JsValue::from_str("unsupported easing name"))?;
+        let ease =
+            parse_ease(easing).ok_or_else(|| JsValue::from_str("unsupported easing name"))?;
         let config = AnimationConfig::new(duration_ms).with_delay(delay_ms);
-        Ok(Self { inner: Tween::new(from, to, config).with_ease(ease) })
+        Ok(Self {
+            inner: Tween::new(from, to, config).with_ease(ease),
+        })
     }
 
     /// Starts or restarts this tween at a caller-provided monotonic timestamp.
@@ -108,7 +128,10 @@ impl WasmTween {
     /// Samples the interpolated scalar value, or returns None if no frame exists.
     pub fn tick(&mut self, now_ms: f64) -> Result<f64, JsValue> {
         validate_finite(now_ms, "now_ms")?;
-        Ok(self.inner.tick(now_ms).map_or(f64::NAN, |frame| frame.value))
+        Ok(self
+            .inner
+            .tick(now_ms)
+            .map_or(f64::NAN, |frame| frame.value))
     }
 
     /// Cancels the tween.
@@ -125,13 +148,19 @@ fn validate_finite(value: f64, name: &str) -> Result<(), JsValue> {
     if value.is_finite() {
         Ok(())
     } else {
-        Err(JsValue::from_str(&format!("{name} must be finite; {INVALID_NUMBER}")))
+        Err(JsValue::from_str(&format!(
+            "{name} must be finite; {INVALID_NUMBER}"
+        )))
     }
 }
 
 fn validate_non_negative(value: f64, name: &str) -> Result<(), JsValue> {
     validate_finite(value, name)?;
-    if value >= 0.0 { Ok(()) } else { Err(JsValue::from_str(&format!("{name} must be non-negative"))) }
+    if value >= 0.0 {
+        Ok(())
+    } else {
+        Err(JsValue::from_str(&format!("{name} must be non-negative")))
+    }
 }
 
 fn state_name(state: AnimationState) -> &'static str {
