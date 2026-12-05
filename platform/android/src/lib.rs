@@ -24,6 +24,12 @@ mod egl_context;
 pub use egl_context::{EglContext, EglContextError};
 
 #[cfg(target_os = "android")]
+mod gles_renderer;
+
+#[cfg(target_os = "android")]
+pub use gles_renderer::{GlesRenderer, GlesRendererError};
+
+#[cfg(target_os = "android")]
 mod android {
     use std::collections::HashMap;
     use std::ffi::c_void;
