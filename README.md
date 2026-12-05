@@ -212,6 +212,18 @@ Run it with:
 cargo bench -p katang-render --bench cpu
 ```
 
+### Typed tween and interpolation baseline
+
+A dependency-free benchmark measures scalar and `Point2` interpolation separately from complete eased tween sampling. Each case runs 100,000 samples and reports average nanoseconds per sample.
+
+Run it with:
+
+```bash
+cargo bench -p katang-tween --bench sampling
+```
+
+Compare results only on the same machine, toolchain, build profile, and power conditions. These measurements are observational and do not create CI performance thresholds.
+
 ## Development
 
 Install the stable Rust toolchain and project components:
