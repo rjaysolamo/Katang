@@ -51,11 +51,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace --all-features
+      - run: cargo test --workspace --all-targets --all-features
       - run: cargo test --workspace --doc
 
   check:
-    name: Check targets
+    name: Check targets and documentation
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -64,6 +64,7 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --workspace --all-targets --all-features
+      - run: cargo doc --workspace --no-deps
       - run: cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
 
   security:
