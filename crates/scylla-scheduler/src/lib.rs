@@ -383,15 +383,23 @@ mod tests {
         assert_eq!(scheduler.state(&completed), Ok(AnimationState::Completed));
         assert_eq!(scheduler.tick(101.0, |_, _| {}), 0);
 
-        scheduler.reset(&completed).expect("resets completed animation");
-        scheduler.play(&completed, 200.0).expect("replays completed animation");
+        scheduler
+            .reset(&completed)
+            .expect("resets completed animation");
+        scheduler
+            .play(&completed, 200.0)
+            .expect("replays completed animation");
         let mut completed_progress = None;
         scheduler.tick(250.0, |_, frame| completed_progress = Some(frame.progress));
         assert_eq!(completed_progress, Some(0.5));
 
         scheduler.cancel(&cancelled).expect("cancels");
-        scheduler.reset(&cancelled).expect("resets cancelled animation");
-        scheduler.play(&cancelled, 0.0).expect("replays cancelled animation");
+        scheduler
+            .reset(&cancelled)
+            .expect("resets cancelled animation");
+        scheduler
+            .play(&cancelled, 0.0)
+            .expect("replays cancelled animation");
         let mut cancelled_progress = None;
         scheduler.tick(50.0, |handle, frame| {
             if handle == &cancelled {
