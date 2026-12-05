@@ -6,7 +6,7 @@ if (!target) {
   throw new Error("Missing #box element");
 }
 
-const tween = await KatangTween.create({
+const tween = KatangTween.create({
   from: 0,
   to: 240,
   durationMs: 700,
