@@ -78,9 +78,10 @@ impl Timeline {
 }
 
 #[cfg(test)]
+]
 mod tests {
-    use scylla_core::{Animation, AnimationConfig};
     use super::Timeline;
+    use scylla_core::{Animation, AnimationConfig};
 
     #[test]
     fn starts_entries_at_offsets() {
