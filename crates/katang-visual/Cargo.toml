@@ -1,0 +1,13 @@
+[package]
+name = "katang-visual"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Renderer-independent visual effect values for Katang"
+
+[dependencies]
+katang-interpolate = { version = "0.1.0", path = "../katang-interpolate" }
+
+[lints]
+workspace = true
