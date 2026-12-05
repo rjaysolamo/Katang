@@ -159,8 +159,8 @@ mod android {
     impl std::fmt::Display for FrameAdapterError {
         fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Choreographer(error) => error.fmt(formatter),
-                Self::Runtime(error) => error.fmt(formatter),
+                Self::Choreographer(error) => std::fmt::Display::fmt(error, formatter),
+                Self::Runtime(error) => std::fmt::Display::fmt(error, formatter),
                 Self::NegativeTimestamp => formatter.write_str("Android supplied a negative frame timestamp"),
                 Self::StatePoisoned => formatter.write_str("Android frame adapter state is poisoned"),
             }
