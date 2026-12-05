@@ -11,19 +11,21 @@ Scylla developer tooling
 Usage: ./tools/scylla.sh <command>
 
 Commands:
-  fmt       Format the workspace
-  check     Run formatting, Clippy, tests, docs, and compile checks
-  test      Run workspace unit, integration, and documentation tests
-  lint      Run Clippy with warnings denied
-  docs      Build Rust API documentation
-  wasm      Build the WebAssembly binding (requires wasm32-unknown-unknown)
-  security  Run cargo-audit, cargo-deny, and cargo-machete (install separately)
-  example   Run the typed tween example
-  help      Show this help
+  fmt               Format the workspace
+  check             Run formatting, Clippy, tests, docs, and compile checks
+  test              Run workspace unit, integration, and documentation tests
+  lint              Run Clippy with warnings denied
+  docs              Build Rust API documentation
+  wasm              Build the WebAssembly binding (requires wasm32-unknown-unknown)
+  security          Run cargo-audit, cargo-deny, and cargo-machete (install separately)
+  example           Run the typed tween example
+  scheduler-example Run the multi-animation scheduler example
+  help              Show this help
 
 Examples:
   ./tools/scylla.sh check
   ./tools/scylla.sh example
+  ./tools/scylla.sh scheduler-example
   ./tools/scylla.sh wasm
 USAGE
 }
@@ -67,6 +69,9 @@ case "$command" in
         ;;
     example)
         cargo run -p scylla-tween --example basic_tween
+        ;;
+    scheduler-example)
+        cargo run -p scylla-scheduler --example basic_scheduler
         ;;
     help|-h|--help)
         usage
