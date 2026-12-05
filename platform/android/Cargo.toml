@@ -13,6 +13,7 @@ description = "Android Choreographer frame callback adapter for KATANG"
 [dependencies]
 katang-render = { path = "../../crates/katang-render" }
 katang-runtime = { path = "../../crates/katang-runtime" }
+katang-visual = { path = "../../crates/katang-visual" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ndk-sys = { version = "0.6", features = ["nativewindow"] }
