@@ -16,7 +16,7 @@ pub use layout::{
     AlignItems, FlexDirection, FlexWrap, Gap, JustifyContent, LayoutError, LayoutStyle,
 };
 pub use responsive::{Breakpoint, Responsive, ResponsiveError};
-pub use transition::{StyleTransition, TransitionSpec};
+pub use transition::{StyleTransition, TransitionError, TransitionSpec};
 
 /// Units supported by a length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
