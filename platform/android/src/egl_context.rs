@@ -277,6 +277,13 @@ impl EglContext {
         Ok(())
     }
 
+    /// Refreshes the cached dimensions from the retained native window.
+    pub(crate) fn refresh_size(&mut self) -> Result<RenderSize, EglContextError> {
+        let size = self.window.size()?;
+        self.size = size;
+        Ok(size)
+    }
+
     /// Returns the attached window size in physical pixels.
     #[must_use]
     pub const fn size(&self) -> RenderSize {

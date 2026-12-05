@@ -20,13 +20,22 @@ impl GlesRenderer {
             }
         }
 
-        for command in frame.commands() {
-            match *command {
-                DrawCommand::Clear(color) => self.clear(color)?,
-                DrawCommand::FillRect { rect, color } => self.fill_rect(rect, color)?,
+        let submission = self
+            .lifecycle
+            .begin_submission()
+            .map_err(GlesRendererError::Lifecycle)?;
+        let result = (|| {
+            for command in frame.commands() {
+                match *command {
+                    DrawCommand::Clear(color) => self.clear(color)?,
+                    DrawCommand::FillRect { rect, color } => self.fill_rect(rect, color)?,
+                }
             }
-        }
-
-        self.present()
+            self.present()
+        })();
+        self.lifecycle
+            .complete_submission(submission)
+            .map_err(GlesRendererError::Lifecycle)?;
+        result
     }
 }
