@@ -50,6 +50,7 @@ pub enum ParityError {
     /// The CPU reference renderer rejected the target or frame.
     Reference(RenderError),
     /// The GPU output did not contain exactly one pixel per target pixel.
+    /// The result buffer could not reserve storage.
     AllocationFailed,
     /// The GPU output did not contain exactly one pixel per target pixel.
     PixelCountMismatch {
