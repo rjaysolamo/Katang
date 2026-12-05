@@ -37,7 +37,7 @@ impl Interpolate for f32 {
 }
 
 /// A two-dimensional point.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Point2 {
     /// Horizontal coordinate.
     pub x: f64,
