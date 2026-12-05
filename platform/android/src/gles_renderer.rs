@@ -143,7 +143,7 @@ pub struct GlesRenderer {
     viewport_location: i32,
     rect_location: i32,
     color_location: i32,
-    lifecycle: RendererLifecycle,
+    pub(super) lifecycle: RendererLifecycle,
 }
 
 impl GlesRenderer {
