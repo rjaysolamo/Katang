@@ -33,6 +33,7 @@ Early development. Public APIs may change. WebAssembly support is a foundation; 
 | `scylla-timeline` | Timeline scheduling |
 | `scylla-scheduler` | Generic multi-animation scheduler with stable handles |
 | `scylla-spring` | Analytical damped springs for scalar and 2D values |
+| `scylla-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `scylla-transform` | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation |
 | `scylla-wasm` | Initial WebAssembly binding |
 
@@ -62,6 +63,28 @@ cargo run -p scylla-spring --example basic_spring
 ```
 
 The host supplies timestamps from its monotonic clock. The same tween logic can run under a browser scheduler or a native mobile frame driver.
+
+## Advanced keyframes
+
+The `scylla-keyframes` crate supports typed multi-segment tracks, independent easing for each segment, repeat counts, alternating reverse playback, and the shared M2 scheduler lifecycle.
+
+```rust
+use scylla_easing::Ease;
+use scylla_keyframes::{Keyframe, KeyframeTrack, PlaybackConfig};
+
+let mut track = KeyframeTrack::new(vec![
+    Keyframe::new(0.0, 0.0_f64, Ease::OutCubic),
+    Keyframe::new(250.0, 320.0, Ease::InOutSine),
+    Keyframe::new(500.0, 120.0, Ease::OutBack),
+])?.with_playback(PlaybackConfig {
+    repeat_count: 1,
+    alternate: true,
+})?;
+track.play(0.0);
+let frame = track.tick(125.0);
+```
+
+Run `cargo run -p scylla-keyframes --example basic_keyframes` for a complete example.
 
 ## Modern motion
 
