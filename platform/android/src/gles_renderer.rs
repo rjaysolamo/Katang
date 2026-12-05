@@ -217,10 +217,10 @@ impl GlesRenderer {
         self.lifecycle
             .resize(size)
             .map_err(GlesRendererError::Lifecycle)?;
-        let width = i32::try_from(size.width)
-            .map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
-        let height = i32::try_from(size.height)
-            .map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
+        let width =
+            i32::try_from(size.width).map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
+        let height =
+            i32::try_from(size.height).map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
         // SAFETY: the owned EGL context remains current on this render thread.
         unsafe { glViewport(0, 0, width, height) };
         check_gl()?;
