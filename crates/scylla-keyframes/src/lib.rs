@@ -20,7 +20,11 @@ impl<T> Keyframe<T> {
     /// Creates a keyframe at an absolute track offset.
     #[must_use]
     pub const fn new(at_ms: f64, value: T, ease_to_next: Ease) -> Self {
-        Self {\n            at_ms,\n            value,\n            ease_to_next,\n        }
+        Self {
+            at_ms,
+            value,
+            ease_to_next,
+        }
     }
 }
 
@@ -207,7 +211,11 @@ impl<T: Interpolate> KeyframeTrack<T> {
             elapsed - f64::from(iteration) * self.duration_ms
         };
         let reversed = self.playback.alternate && iteration % 2 == 1;
-        let track_time = if reversed {\n            self.duration_ms - local_time\n        } else {\n            local_time\n        };
+        let track_time = if reversed {
+            self.duration_ms - local_time
+        } else {
+            local_time
+        };
         let value = self.sample_at(track_time);
         if completed {
             self.state = AnimationState::Completed;
@@ -228,11 +236,17 @@ impl<T: Interpolate> KeyframeTrack<T> {
         if time_ms >= self.duration_ms {
             return self.keyframes[self.keyframes.len() - 1].value;
         }
-        let upper = self\n            .keyframes\n            .partition_point(|frame| frame.at_ms <= time_ms);
+        let upper = self
+            .keyframes
+            .partition_point(|frame| frame.at_ms <= time_ms);
         let from = self.keyframes[upper - 1];
         let to = self.keyframes[upper];
         let segment_progress = (time_ms - from.at_ms) / (to.at_ms - from.at_ms);
-        T::interpolate(\n            from.value,\n            to.value,\n            from.ease_to_next.sample(segment_progress),\n        )
+        T::interpolate(
+            from.value,
+            to.value,
+            from.ease_to_next.sample(segment_progress),
+        )
     }
 }
 
@@ -258,7 +272,8 @@ mod tests {
             Keyframe::new(0.0, 0.0, Ease::InQuad),
             Keyframe::new(100.0, 100.0, Ease::OutCubic),
             Keyframe::new(300.0, 200.0, Ease::Linear),
-        ])\n        .expect("valid track")
+        ])
+        .expect("valid track")
     }
 
     #[test]
@@ -275,7 +290,8 @@ mod tests {
             KeyframeTrack::new(vec![
                 Keyframe::new(1.0, 0.0, Ease::Linear),
                 Keyframe::new(2.0, 1.0, Ease::Linear),
-            ])\n            .err(),
+            ])
+            .err(),
             Some(KeyframeError::InvalidKeyframeTime)
         );
         assert_eq!(
