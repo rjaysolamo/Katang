@@ -373,6 +373,90 @@ mod tests {
     }
 
     #[test]
+    fn completed_and_cancelled_animations_can_be_reset_and_replayed() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let completed = scheduler.add(animation(100.0)).expect("completed handle");
+        let cancelled = scheduler.add(animation(100.0)).expect("cancelled handle");
+
+        scheduler.play(&completed, 0.0).expect("starts");
+        assert_eq!(scheduler.tick(100.0, |_, _| {}), 1);
+        assert_eq!(scheduler.state(&completed), Ok(AnimationState::Completed));
+        assert_eq!(scheduler.tick(101.0, |_, _| {}), 0);
+
+        scheduler.reset(&completed).expect("resets completed animation");
+        scheduler.play(&completed, 200.0).expect("replays completed animation");
+        let mut completed_progress = None;
+        scheduler.tick(250.0, |_, frame| completed_progress = Some(frame.progress));
+        assert_eq!(completed_progress, Some(0.5));
+
+        scheduler.cancel(&cancelled).expect("cancels");
+        scheduler.reset(&cancelled).expect("resets cancelled animation");
+        scheduler.play(&cancelled, 0.0).expect("replays cancelled animation");
+        let mut cancelled_progress = None;
+        scheduler.tick(50.0, |handle, frame| {
+            if handle == &cancelled {
+                cancelled_progress = Some(frame.progress);
+            }
+        });
+        assert_eq!(cancelled_progress, Some(0.5));
+    }
+
+    #[test]
+    fn removing_one_animation_does_not_interrupt_the_others() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let removed = scheduler.add(animation(100.0)).expect("removed handle");
+        let retained = scheduler.add(animation(200.0)).expect("retained handle");
+        scheduler.play_all(0.0);
+
+        let removed_animation = scheduler.remove(&removed).expect("removes animation");
+        assert_eq!(removed_animation.state(), AnimationState::Running);
+        assert_eq!(scheduler.len(), 1);
+
+        let mut samples = Vec::new();
+        let count = scheduler.tick(50.0, |handle, frame| {
+            samples.push((handle.clone(), frame.progress));
+        });
+        assert_eq!(count, 1);
+        assert_eq!(samples, [(retained, 0.25)]);
+    }
+
+    #[test]
+    fn rejects_foreign_handles_for_every_handle_operation() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let mut other: Scheduler<Animation> = Scheduler::new();
+        let foreign = other.add(animation(100.0)).expect("foreign handle");
+
+        assert_eq!(
+            scheduler.play(&foreign, 0.0),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert_eq!(
+            scheduler.pause(&foreign, 0.0),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert_eq!(
+            scheduler.resume(&foreign, 0.0),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert_eq!(
+            scheduler.cancel(&foreign),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert_eq!(
+            scheduler.reset(&foreign),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert_eq!(
+            scheduler.state(&foreign),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert!(matches!(
+            scheduler.remove(&foreign),
+            Err(SchedulerError::UnknownHandle)
+        ));
+    }
+
+    #[test]
     fn ignores_non_finite_timestamps() {
         let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let handle = scheduler.add(animation(100.0)).expect("handle");
