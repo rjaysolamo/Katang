@@ -1,30 +1,32 @@
 # Using Scylla
 
-Scylla is a renderer-independent Rust animation engine. Your application owns the frame loop; Scylla owns deterministic animation progress, easing, and typed interpolation.
+Scylla is a renderer-independent Rust animation engine. Your application owns the frame loop; Scylla owns deterministic animation progress, easing, typed interpolation, and scheduling.
 
 ## Requirements
 
-- Rust stable (the repository's `rust-toolchain.toml` installs rustfmt, Clippy, and the WebAssembly target).
+- Rust stable (the repository's rust-toolchain.toml installs rustfmt, Clippy, and the WebAssembly target).
 - Cargo.
-- Bash only if you want to use the optional `tools/scylla.sh` helper.
+- Bash only if you want to use the optional tools/scylla.sh helper.
 
-## Run the example
+## Run the examples
 
 From the repository root:
 
 ```bash
 cargo run -p scylla-tween --example basic_tween
+cargo run -p scylla-scheduler --example basic_scheduler
 ```
 
 Or use the project helper:
 
 ```bash
 bash tools/scylla.sh example
+bash tools/scylla.sh scheduler-example
 ```
 
 ## Add Scylla to a Rust application
 
-Add the crates you need to your application's `Cargo.toml`:
+Add the crates you need to your application's Cargo.toml:
 
 ```toml
 [dependencies]
@@ -32,6 +34,7 @@ scylla-core = "0.1"
 scylla-easing = "0.1"
 scylla-interpolate = "0.1"
 scylla-tween = "0.1"
+scylla-scheduler = "0.1"
 ```
 
 The crates are published independently when releases are available. Until then, use Git dependencies pinned to a release tag or commit, or use local path dependencies while developing in the workspace.
@@ -55,7 +58,58 @@ if let Some(frame) = x.tick(16.67) {
 }
 ```
 
-The host must call `tick` on each frame while the animation is active. Apply `frame.value` to the platform renderer (DOM, native view, Canvas, or GPU). Scylla deliberately does not touch UI objects.
+The host must call tick on each frame while the animation is active. Apply frame.value to the platform renderer (DOM, native view, Canvas, or GPU). Scylla deliberately does not touch UI objects.
+
+## Schedule multiple animations
+
+Create one Scheduler for a single animation type. The scheduler assigns stable handles so the host can play, pause, resume, cancel, reset, inspect, or remove individual animations.
+
+```rust
+use scylla_core::AnimationConfig;
+use scylla_easing::Ease;
+use scylla_scheduler::Scheduler;
+use scylla_tween::Tween;
+
+let mut scheduler = Scheduler::new();
+
+let position = scheduler.add(
+    Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0))
+        .with_ease(Ease::OutCubic),
+)?;
+let opacity = scheduler.add(
+    Tween::new(0.0_f32, 1.0, AnimationConfig::new(250.0))
+        .with_ease(Ease::OutSine),
+)?;
+
+scheduler.play(position, 0.0)?;
+scheduler.play(opacity, 0.0)?;
+
+// Call once per platform frame with one shared monotonic timestamp.
+scheduler.tick(16.67, |handle, frame| {
+    if handle == position {
+        println!("position = {}", frame.value);
+    } else if handle == opacity {
+        println!("opacity = {}", frame.value);
+    }
+});
+
+// Call after consuming the final frames to release completed entries.
+scheduler.remove_finished();
+```
+
+### Scheduler lifecycle
+
+- add registers an animation and returns a stable AnimationHandle.
+- play, pause, resume, cancel, and reset target one handle.
+- state reads an animation's lifecycle state.
+- tick advances all entries with one timestamp and invokes the callback for each produced frame.
+- remove returns ownership of one animation.
+- remove_finished removes completed and cancelled entries.
+- Handles are not reused during the scheduler's lifetime, so stale handles cannot target a later animation.
+- A non-finite timestamp is ignored. Use a monotonic clock, never wall-clock time.
+- The frame callback must not attempt to mutate the scheduler while it is being ticked.
+
+The scheduler does not create a thread, own a frame clock, or access browser/mobile APIs. Implement scylla_core::AnimationDriver to schedule another renderer-independent animation type. A scheduler is homogeneous; use separate schedulers for different animation types.
 
 ## Easing catalogue
 
@@ -73,7 +127,7 @@ x.cancel();
 x.reset();
 ```
 
-Timestamps must come from a monotonic clock. In a browser, use the timestamp supplied by `requestAnimationFrame`; in native applications, use the platform's monotonic frame clock. Never use wall-clock time.
+Timestamps must come from a monotonic clock. In a browser, use the timestamp supplied by requestAnimationFrame; in native applications, use the platform's monotonic frame clock. Never use wall-clock time.
 
 ## WebAssembly
 
@@ -106,4 +160,4 @@ cargo install cargo-deny --locked
 cargo install cargo-machete --locked
 ```
 
-See [DEVELOPMENT.md](DEVELOPMENT.md) for what each check validates and [CONTRIBUTING.md](CONTRIBUTING.md) for project standards.
+See DEVELOPMENT.md for what each check validates and CONTRIBUTING.md for project standards.
