@@ -102,7 +102,7 @@ Before shipping a platform adapter, verify that it:
 - Never schedules duplicate outstanding frame callbacks.
 - Stops scheduling after `Ok(false)`.
 - Wakes the runtime after new work is added.
-- Cancels pending callbacks on suspend and stop.
+- Cancels or invalidates pending callbacks on suspend and stop.
 - Requests a fresh frame on resume and excludes background time.
 - Handles `NonMonotonicTimestamp` without calling animation code for the
   rejected frame.
