@@ -1,6 +1,9 @@
 //! Shared validation for renderer-independent geometry consumed by native backends.
 
-use katang_render::{Pixel, Rect, RenderSize};
+use katang_render::Rect;
+
+#[cfg(test)]
+use katang_render::{Pixel, RenderSize};
 
 /// Returns whether a rectangle has finite coordinates and non-negative extents.
 ///
