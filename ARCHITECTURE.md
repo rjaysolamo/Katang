@@ -40,7 +40,7 @@ Runtimes must not reimplement easing, interpolation, or lifecycle semantics.
 ### 4. Rendering backends
 
 Consume sampled values and apply them to targets:
-- - - WebGPU for browser GPU rendering where available.
+- GPU rendering backends where supported.
 - Native GPU backends behind platform-specific adapters.
 - A CPU/reference path for deterministic tests and unsupported devices.
 
@@ -100,4 +100,4 @@ Every platform runtime consumes the shared Rust animation semantics rather than 
 - Pause/resume and cancellation semantics stay in the shared core.
 - Rendering adapters must not mutate tween timing or easing.
 - Platform lifecycle events must explicitly pause, resume, or cancel runtime work.
-- Tests should cover native Rust behavior first, then WASM/browser and device-level behavior.
+- Tests should cover native Rust behavior first, then renderer and device-level behavior.
