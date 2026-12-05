@@ -110,6 +110,22 @@ asynchronous GPU-completion path and must not be treated as a validated
 non-blocking Choreographer submission path. CPU/GPU pixel parity and
 physical-device smoke testing remain follow-up work in M10.
 
+## GPU framebuffer readback diagnostics
+
+The Android adapter provides `GlesRenderer::render_frame_with_readback`. It
+executes a shared `RenderFrame`, reads the GLES back buffer with
+`glReadPixels(GL_RGBA, GL_UNSIGNED_BYTE)`, converts OpenGL's bottom-left row
+order to KATANG's top-left row order, then presents the frame. Returned pixels
+use the same row-major `Pixel` representation as the CPU reference renderer.
+
+This path is intentionally synchronous: `glReadPixels` can block until GPU
+work completes. Use it for parity diagnostics and device validation only,
+not inside a Choreographer callback or as evidence of asynchronous or
+non-blocking submission. Compare GPU and CPU channels with a small documented
+tolerance because GLES shader precision and framebuffer conversion can vary
+by device. Physical-device parity validation remains required before M10
+is complete.
+
 ## Native-window ownership boundary
 
 The Android-only `NativeWindow` wrapper acquires one NDK reference to the
