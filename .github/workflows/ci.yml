@@ -65,7 +65,7 @@ jobs:
       - run: cargo doc --workspace --no-deps
 
   android-adapter:
-    name: Android NativeActivity adapter
+    name: Android NativeActivity and GLES lifecycle
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -81,6 +81,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Check adapter formatting
         run: cargo fmt --manifest-path platform/android/Cargo.toml -- --check
+      - name: Test host-independent renderer lifecycle
+        run: cargo test --manifest-path platform/android/Cargo.toml
       - name: Check Android adapter
         run: cargo check --manifest-path platform/android/Cargo.toml --target aarch64-linux-android
       - name: Lint Android adapter
