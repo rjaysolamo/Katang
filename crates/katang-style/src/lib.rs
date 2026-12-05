@@ -396,7 +396,6 @@ impl Style {
     }
 }
 
-
 /// Font weight values using the conventional 100–900 scale.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum FontWeight {
@@ -673,7 +672,10 @@ impl Default for Theme {
 
 #[cfg(test)]
 mod tests {
-    use super::{\n        Border, BorderStyle, Display, Edges, FontStyle, FontWeight, Length, LengthError,\n        LengthUnit, Style, TextAlign, TextStyle,\n    };
+    use super::{
+        Border, BorderStyle, Display, Edges, FontStyle, FontWeight, Length, LengthError,
+        LengthUnit, Style, TextAlign, TextStyle,
+    };
     use katang_visual::{Color, Opacity};
 
     #[test]
