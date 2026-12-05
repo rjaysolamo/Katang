@@ -128,6 +128,13 @@ where
         }
     }
 
+    /// Requests a frame after new work is added while the runtime is running.
+    pub fn request_frame(&mut self) {
+        if self.state == RuntimeState::Running {
+            self.frame_requested = true;
+        }
+    }
+
     /// Permanently stops the runtime. A stopped runtime cannot be restarted.
     pub fn stop(&mut self) {
         self.state = RuntimeState::Stopped;
@@ -242,6 +249,16 @@ mod tests {
         assert!(!runtime.on_frame(FrameTimestamp::from_nanos(1)).unwrap());
         assert!(!runtime.frame_requested());
         assert!(!runtime.on_frame(FrameTimestamp::from_nanos(2)).unwrap());
+    }
+
+    #[test]
+    fn new_work_can_request_a_frame_after_idle() {
+        let mut runtime = NativeRuntime::new(Recorder::default());
+        runtime.start();
+        runtime.on_frame(FrameTimestamp::from_nanos(1)).unwrap();
+        assert!(!runtime.frame_requested());
+        runtime.request_frame();
+        assert!(runtime.frame_requested());
     }
 
     #[test]
