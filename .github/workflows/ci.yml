@@ -64,6 +64,28 @@ jobs:
       - run: cargo check --workspace --all-targets --all-features
       - run: cargo doc --workspace --no-deps
 
+  android-adapter:
+    name: Android NativeActivity adapter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-linux-android
+      - uses: android-actions/setup-android@v3
+        with:
+          ndk-version: 27.2.12479018
+      - name: Configure Android NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+      - name: Check adapter formatting
+        run: cargo fmt --manifest-path platform/android/Cargo.toml -- --check
+      - name: Check Android adapter
+        run: cargo check --manifest-path platform/android/Cargo.toml --target aarch64-linux-android
+      - name: Lint Android adapter
+        run: cargo clippy --manifest-path platform/android/Cargo.toml --target aarch64-linux-android -- -D warnings
+
   security:
     name: Dependency and supply-chain checks
     runs-on: ubuntu-latest
