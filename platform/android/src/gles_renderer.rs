@@ -170,7 +170,7 @@ impl GlesRenderer {
         self.context.size()
     }
 
-    /// Clears the complete surface and presents it.
+    /// Clears the complete surface. Call `present` once after all frame commands.
     pub fn clear(&mut self, color: Color) -> Result<(), GlesRendererError> {
         // SAFETY: the owned EGL context remains current on this render thread.
         unsafe {
@@ -178,7 +178,6 @@ impl GlesRenderer {
             glClear(GL_COLOR_BUFFER_BIT);
         }
         check_gl()?;
-        self.context.swap_buffers()?;
         Ok(())
     }
 
@@ -191,8 +190,8 @@ impl GlesRenderer {
             || !rect.y.is_finite()
             || !rect.width.is_finite()
             || !rect.height.is_finite()
-            || !rect.width.is_sign_positive()
-            || !rect.height.is_sign_positive()
+            || rect.width < 0.0
+            || rect.height < 0.0
             || !(rect.x + rect.width).is_finite()
             || !(rect.y + rect.height).is_finite()
         {
@@ -223,6 +222,12 @@ impl GlesRenderer {
             );
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
         }
+        check_gl()?;
+        Ok(())
+    }
+
+    /// Presents all commands issued since the previous buffer swap.
+    pub fn present(&mut self) -> Result<(), GlesRendererError> {
         check_gl()?;
         self.context.swap_buffers()?;
         Ok(())
