@@ -51,6 +51,20 @@ cargo machete
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for tool installation and explanations.
 
+## Maintainer review and approval
+
+Every contribution must be reviewed by the project owner before it is merged.
+
+- Open a pull request for all code, documentation, configuration, and workflow changes. Do not push directly to the main branch.
+- The project owner must review the proposed changes and explicitly approve the pull request before it can be merged.
+- Passing CI checks does not replace maintainer review or count as approval.
+- Be prepared to explain the purpose, design, trade-offs, and tests for your changes.
+- Address review feedback and push updates to the same pull request. Request another review when the updates are ready.
+- Do not merge your own pull request unless the project owner has explicitly authorized it.
+- The project owner may request changes or decline contributions that do not fit Scylla's architecture, quality standards, roadmap, or Code of Conduct.
+
+A pull request is not considered accepted until the project owner has approved it and it is merged.
+
 ## Pull requests
 
 - Use a clear, descriptive title.
