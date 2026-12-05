@@ -33,7 +33,7 @@ mod android {
         callback: impl FnOnce(i64) + Send + 'static,
     ) -> Result<FrameCallbackId, ChoreographerError> {
         let id = NEXT_CALLBACK_ID
-            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
                 current.checked_add(1)
             })
             .map_err(|_| ChoreographerError::CallbackIdsExhausted)?;
