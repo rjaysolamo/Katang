@@ -97,3 +97,18 @@ surface transitions independently of EGL and GLES:
 This is the first M10 implementation slice, not yet an EGL/GLES renderer.
 Native window ownership, EGL context/surface management, GLES command
 execution, and device smoke testing remain follow-up work in this milestone.
+
+## Native-window ownership boundary
+
+The Android-only `NativeWindow` wrapper acquires one NDK reference to the
+host-provided `ANativeWindow` and releases that reference exactly once when
+the wrapper is dropped. The host keeps its own reference and remains
+responsible for the NativeActivity lifecycle.
+
+The wrapper is intentionally thread-bound. EGL surface creation and all
+subsequent use will remain on the render thread that acquired the reference.
+Dimensions are queried from Android in physical pixels and rejected when
+non-positive. A surface pointer must be live when passed to the unsafe
+acquisition boundary.
+
+This slice does not create EGL objects or issue GLES commands yet.

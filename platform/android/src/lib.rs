@@ -12,6 +12,12 @@ pub use renderer_lifecycle::{
 };
 
 #[cfg(target_os = "android")]
+mod native_window;
+
+#[cfg(target_os = "android")]
+pub use native_window::{NativeWindow, NativeWindowError};
+
+#[cfg(target_os = "android")]
 mod android {
     use std::collections::HashMap;
     use std::ffi::c_void;

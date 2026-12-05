@@ -15,4 +15,4 @@ katang-render = { path = "../../crates/katang-render" }
 katang-runtime = { path = "../../crates/katang-runtime" }
 
 [target.'cfg(target_os = "android")'.dependencies]
-ndk-sys = "0.6"
+ndk-sys = { version = "0.6", features = ["nativewindow"] }
