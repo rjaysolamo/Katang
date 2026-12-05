@@ -51,6 +51,16 @@ name = "scylla-interpolate"
 version = "0.1.0"
 
 [[package]]
+name = "scylla-keyframes"
+version = "0.1.0"
+dependencies = [
+ "scylla-core",
+ "scylla-easing",
+ "scylla-interpolate",
+ "scylla-scheduler",
+]
+
+[[package]]
 name = "scylla-scheduler"
 version = "0.1.0"
 dependencies = [
