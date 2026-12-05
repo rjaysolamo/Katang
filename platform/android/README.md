@@ -143,3 +143,30 @@ The GLES renderer accepts a newly acquired NativeWindow through
 GlesRenderer::replace_window when Android reports a replacement native
 surface. The host remains responsible for forwarding the correct lifecycle
 event and acquiring the replacement window reference.
+
+
+## CPU/GPU parity validation
+
+The Android renderer exposes `GlesRenderer::run_parity_suite(tolerance)` for
+explicit device diagnostics. It runs the same four deterministic frames
+through the GLES renderer and the CPU reference renderer:
+
+- fractional rectangle coverage;
+- straight-alpha blending over an opaque background;
+- clipping at the render-target bounds;
+- pixel-center edge coverage.
+
+Each returned `ParityResult` includes the scenario name, compared pixel
+count, mismatched pixel count, and maximum absolute RGBA channel delta.
+A result passes when `report.matches()` is true. The tolerance is an
+inclusive per-channel difference in the range 0–255; start with a tolerance
+of 1 and investigate any larger mismatch rather than silently widening it.
+
+Run this suite on a real Android device with a current EGL/GLES context and a
+render target of non-zero physical-pixel dimensions. The suite performs
+synchronous `glReadPixels` for every case and must run from a dedicated
+validation flow, never from a Choreographer callback. Host tests validate
+fixture construction and comparison logic; they do not claim that a physical
+GPU has passed parity. Record the device model, Android version, GLES vendor
+and renderer strings, target dimensions, tolerance, and every case report
+when performing device validation.
