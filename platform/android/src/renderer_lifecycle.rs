@@ -132,6 +132,23 @@ impl RendererLifecycle {
         Ok(())
     }
 
+    /// Updates the target dimensions after a native surface has been recreated.
+    ///
+    /// The current ready/suspended state is preserved. A recreation cannot
+    /// invalidate an outstanding frame submission.
+    pub fn recreate_surface(&mut self, size: RenderSize) -> Result<(), RendererLifecycleError> {
+        validate_size(size)?;
+        if self.in_flight.is_some() {
+            return Err(RendererLifecycleError::SubmissionInFlight);
+        }
+        self.state = match self.state {
+            RendererState::Ready(_) => RendererState::Ready(size),
+            RendererState::Suspended(_) => RendererState::Suspended(size),
+            RendererState::Detached => return Err(RendererLifecycleError::Detached),
+        };
+        Ok(())
+    }
+
     /// Stops new submissions while retaining the attached surface dimensions.
     pub fn suspend(&mut self) -> Result<(), RendererLifecycleError> {
         if self.in_flight.is_some() {
@@ -268,6 +285,31 @@ mod tests {
         );
         assert_eq!(
             renderer.detach(),
+            Err(RendererLifecycleError::SubmissionInFlight)
+        );
+        renderer.complete_submission(submission).expect("complete");
+    }
+
+    #[test]
+    fn recreates_surface_without_changing_suspended_state() {
+        let mut renderer = RendererLifecycle::new();
+        renderer.attach(size(10, 10)).expect("attach");
+        renderer.suspend().expect("suspend");
+        renderer
+            .recreate_surface(size(20, 30))
+            .expect("recreate");
+        assert_eq!(renderer.state(), RendererState::Suspended(size(20, 30)));
+        renderer.resume().expect("resume");
+        assert_eq!(renderer.state(), RendererState::Ready(size(20, 30)));
+    }
+
+    #[test]
+    fn refuses_surface_recreation_while_submission_is_in_flight() {
+        let mut renderer = RendererLifecycle::new();
+        renderer.attach(size(10, 10)).expect("attach");
+        let submission = renderer.begin_submission().expect("submit");
+        assert_eq!(
+            renderer.recreate_surface(size(20, 20)),
             Err(RendererLifecycleError::SubmissionInFlight)
         );
         renderer.complete_submission(submission).expect("complete");
