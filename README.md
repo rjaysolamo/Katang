@@ -201,3 +201,68 @@ cargo bench -p katang-scheduler --bench tick
 
 Compare results only on the same machine, Rust toolchain, build profile, and power conditions. Benchmark results are not correctness tests.
 
+
+### CPU renderer baseline
+
+A dependency-free benchmark measures the CPU reference renderer at a fixed 640×360 target with 10, 100, and 500 filled rectangles. It reports average nanoseconds per frame and is intended for same-machine comparisons, not portable performance claims or CI thresholds.
+
+Run it with:
+
+```bash
+cargo bench -p katang-render --bench cpu
+```
+
+## Development
+
+Install the stable Rust toolchain and project components:
+
+```bash
+rustup toolchain install stable --component rustfmt --component clippy
+rustup show
+```
+
+Run the core checks:
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace --all-targets --all-features
+cargo test --workspace --doc
+cargo check --workspace --all-targets --all-features
+cargo doc --workspace --no-deps
+```
+
+Use the helper script:
+
+```bash
+bash tools/katang.sh check
+bash tools/katang.sh example
+bash tools/katang.sh scheduler-example
+bash tools/katang.sh spring-example
+bash tools/katang.sh render-example
+```
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
+
+## Component state transitions
+
+The `katang-style` crate provides deterministic typed transitions for animatable component properties. `StyleTransition<T>` reuses KATANG's shared tween, easing, and interpolation primitives; hosts supply monotonic timestamps for playback and sampling. Transitions can be paused, resumed, cancelled, and retargeted from the most recently sampled value when an interaction interrupts an in-flight change. The API does not own clocks, render components, or prescribe platform interaction behavior.
+
+```rust
+use katang_easing::Ease;
+use katang_style::{StyleTransition, TransitionSpec};
+
+let spec = TransitionSpec::new(180.0, Ease::OutCubic);
+let mut opacity = StyleTransition::new(0.0_f64, 1.0, spec);
+opacity.play(0.0);
+let frame = opacity.tick(90.0);
+assert_eq!(frame.map(|sample| sample.value), Some(0.875));
+```
+
+## Community
+
+Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
+
+## License
+
+Licensed under either [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
