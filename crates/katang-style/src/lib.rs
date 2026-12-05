@@ -452,7 +452,7 @@ impl Theme {
 
     /// Returns the built-in light theme.
     #[must_use]
-    pub const fn light() -> Self {
+    pub fn light() -> Self {
         Self::new(ColorTokens {
             primary: Color::new(0.12, 0.30, 0.65, 1.0),
             on_primary: Color::WHITE,
@@ -471,7 +471,7 @@ impl Theme {
 
     /// Returns the built-in dark theme.
     #[must_use]
-    pub const fn dark() -> Self {
+    pub fn dark() -> Self {
         Self::new(ColorTokens {
             primary: Color::new(0.55, 0.68, 1.0, 1.0),
             on_primary: Color::new(0.04, 0.09, 0.20, 1.0),
@@ -490,7 +490,7 @@ impl Theme {
 
     /// Returns the built-in theme for the selected variant.
     #[must_use]
-    pub const fn for_variant(variant: ThemeVariant) -> Self {
+    pub fn for_variant(variant: ThemeVariant) -> Self {
         match variant {
             ThemeVariant::Light => Self::light(),
             ThemeVariant::Dark => Self::dark(),
