@@ -31,6 +31,7 @@ impl Breakpoint {
             return Err(ResponsiveError::NegativeWidth);
         }
 
+        let min_width = if min_width == 0.0 { 0.0 } else { min_width };
         Ok(Self { min_width })
     }
 
@@ -134,6 +135,7 @@ mod tests {
             Err(ResponsiveError::NegativeWidth)
         );
         assert_eq!(Breakpoint::new(0.0).map(Breakpoint::min_width), Ok(0.0));
+        assert_eq!(Breakpoint::new(-0.0), Breakpoint::new(0.0));
     }
 
     #[test]
