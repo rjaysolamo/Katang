@@ -497,7 +497,9 @@ mod tests {
             .expect("delayed handle");
 
         scheduler.play(&delayed, 0.0).expect("starts");
-        scheduler.pause(&delayed, 25.0).expect("pauses before delay");
+        scheduler
+            .pause(&delayed, 25.0)
+            .expect("pauses before delay");
         assert_eq!(scheduler.state(&delayed), Ok(AnimationState::Paused));
         scheduler.resume(&delayed, 75.0).expect("resumes");
 
