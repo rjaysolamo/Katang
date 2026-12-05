@@ -147,7 +147,7 @@ The CPU backend is a correctness baseline, not a performance renderer. GPU accel
 
 ## Native runtime boundary
 
-The `katang-runtime` crate coordinates host-driven frame callbacks with runtime lifecycle. It validates monotonic timestamps, calculates frame deltas, supports suspend/resume without counting background time, and stops requesting frames when the callback reports no active work. The host still owns the native event loop and supplies timestamps; this crate does not bind to a specific operating system or graphics API.
+The `katang-runtime` crate coordinates host-driven frame callbacks with runtime lifecycle. It validates monotonic timestamps, calculates frame deltas, supports suspend/resume without counting background time, and stops requesting frames when the callback reports no active work. Its `ScheduledRuntime` bridge advances the shared scheduler from each accepted host frame and keeps delayed or running animations requesting frames. The host still owns the native event loop and supplies timestamps; this crate does not bind to a specific operating system or graphics API.
 
 ## 3D transforms
 
