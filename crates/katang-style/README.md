@@ -31,6 +31,22 @@ let heading = TextStyle::new()
 # Ok::<(), katang_style::LengthError>(())
 ```
 
+## M4 — Layout properties
+
+- Typed flex direction, wrapping, item alignment, and main-axis distribution.
+- Non-negative, unit-preserving shared, row, and column gaps.
+- Composable `LayoutStyle` values with optional overrides.
+- Layout properties describe intent; they do not calculate geometry or render.
+
+```rust
+use katang_style::{FlexDirection, Gap, LayoutStyle, Length};
+
+let layout = LayoutStyle::new()
+    .direction(FlexDirection::Row)
+    .gap(Gap::new(Length::px(12.0)?)?);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
 ## Boundaries
 
 This crate remains pure Rust and renderer-independent. It does not parse CSS,
