@@ -3,13 +3,21 @@
 //! These values describe layout intent. They do not calculate positions,
 //! sizes, line breaks, or perform platform rendering.
 
-use crate::Length;
+use crate::{Length, LengthError};
 
 /// Invalid layout property construction.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LayoutError {
     /// A gap must not be negative.
     NegativeGap,
+    /// A length could not be constructed.
+    InvalidLength(LengthError),
+}
+
+impl From<LengthError> for LayoutError {
+    fn from(error: LengthError) -> Self {
+        Self::InvalidLength(error)
+    }
 }
 
 /// A finite, non-negative layout gap.
@@ -223,14 +231,14 @@ mod tests {
     use crate::Length;
 
     #[test]
-    fn rejects_negative_gaps() -> Result<(), crate::LengthError> {
+    fn rejects_negative_gaps() -> Result<(), LayoutError> {
         let negative = Length::px(-1.0)?;
         assert_eq!(Gap::new(negative), Err(LayoutError::NegativeGap));
         Ok(())
     }
 
     #[test]
-    fn accepts_zero_and_positive_gaps() -> Result<(), crate::LengthError> {
+    fn accepts_zero_and_positive_gaps() -> Result<(), LayoutError> {
         let zero = Gap::new(Length::px(0.0)?)?;
         let positive = Gap::new(Length::rem(1.0)?)?;
         assert_eq!(zero.length(), Length::px(0.0)?);
@@ -239,7 +247,7 @@ mod tests {
     }
 
     #[test]
-    fn composes_typed_layout_properties() -> Result<(), crate::LengthError> {
+    fn composes_typed_layout_properties() -> Result<(), LayoutError> {
         let row_gap = Gap::new(Length::px(8.0)?)?;
         let column_gap = Gap::new(Length::px(12.0)?)?;
         let layout = LayoutStyle::new()
