@@ -6,6 +6,10 @@ license.workspace = true
 rust-version.workspace = true
 description = "Typed, renderer-independent tweens for Katang"
 
+[[bench]]
+name = "sampling"
+harness = false
+
 [dependencies]
 katang-core = { path = "../katang-core", version = "0.1.0" }
 katang-easing = { path = "../katang-easing", version = "0.1.0" }
