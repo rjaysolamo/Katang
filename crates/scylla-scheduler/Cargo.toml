@@ -1,0 +1,17 @@
+[package]
+name = "scylla-scheduler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Generic, allocation-conscious animation scheduling for Scylla"
+
+[dependencies]
+scylla-core = { path = "../scylla-core", version = "0.1.0" }
+
+[dev-dependencies]
+scylla-tween = { path = "../scylla-tween", version = "0.1.0" }
+scylla-easing = { path = "../scylla-easing", version = "0.1.0" }
+
+[lints]
+workspace = true
