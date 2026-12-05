@@ -30,4 +30,3 @@ impl GlesRenderer {
         self.present()
     }
 }
-
