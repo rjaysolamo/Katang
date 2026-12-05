@@ -38,6 +38,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-scheduler` | Multi-animation scheduler with stable handles |
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
+| `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 
 ## Quick start
 
@@ -96,6 +97,25 @@ let mut track = KeyframeTrack::new(vec![
 track.play(0.0);
 let frame = track.tick(125.0);
 ```
+
+## Visual effects
+
+The `katang-visual` crate provides typed Rust values for visual parameters. It keeps effect data independent of a rendering backend and implements the shared interpolation trait for animatable values.
+
+```rust
+use katang_interpolate::Interpolate;
+use katang_visual::{Blur, Color, Glow, Opacity};
+
+let blur = Blur::interpolate(Blur::new(0.0), Blur::new(16.0), 0.5);
+let opacity = Opacity::interpolate(Opacity::new(0.0), Opacity::new(1.0), 0.5);
+let glow = Glow::new(24.0, 0.8, Color::new(0.2, 0.6, 1.0, 1.0));
+
+assert_eq!(blur.radius, 8.0);
+assert_eq!(opacity.value(), 0.5);
+assert_eq!(glow.intensity, 0.8);
+```
+
+Color channels and opacity are normalized. Blur, shadow, and glow dimensions are finite and non-negative. Linear gradients validate their ordered stops.
 
 ## 3D transforms
 
