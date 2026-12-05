@@ -408,6 +408,33 @@ mod tests {
     }
 
     #[test]
+    fn integrates_with_the_m2_scheduler() {
+        use scylla_scheduler::Scheduler;
+
+        let spring = Spring::new(0.0_f64, 1.0, config(20.0)).expect("spring");
+        let mut scheduler: Scheduler<Spring<f64>> = Scheduler::new();
+        let handle = scheduler.add(spring).expect("handle");
+        scheduler.play(&handle, 0.0).expect("play");
+        let mut sampled = false;
+        assert_eq!(scheduler.tick(100.0, |current, frame| {
+            if current == &handle {
+                sampled = frame.value > 0.0;
+            }
+        }), 1);
+        assert!(sampled);
+    }
+
+    #[test]
+    fn reset_restores_the_original_target_after_retargeting() {
+        let mut spring = Spring::new(0.0_f64, 10.0, config(20.0)).expect("spring");
+        spring.set_target(20.0, 0.0).expect("retarget while idle");
+        spring.reset();
+        assert_eq!(spring.value(), 0.0);
+        assert_eq!(spring.target(), 10.0);
+        assert_eq!(spring.velocity(), 0.0);
+    }
+
+    #[test]
     fn implements_scheduler_lifecycle() {
         let mut spring = Spring::new(0.0_f64, 1.0, config(20.0)).expect("spring");
         spring.play(0.0);
