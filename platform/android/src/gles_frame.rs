@@ -1,6 +1,8 @@
 //! Translation from shared render frames to Android GLES 3 commands.
 
-use katang_render::{DrawCommand, Rect, RenderFrame};
+use katang_render::{DrawCommand, RenderFrame};
+
+use super::render_validation::is_valid_rect;
 
 use super::gles_renderer::{GlesRenderer, GlesRendererError};
 
@@ -13,7 +15,9 @@ impl GlesRenderer {
     pub fn render_frame(&mut self, frame: &RenderFrame) -> Result<(), GlesRendererError> {
         for command in frame.commands() {
             if let DrawCommand::FillRect { rect, .. } = command {
-                validate_rect(*rect)?;
+                if !is_valid_rect(*rect) {
+                    return Err(GlesRendererError::InvalidGeometry);
+                }
             }
         }
 
