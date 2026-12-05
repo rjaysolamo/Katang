@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/katang-brand.svg" alt="KATANG — Cross-platform animation engine built with Rust" width="100%">
+  <img src="assets/katang-underwater-banner.jpg" alt="KATANG — A Modern Animation Engine in Rust" width="100%">
 </p>
 
 # KATANG
