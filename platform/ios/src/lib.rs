@@ -279,10 +279,22 @@ mod tests {
 
     #[test]
     fn rejects_negative_and_non_finite_timestamps() {
-        assert_eq!(timestamp_to_nanos(-0.1), Err(FrameAdapterError::InvalidTimestamp));
-        assert_eq!(timestamp_to_nanos(f64::NAN), Err(FrameAdapterError::InvalidTimestamp));
-        assert_eq!(timestamp_to_nanos(f64::INFINITY), Err(FrameAdapterError::InvalidTimestamp));
-        assert_eq!(timestamp_to_nanos(f64::NEG_INFINITY), Err(FrameAdapterError::InvalidTimestamp));
+        assert_eq!(
+            timestamp_to_nanos(-0.1),
+            Err(FrameAdapterError::InvalidTimestamp)
+        );
+        assert_eq!(
+            timestamp_to_nanos(f64::NAN),
+            Err(FrameAdapterError::InvalidTimestamp)
+        );
+        assert_eq!(
+            timestamp_to_nanos(f64::INFINITY),
+            Err(FrameAdapterError::InvalidTimestamp)
+        );
+        assert_eq!(
+            timestamp_to_nanos(f64::NEG_INFINITY),
+            Err(FrameAdapterError::InvalidTimestamp)
+        );
     }
 
     #[test]
