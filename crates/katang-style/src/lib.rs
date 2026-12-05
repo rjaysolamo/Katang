@@ -731,6 +731,7 @@ mod tests {
         assert_eq!(Style::new(), Style::default());
         assert_eq!(Style::new().width_value(), None);
     }
+
     #[test]
     fn built_in_themes_have_distinct_surface_and_text_colors() {
         let light = super::Theme::light();
@@ -772,6 +773,7 @@ mod tests {
         };
         assert_eq!(super::Theme::new(colors).colors, colors);
     }
+
     #[test]
     fn composes_typed_text_style_values() -> Result<(), LengthError> {
         let text = TextStyle::new()
@@ -798,5 +800,4 @@ mod tests {
         assert_eq!(TextStyle::new(), TextStyle::default());
         assert_eq!(TextStyle::new().font_weight_value(), None);
     }
-
 }
