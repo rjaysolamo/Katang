@@ -273,7 +273,7 @@ mod tests {
     #[test]
     fn scheduled_runtime_keeps_delayed_animations_alive() {
         let samples = std::cell::RefCell::new(Vec::new());
-        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
+        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame: AnimationFrame| {
             samples.borrow_mut().push(frame.progress);
         }));
         let handle = runtime
