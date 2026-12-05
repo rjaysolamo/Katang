@@ -8,7 +8,16 @@ Build one Rust-native animation engine whose animation semantics are shared acro
 
 ### 1. Animation core (Rust)
 
-Owns deterministic time progression, lifecycle, easing, interpolation, tweens, timelines, and scheduling. It must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
+Owns deterministic time progression, lifecycle, easing, interpolation, tweens, timelines, spring motion, and scheduling. The workspace responsibilities are:
+
+- Lifecycle and monotonic-time progression (`scylla-core`)
+- Easing curves (`scylla-easing`)
+- Typed value interpolation (`scylla-interpolate`)
+- Typed tween composition (`scylla-tween`)
+- Sequencing and orchestration (`scylla-timeline`, `scylla-scheduler`)
+- Analytical damped spring motion (`scylla-spring`)
+
+The engine must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
 
 ### 2. Spatial and visual model (Rust)
 
