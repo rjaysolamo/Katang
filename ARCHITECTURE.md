@@ -31,19 +31,15 @@ Current foundation:
 ### 3. Platform runtimes
 
 Translate platform frame callbacks into monotonic timestamps and advance the shared engine:
-- Web: WASM + JavaScript/TypeScript facade + requestAnimationFrame.
 - Native: iOS/Android frame drivers and a stable native ABI.
 - Desktop: platform frame drivers.
-- Frameworks: React Native and Flutter adapters.
 
 Runtimes must not reimplement easing, interpolation, or lifecycle semantics.
 
 ### 4. Rendering backends
 
 Consume sampled values and apply them to targets:
-- DOM/CSS for interface animation.
-- Canvas/2D for vector and raster scenes.
-- WebGPU for browser GPU rendering where available.
+- - - WebGPU for browser GPU rendering where available.
 - Native GPU backends behind platform-specific adapters.
 - A CPU/reference path for deterministic tests and unsupported devices.
 
@@ -68,9 +64,9 @@ Neon/glow, blur, shadows, gradients, particles, and lighting should be represent
 2. **M2 — Animation scheduler:** stable handles and multi-animation lifecycle. Completed.
 3. **M3 — Spring physics:** analytical damped springs for typed values. Completed.
 4. **M4 — Advanced keyframes:** typed tracks, per-segment easing, repeat/reverse playback, and scheduler integration. Completed.
-5. **M5 — WebAssembly SDK:** validated WASM bindings and a JavaScript/TypeScript package. In progress.
-6. **M6 — Browser runtime:** requestAnimationFrame driver, DOM/CSS adapters, and browser integration tests.
-7. **M7 — Native platform support:** native frame drivers and bindings for iOS and Android.
+5. **M5 — Visual effects model:** renderer-independent Rust types for color, gradients, opacity, blur, shadow, and glow. In progress.
+6. **M6 — Rendering foundation:** Rust rendering interfaces, frame drivers, and CPU reference backend.
+7. **M7 — Native platform support:** Rust-native frame drivers and platform integration boundaries.
 8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
 
 Each milestone ships in a reviewable PR with tests and documentation. GPU acceleration remains a rendering capability, not a requirement for the core crate to compile.
@@ -80,7 +76,7 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 1. Application creates animation and renderer-independent values.
 2. Platform runtime receives a frame callback and supplies a monotonic timestamp.
 3. The shared Rust engine samples active animations and emits typed values.
-4. The renderer applies those values to DOM, Canvas, native UI, or GPU targets.
+4. Rust rendering backends apply those values to native or GPU targets.
 5. The runtime requests another frame only while active work remains.
 
 ## Phase plan
@@ -89,9 +85,9 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 - **M2 — Animation scheduler:** completed.
 - **M3 — Spring physics:** completed.
 - **M4 — Advanced keyframes:** completed.
-- **M5 — WebAssembly SDK:** in progress; validated Rust bindings and a TypeScript package.
-- **M6 — Browser runtime:** planned; requestAnimationFrame integration and DOM/CSS adapters.
-- **M7 — Native platform support:** planned; native frame drivers and bindings.
+- **M5 — Visual effects model:** in progress; renderer-independent Rust visual parameter types.
+- **M6 — Rendering foundation:** planned; Rust rendering interfaces and CPU reference backend.
+- **M7 — Native platform support:** planned; Rust-native platform integration boundaries.
 - **M8 — Performance and v1.0:** planned; profiling, benchmarks, and API stabilization.
 
 Every platform runtime consumes the shared Rust animation semantics rather than reimplementing timing, easing, or interpolation.
