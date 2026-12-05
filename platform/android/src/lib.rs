@@ -5,6 +5,7 @@
 //! This crate is deliberately outside the shared KATANG workspace. Its NDK
 //! calls and C callback trampoline are the only unsafe boundary.
 
+mod render_validation;
 mod renderer_lifecycle;
 
 pub use renderer_lifecycle::{
@@ -25,6 +26,9 @@ pub use egl_context::{EglContext, EglContextError};
 
 #[cfg(target_os = "android")]
 mod gles_renderer;
+
+#[cfg(target_os = "android")]
+mod gles_frame;
 
 #[cfg(target_os = "android")]
 pub use gles_renderer::{GlesRenderer, GlesRendererError};
