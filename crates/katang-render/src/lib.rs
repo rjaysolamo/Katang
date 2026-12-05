@@ -173,6 +173,18 @@ pub enum RenderError {
     InvalidGeometry,
 }
 
+impl std::fmt::Display for RenderError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::EmptyTarget => formatter.write_str("render target dimensions must be non-zero"),
+            Self::TargetTooLarge => formatter.write_str("render target is too large to allocate"),
+            Self::InvalidGeometry => formatter.write_str("draw command contains invalid geometry"),
+        }
+    }
+}
+
+impl std::error::Error for RenderError {}
+
 /// A backend that renders a complete frame into a target of a fixed size.
 pub trait RenderBackend {
     /// Renders the supplied commands and returns the resulting image.
@@ -230,6 +242,13 @@ impl CpuRenderer {
 
 impl RenderBackend for CpuRenderer {
     fn render(&mut self, frame: &RenderFrame) -> Result<&RenderedFrame, RenderError> {
+        for command in frame.commands() {
+            if let DrawCommand::FillRect { rect, .. } = command {
+                if !rect.is_valid() {
+                    return Err(RenderError::InvalidGeometry);
+                }
+            }
+        }
         for command in frame.commands() {
             match *command {
                 DrawCommand::Clear(color) => self.clear(color),
