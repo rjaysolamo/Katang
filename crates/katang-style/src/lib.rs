@@ -226,6 +226,30 @@ impl Style {
         }
     }
 
+    /// Overlays properties from another style onto this style.
+    ///
+    /// Values set in `overrides` take precedence. Properties absent from
+    /// `overrides` retain their value from this style.
+    #[must_use]
+    pub const fn overlay(self, overrides: Self) -> Self {
+        Self {
+            background: overrides.background.or(self.background),
+            foreground: overrides.foreground.or(self.foreground),
+            width: overrides.width.or(self.width),
+            height: overrides.height.or(self.height),
+            min_width: overrides.min_width.or(self.min_width),
+            min_height: overrides.min_height.or(self.min_height),
+            max_width: overrides.max_width.or(self.max_width),
+            max_height: overrides.max_height.or(self.max_height),
+            padding: overrides.padding.or(self.padding),
+            margin: overrides.margin.or(self.margin),
+            border_radius: overrides.border_radius.or(self.border_radius),
+            border: overrides.border.or(self.border),
+            opacity: overrides.opacity.or(self.opacity),
+            display: overrides.display.or(self.display),
+        }
+    }
+
     /// Sets background color.
     #[must_use]
     pub const fn background(mut self, value: Color) -> Self {
@@ -484,6 +508,23 @@ impl TextStyle {
         }
     }
 
+    /// Overlays properties from another text style onto this style.
+    ///
+    /// Values set in `overrides` take precedence. Properties absent from
+    /// `overrides` retain their value from this style.
+    #[must_use]
+    pub const fn overlay(self, overrides: Self) -> Self {
+        Self {
+            font_size: overrides.font_size.or(self.font_size),
+            font_weight: overrides.font_weight.or(self.font_weight),
+            font_style: overrides.font_style.or(self.font_style),
+            line_height: overrides.line_height.or(self.line_height),
+            letter_spacing: overrides.letter_spacing.or(self.letter_spacing),
+            color: overrides.color.or(self.color),
+            align: overrides.align.or(self.align),
+        }
+    }
+
     /// Sets font size.
     #[must_use]
     pub const fn font_size(mut self, value: Length) -> Self {
@@ -738,6 +779,46 @@ mod tests {
         assert_eq!(style.border_value(), Some(border));
         assert_eq!(style.opacity_value(), Some(Opacity::new(0.8)));
         assert_eq!(style.display_value(), Some(Display::Flex));
+        Ok(())
+    }
+
+    #[test]
+    fn style_overlay_replaces_only_properties_present_in_the_overlay() -> Result<(), LengthError> {
+        let base = Style::new()
+            .background(Color::BLACK)
+            .foreground(Color::WHITE)
+            .width(Length::px(120.0)?)
+            .display(Display::Block);
+        let overlay = Style::new()
+            .background(Color::WHITE)
+            .height(Length::px(48.0)?)
+            .display(Display::Flex);
+        let combined = base.overlay(overlay);
+
+        assert_eq!(combined.background_value(), Some(Color::WHITE));
+        assert_eq!(combined.foreground_value(), Some(Color::WHITE));
+        assert_eq!(combined.width_value(), Some(Length::px(120.0)?));
+        assert_eq!(combined.height_value(), Some(Length::px(48.0)?));
+        assert_eq!(combined.display_value(), Some(Display::Flex));
+        Ok(())
+    }
+
+    #[test]
+    fn text_style_overlay_preserves_unspecified_typography() -> Result<(), LengthError> {
+        let base = TextStyle::new()
+            .font_size(Length::rem(1.0)?)
+            .font_weight(FontWeight::Normal)
+            .color(Color::BLACK)
+            .align(TextAlign::Start);
+        let overlay = TextStyle::new()
+            .font_weight(FontWeight::Bold)
+            .color(Color::WHITE);
+        let combined = base.overlay(overlay);
+
+        assert_eq!(combined.font_size_value(), Some(Length::rem(1.0)?));
+        assert_eq!(combined.font_weight_value(), Some(FontWeight::Bold));
+        assert_eq!(combined.color_value(), Some(Color::WHITE));
+        assert_eq!(combined.align_value(), Some(TextAlign::Start));
         Ok(())
     }
 
