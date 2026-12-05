@@ -11,6 +11,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 scylla-core = { version = "0.1.0", path = "../../crates/scylla-core" }
+scylla-core = { path = "../../crates/scylla-core", version = "0.1.0" }
 wasm-bindgen = "0.2"
 
 [lints]

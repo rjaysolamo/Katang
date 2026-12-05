@@ -1,18 +1,21 @@
 # Scylla
 
-**A Rust-native, performance-first web animation engine.**
+**A Rust-native, cross-platform animation engine.**
 
-Scylla is an independent animation engine designed around a browser-independent Rust core, deterministic time progression, typed interpolation, and a thin browser runtime.
+Scylla is an experimental animation engine built around a platform-independent Rust core, deterministic time progression, typed interpolation, and thin platform runtimes.
 
-> Status: early development / experimental. APIs are not yet stable.
+## Status
+
+Early development. Public APIs may change. WebAssembly support is a foundation; browser rendering and native mobile integrations are still being developed.
 
 ## Design principles
 
-- **Rust owns animation math and state.** Browser APIs are adapters, not the engine.
-- **One scheduler.** Active animations share a centralized frame clock.
-- **Batch updates.** Calculate first, then commit updates through the browser bridge.
-- **Typed values.** Avoid repeated CSS string parsing in the hot path.
-- **Measure before optimizing.** Native benchmarks and real-browser benchmarks are separate.
+- **Shared Rust engine:** animation math and lifecycle behavior live in Rust.
+- **Cross-platform semantics:** hosts share timing, easing, and interpolation behavior.
+- **Deterministic time:** platforms provide monotonic timestamps; the engine does not own a platform frame clock.
+- **Typed values:** avoid repeated parsing in per-frame hot paths.
+- **Separate rendering:** DOM, native views, Canvas, and GPU adapters consume engine output.
+- **Simple Rust:** small APIs, standard library error handling, and minimal dependencies.
 
 ## Workspace
 
@@ -20,50 +23,75 @@ Scylla is an independent animation engine designed around a browser-independent 
 | --- | --- |
 | `scylla-core` | Animation lifecycle and deterministic progress |
 | `scylla-easing` | Easing curves |
-| `scylla-interpolate` | Typed interpolation |
+| `scylla-interpolate` | Typed interpolation primitives |
+| `scylla-tween` | Typed tween composition |
 | `scylla-timeline` | Timeline scheduling |
-| `scylla-wasm` | Browser-facing WASM package |
+| `scylla-wasm` | Initial WebAssembly binding |
 
 ## Quick start
 
 ```rust
-use scylla_core::{Animation, AnimationConfig, AnimationState};
+use scylla_core::AnimationConfig;
+use scylla_easing::Ease;
+use scylla_tween::Tween;
 
-let mut animation = Animation::new(AnimationConfig::new(800.0));
-assert_eq!(animation.state(), AnimationState::Idle);
+let mut tween = Tween::new(0.0_f64, 100.0, AnimationConfig::new(800.0))
+    .with_ease(Ease::OutCubic);
 
-animation.play(0.0);
-let frame = animation.tick(400.0).expect("active animation");
-assert!((frame.progress - 0.5).abs() < f64::EPSILON);
+tween.play(0.0);
+
+if let Some(frame) = tween.tick(400.0) {
+    println!("Animated value: {}", frame.value);
+}
 ```
+
+The host supplies timestamps from its monotonic clock. The same tween logic can run under a browser scheduler or a native mobile frame driver.
+
+## Architecture
+
+The shared engine owns lifecycle, easing, interpolation, and tween behavior. Platform runtimes own frame scheduling and bindings. Rendering adapters apply sampled values to DOM/CSS, native UI, Canvas, or GPU targets.
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the platform design and implementation phases.
 
 ## Development
 
-Install stable Rust with `rustfmt`, `clippy`, and the `wasm32-unknown-unknown` target. The repository pins these through `rust-toolchain.toml`.
+Install the stable Rust toolchain and project components:
 
 ```bash
+rustup toolchain install stable --component rustfmt --component clippy --target wasm32-unknown-unknown
 rustup show
+```
+
+Run the core checks:
+
+```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-features
+cargo test --workspace --all-targets --all-features
 cargo test --workspace --doc
-cargo check --workspace --all-targets
+cargo check --workspace --all-targets --all-features
+cargo doc --workspace --no-deps
 cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
 ```
 
-Optional supply-chain checks:
+Dependency and supply-chain checks:
 
 ```bash
-cargo install cargo-audit
+cargo install cargo-audit --locked
 cargo audit
 
-cargo install cargo-deny
+cargo install cargo-deny --locked
 cargo deny check
+
+cargo install cargo-machete --locked
+cargo machete
 ```
 
-## Current scope
+See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
 
-This initial scaffold focuses on deterministic, browser-independent engine primitives. It does **not** yet ship a DOM adapter, CSS parser, browser scheduler, Canvas renderer, or WebGPU backend. Those should be added only after the core API and browser bridge are benchmarked.
+## Community
+
+Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 
 ## License
 

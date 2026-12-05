@@ -58,6 +58,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "scylla-tween"
+version = "0.1.0"
+dependencies = [
+ "scylla-core",
+ "scylla-easing",
+ "scylla-interpolate",
+]
+
+[[package]]
 name = "scylla-wasm"
 version = "0.1.0"
 dependencies = [
