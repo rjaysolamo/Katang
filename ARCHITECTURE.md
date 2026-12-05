@@ -64,17 +64,16 @@ Neon/glow, blur, shadows, gradients, particles, and lighting should be represent
 
 ## Roadmap
 
-1. **M1 — Motion foundation:** easing, interpolation, tweening, timelines, documentation. Completed.
-2. **M2 — Animation scheduler:** stable handles and multi-animation lifecycle. Merged.
-3. **M3 — Spatial foundation:** 3D vectors, quaternion rotation, transform interpolation, and math tests. In progress.
-4. **M4 — Visual model:** colors, gradients, opacity, blur, shadow, glow, and effect parameter interpolation.
-5. **M5 — Web runtime:** WASM API, browser frame driver, JS/TS package, and DOM adapter.
-6. **M6 — 2D renderer:** Canvas renderer, batching, paths, and particle primitives.
-7. **M7 — GPU renderer:** WebGPU backend and native backend interfaces, with CPU fallback.
-8. **M8 — Advanced motion:** keyframes, spring dynamics, repeat/reverse, motion paths, stagger, and orchestration.
-9. **M9 — Native integrations:** iOS, Android, desktop, React Native, and Flutter runtime adapters.
+1. **M1 — Motion foundation:** easing, interpolation, tweening, and timelines. Completed.
+2. **M2 — Animation scheduler:** stable handles and multi-animation lifecycle. Completed.
+3. **M3 — Spring physics:** analytical damped springs for typed values. Completed.
+4. **M4 — Advanced keyframes:** typed tracks, per-segment easing, repeat/reverse playback, and scheduler integration. Completed.
+5. **M5 — WebAssembly SDK:** validated WASM bindings and a JavaScript/TypeScript package. In progress.
+6. **M6 — Browser runtime:** requestAnimationFrame driver, DOM/CSS adapters, and browser integration tests.
+7. **M7 — Native platform support:** native frame drivers and bindings for iOS and Android.
+8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
 
-Each milestone should ship in a reviewable PR with tests and docs. GPU acceleration is a rendering capability, not a requirement for the core crate to compile.
+Each milestone ships in a reviewable PR with tests and documentation. GPU acceleration remains a rendering capability, not a requirement for the core crate to compile.
 
 ## Data flow
 
@@ -91,16 +90,16 @@ Each milestone should ship in a reviewable PR with tests and docs. GPU accelerat
 
 ## Phase plan
 
-1. **M1 — Motion foundation:** easing, interpolation, typed tweens, and timelines.
-2. **M2 — Animation scheduler:** stable handles, lifecycle operations, and shared deterministic ticking.
-3. **M3 — Spring physics:** analytical underdamped, critically damped, and overdamped motion for typed values.
-4. **M4 — Advanced keyframes:** typed keyframe tracks, per-segment easing, repeat/reverse, and scheduler integration. In progress.
-5. **M5 — WebAssembly SDK:** stable JavaScript/TypeScript-facing API and package.
-6. **M6 — Browser runtime:** requestAnimationFrame driver, DOM/CSS adapters, and browser tests.
-7. **M7 — Native platform support:** native frame drivers and bindings for iOS and Android.
-8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
+- **M1 — Motion foundation:** completed.
+- **M2 — Animation scheduler:** completed.
+- **M3 — Spring physics:** completed.
+- **M4 — Advanced keyframes:** completed.
+- **M5 — WebAssembly SDK:** in progress; validated Rust bindings and a TypeScript package.
+- **M6 — Browser runtime:** planned; requestAnimationFrame integration and DOM/CSS adapters.
+- **M7 — Native platform support:** planned; native frame drivers and bindings.
+- **M8 — Performance and v1.0:** planned; profiling, benchmarks, and API stabilization.
 
-Each milestone builds on the shared Rust engine. Platform runtimes and rendering adapters must consume the same animation semantics rather than reimplementing them.
+Every platform runtime consumes the shared Rust animation semantics rather than reimplementing timing, easing, or interpolation.
 
 ## Cross-platform correctness
 
