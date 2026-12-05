@@ -19,33 +19,66 @@ pub trait SpringValue: Copy {
 }
 
 impl SpringValue for f64 {
-    fn add(self, other: Self) -> Self { self + other }
-    fn sub(self, other: Self) -> Self { self - other }
-    fn scale(self, factor: f64) -> Self { self * factor }
-    fn magnitude(self) -> f64 { self.abs() }
-    fn is_finite(self) -> bool { self.is_finite() }
+    fn add(self, other: Self) -> Self {
+        self + other
+    }
+    fn sub(self, other: Self) -> Self {
+        self - other
+    }
+    fn scale(self, factor: f64) -> Self {
+        self * factor
+    }
+    fn magnitude(self) -> f64 {
+        self.abs()
+    }
+    fn is_finite(self) -> bool {
+        self.is_finite()
+    }
 }
 
 impl SpringValue for f32 {
-    fn add(self, other: Self) -> Self { (f64::from(self) + f64::from(other)) as Self }
-    fn sub(self, other: Self) -> Self { (f64::from(self) - f64::from(other)) as Self }
-    fn scale(self, factor: f64) -> Self { (f64::from(self) * factor) as Self }
-    fn magnitude(self) -> f64 { f64::from(self).abs() }
-    fn is_finite(self) -> bool { self.is_finite() }
+    fn add(self, other: Self) -> Self {
+        (f64::from(self) + f64::from(other)) as Self
+    }
+    fn sub(self, other: Self) -> Self {
+        (f64::from(self) - f64::from(other)) as Self
+    }
+    fn scale(self, factor: f64) -> Self {
+        (f64::from(self) * factor) as Self
+    }
+    fn magnitude(self) -> f64 {
+        f64::from(self).abs()
+    }
+    fn is_finite(self) -> bool {
+        self.is_finite()
+    }
 }
 
 impl SpringValue for Point2 {
     fn add(self, other: Self) -> Self {
-        Self { x: self.x + other.x, y: self.y + other.y }
+        Self {
+            x: self.x + other.x,
+            y: self.y + other.y,
+        }
     }
     fn sub(self, other: Self) -> Self {
-        Self { x: self.x - other.x, y: self.y - other.y }
+        Self {
+            x: self.x - other.x,
+            y: self.y - other.y,
+        }
     }
     fn scale(self, factor: f64) -> Self {
-        Self { x: self.x * factor, y: self.y * factor }
+        Self {
+            x: self.x * factor,
+            y: self.y * factor,
+        }
     }
-    fn magnitude(self) -> f64 { self.x.hypot(self.y) }
-    fn is_finite(self) -> bool { self.x.is_finite() && self.y.is_finite() }
+    fn magnitude(self) -> f64 {
+        self.x.hypot(self.y)
+    }
+    fn is_finite(self) -> bool {
+        self.x.is_finite() && self.y.is_finite()
+    }
 }
 
 /// Errors returned by spring configuration and value validation.
@@ -72,9 +105,12 @@ pub struct SpringConfig {
 impl SpringConfig {
     /// Creates a configuration using mass, stiffness, and damping coefficients.
     pub fn new(mass: f64, stiffness: f64, damping: f64) -> Result<Self, SpringError> {
-        if !mass.is_finite() || mass <= 0.0
-            || !stiffness.is_finite() || stiffness <= 0.0
-            || !damping.is_finite() || damping < 0.0
+        if !mass.is_finite()
+            || mass <= 0.0
+            || !stiffness.is_finite()
+            || stiffness <= 0.0
+            || !damping.is_finite()
+            || damping < 0.0
         {
             return Err(SpringError::InvalidConfig);
         }
@@ -83,7 +119,13 @@ impl SpringConfig {
         if !omega.is_finite() || !damping_ratio.is_finite() {
             return Err(SpringError::InvalidConfig);
         }
-        Ok(Self { mass, stiffness, damping, rest_speed: 0.01, rest_delta: 0.01 })
+        Ok(Self {
+            mass,
+            stiffness,
+            damping,
+            rest_speed: 0.01,
+            rest_delta: 0.01,
+        })
     }
 
     /// Sets the velocity and distance thresholds used to settle the spring.
@@ -92,8 +134,10 @@ impl SpringConfig {
         rest_speed: f64,
         rest_delta: f64,
     ) -> Result<Self, SpringError> {
-        if !rest_speed.is_finite() || rest_speed < 0.0
-            || !rest_delta.is_finite() || rest_delta < 0.0
+        if !rest_speed.is_finite()
+            || rest_speed < 0.0
+            || !rest_delta.is_finite()
+            || rest_delta < 0.0
         {
             return Err(SpringError::InvalidConfig);
         }
@@ -104,18 +148,30 @@ impl SpringConfig {
 
     /// Returns the mass.
     #[must_use]
-    pub fn mass(self) -> f64 { self.mass }
+    pub fn mass(self) -> f64 {
+        self.mass
+    }
     /// Returns the stiffness coefficient.
     #[must_use]
-    pub fn stiffness(self) -> f64 { self.stiffness }
+    pub fn stiffness(self) -> f64 {
+        self.stiffness
+    }
     /// Returns the damping coefficient.
     #[must_use]
-    pub fn damping(self) -> f64 { self.damping }
+    pub fn damping(self) -> f64 {
+        self.damping
+    }
 }
 
 impl Default for SpringConfig {
     fn default() -> Self {
-        Self { mass: 1.0, stiffness: 170.0, damping: 26.0, rest_speed: 0.01, rest_delta: 0.01 }
+        Self {
+            mass: 1.0,
+            stiffness: 170.0,
+            damping: 26.0,
+            rest_speed: 0.01,
+            rest_delta: 0.01,
+        }
     }
 }
 
@@ -153,36 +209,56 @@ impl<T: SpringValue> Spring<T> {
             return Err(SpringError::NonFiniteValue);
         }
         Ok(Self {
-            initial, initial_target: target, target, position: initial, velocity: initial.scale(0.0),
-            config, state: AnimationState::Idle, last_tick_ms: None,
+            initial,
+            initial_target: target,
+            target,
+            position: initial,
+            velocity: initial.scale(0.0),
+            config,
+            state: AnimationState::Idle,
+            last_tick_ms: None,
         })
     }
 
     /// Returns the lifecycle state.
     #[must_use]
-    pub fn state(&self) -> AnimationState { self.state }
+    pub fn state(&self) -> AnimationState {
+        self.state
+    }
     /// Returns the current position.
     #[must_use]
-    pub fn value(&self) -> T { self.position }
+    pub fn value(&self) -> T {
+        self.position
+    }
     /// Returns the current velocity.
     #[must_use]
-    pub fn velocity(&self) -> T { self.velocity }
+    pub fn velocity(&self) -> T {
+        self.velocity
+    }
     /// Returns the current target.
     #[must_use]
-    pub fn target(&self) -> T { self.target }
+    pub fn target(&self) -> T {
+        self.target
+    }
 
     /// Sets velocity before playback.
     pub fn set_initial_velocity(&mut self, velocity: T) -> Result<(), SpringError> {
-        if !velocity.is_finite() { return Err(SpringError::NonFiniteValue); }
+        if !velocity.is_finite() {
+            return Err(SpringError::NonFiniteValue);
+        }
         self.velocity = velocity;
         Ok(())
     }
 
     /// Changes the target while preserving current position and velocity.
     pub fn set_target(&mut self, target: T, now_ms: f64) -> Result<(), SpringError> {
-        if !target.is_finite() { return Err(SpringError::NonFiniteValue); }
+        if !target.is_finite() {
+            return Err(SpringError::NonFiniteValue);
+        }
         if self.state == AnimationState::Running {
-            let Some(previous_ms) = self.last_tick_ms else { return Err(SpringError::InvalidTimestamp); };
+            let Some(previous_ms) = self.last_tick_ms else {
+                return Err(SpringError::InvalidTimestamp);
+            };
             if !now_ms.is_finite() || now_ms < previous_ms {
                 return Err(SpringError::InvalidTimestamp);
             }
@@ -190,7 +266,9 @@ impl<T: SpringValue> Spring<T> {
         }
         self.target = target;
         if self.state == AnimationState::Completed {
-            if !now_ms.is_finite() { return Err(SpringError::InvalidTimestamp); }
+            if !now_ms.is_finite() {
+                return Err(SpringError::InvalidTimestamp);
+            }
             self.state = AnimationState::Running;
             self.last_tick_ms = Some(now_ms);
         } else if self.state == AnimationState::Running {
@@ -209,7 +287,8 @@ impl<T: SpringValue> Spring<T> {
 
     /// Samples and pauses the spring.
     pub fn pause(&mut self, now_ms: f64) {
-        if self.state == AnimationState::Running && self.advance(now_ms)
+        if self.state == AnimationState::Running
+            && self.advance(now_ms)
             && self.state == AnimationState::Running
         {
             self.state = AnimationState::Paused;
@@ -242,7 +321,9 @@ impl<T: SpringValue> Spring<T> {
 
     /// Advances the spring and returns its current sample.
     pub fn tick(&mut self, now_ms: f64) -> Option<SpringFrame<T>> {
-        if !self.advance(now_ms) { return None; }
+        if !self.advance(now_ms) {
+            return None;
+        }
         Some(SpringFrame {
             value: self.position,
             velocity: self.velocity,
@@ -251,9 +332,15 @@ impl<T: SpringValue> Spring<T> {
     }
 
     fn advance(&mut self, now_ms: f64) -> bool {
-        if self.state != AnimationState::Running || !now_ms.is_finite() { return false; }
-        let Some(previous_ms) = self.last_tick_ms else { return false; };
-        if now_ms < previous_ms { return false; }
+        if self.state != AnimationState::Running || !now_ms.is_finite() {
+            return false;
+        }
+        let Some(previous_ms) = self.last_tick_ms else {
+            return false;
+        };
+        if now_ms < previous_ms {
+            return false;
+        }
         let dt = (now_ms - previous_ms) / 1000.0;
         if !dt.is_finite() { return false; }
         self.last_tick_ms = Some(now_ms);
@@ -262,7 +349,8 @@ impl<T: SpringValue> Spring<T> {
         let displacement = self.position.sub(self.target);
         let omega = (self.config.stiffness / self.config.mass).sqrt();
         let zeta = (self.config.damping / self.config.mass) / (2.0 * omega);
-        let (next_displacement, next_velocity) = solve_damped(displacement, self.velocity, omega, zeta, dt);
+        let (next_displacement, next_velocity) =
+            solve_damped(displacement, self.velocity, omega, zeta, dt);
         self.position = self.target.add(next_displacement);
         self.velocity = next_velocity;
 
@@ -280,13 +368,27 @@ impl<T: SpringValue> Spring<T> {
 
 impl<T: SpringValue> AnimationDriver for Spring<T> {
     type Frame = SpringFrame<T>;
-    fn state(&self) -> AnimationState { Spring::state(self) }
-    fn play(&mut self, now_ms: f64) { Spring::play(self, now_ms); }
-    fn pause(&mut self, now_ms: f64) { Spring::pause(self, now_ms); }
-    fn resume(&mut self, now_ms: f64) { Spring::resume(self, now_ms); }
-    fn cancel(&mut self) { Spring::cancel(self); }
-    fn reset(&mut self) { Spring::reset(self); }
-    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> { Spring::tick(self, now_ms) }
+    fn state(&self) -> AnimationState {
+        Spring::state(self)
+    }
+    fn play(&mut self, now_ms: f64) {
+        Spring::play(self, now_ms);
+    }
+    fn pause(&mut self, now_ms: f64) {
+        Spring::pause(self, now_ms);
+    }
+    fn resume(&mut self, now_ms: f64) {
+        Spring::resume(self, now_ms);
+    }
+    fn cancel(&mut self) {
+        Spring::cancel(self);
+    }
+    fn reset(&mut self) {
+        Spring::reset(self);
+    }
+    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> {
+        Spring::tick(self, now_ms)
+    }
 }
 
 fn solve_damped<T: SpringValue>(x: T, v: T, omega: f64, zeta: f64, dt: f64) -> (T, T) {
@@ -299,13 +401,18 @@ fn solve_damped<T: SpringValue>(x: T, v: T, omega: f64, zeta: f64, dt: f64) -> (
         let (sin, cos) = angle.sin_cos();
         let envelope = (-decay * dt).exp();
         let position = a.scale(cos).add(b.scale(sin)).scale(envelope);
-        let velocity = a.scale(-decay * cos - damped * sin)
-            .add(b.scale(-decay * sin + damped * cos)).scale(envelope);
+        let velocity = a
+            .scale(-decay * cos - damped * sin)
+            .add(b.scale(-decay * sin + damped * cos))
+            .scale(envelope);
         (position, velocity)
     } else if zeta <= 1.0 + 1.0e-6 {
         let b = v.add(x.scale(omega));
         let envelope = (-omega * dt).exp();
-        (x.add(b.scale(dt)).scale(envelope), v.sub(b.scale(omega * dt)).scale(envelope))
+        (
+            x.add(b.scale(dt)).scale(envelope),
+            v.sub(b.scale(omega * dt)).scale(envelope),
+        )
     } else {
         let root = (zeta * zeta - 1.0).sqrt();
         let r1 = -omega * (zeta - root);
@@ -314,7 +421,10 @@ fn solve_damped<T: SpringValue>(x: T, v: T, omega: f64, zeta: f64, dt: f64) -> (
         let c2 = x.sub(c1);
         let e1 = (r1 * dt).exp();
         let e2 = (r2 * dt).exp();
-        (c1.scale(e1).add(c2.scale(e2)), c1.scale(r1 * e1).add(c2.scale(r2 * e2)))
+        (
+            c1.scale(e1).add(c2.scale(e2)),
+            c1.scale(r1 * e1).add(c2.scale(r2 * e2)),
+        )
     }
 }
 
@@ -330,10 +440,22 @@ mod tests {
 
     #[test]
     fn validates_parameters_and_values() {
-        assert_eq!(SpringConfig::new(0.0, 100.0, 10.0), Err(SpringError::InvalidConfig));
-        assert_eq!(SpringConfig::new(1.0, 0.0, 10.0), Err(SpringError::InvalidConfig));
-        assert_eq!(SpringConfig::new(1.0, 100.0, -1.0), Err(SpringError::InvalidConfig));
-        assert!(matches!(Spring::new(f64::NAN, 1.0, config(10.0)), Err(SpringError::NonFiniteValue)));
+        assert_eq!(
+            SpringConfig::new(0.0, 100.0, 10.0),
+            Err(SpringError::InvalidConfig)
+        );
+        assert_eq!(
+            SpringConfig::new(1.0, 0.0, 10.0),
+            Err(SpringError::InvalidConfig)
+        );
+        assert_eq!(
+            SpringConfig::new(1.0, 100.0, -1.0),
+            Err(SpringError::InvalidConfig)
+        );
+        assert!(matches!(
+            Spring::new(f64::NAN, 1.0, config(10.0)),
+            Err(SpringError::NonFiniteValue)
+        ));
     }
 
     #[test]
@@ -368,7 +490,9 @@ mod tests {
         one_step.play(0.0);
         many_steps.play(0.0);
         let expected = one_step.tick(500.0).expect("sample").value;
-        for time in (1..=500).step_by(10) { many_steps.tick(f64::from(time)); }
+        for time in (1..=500).step_by(10) {
+            many_steps.tick(f64::from(time));
+        }
         let actual = many_steps.tick(500.0).expect("sample").value;
         assert!((expected - actual).abs() < 1.0e-10);
     }
@@ -401,7 +525,12 @@ mod tests {
 
     #[test]
     fn supports_two_dimensional_values() {
-        let mut spring = Spring::new(Point2 { x: 0.0, y: 0.0 }, Point2 { x: 10.0, y: 20.0 }, config(12.0)).expect("spring");
+        let mut spring = Spring::new(
+            Point2 { x: 0.0, y: 0.0 },
+            Point2 { x: 10.0, y: 20.0 },
+            config(12.0),
+        )
+        .expect("spring");
         spring.play(0.0);
         let frame = spring.tick(100.0).expect("sample");
         assert!(frame.value.x > 0.0 && frame.value.y > 0.0);
@@ -416,11 +545,14 @@ mod tests {
         let handle = scheduler.add(spring).expect("handle");
         scheduler.play(&handle, 0.0).expect("play");
         let mut sampled = false;
-        assert_eq!(scheduler.tick(100.0, |current, frame| {
-            if current == &handle {
-                sampled = frame.value > 0.0;
-            }
-        }), 1);
+        assert_eq!(
+            scheduler.tick(100.0, |current, frame| {
+                if current == &handle {
+                    sampled = frame.value > 0.0;
+                }
+            }),
+            1
+        );
         assert!(sampled);
     }
 
