@@ -1,3 +1,5 @@
+//! Demonstrates scheduling multiple typed tweens with one shared frame clock.
+
 use scylla_core::AnimationConfig;
 use scylla_easing::Ease;
 use scylla_scheduler::Scheduler;
