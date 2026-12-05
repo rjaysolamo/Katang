@@ -29,9 +29,7 @@ impl WasmAnimation {
     ///
     /// Returns `-1.0` when no frame is available.
     pub fn tick(&mut self, now_ms: f64) -> f64 {
-        self.inner
-            .tick(now_ms)
-            .map_or(-1.0, |frame| frame.progress)
+        self.inner.tick(now_ms).map_or(-1.0, |frame| frame.progress)
     }
 
     /// Cancels the animation.
