@@ -10,7 +10,7 @@ description = "WebAssembly bindings for the Scylla animation engine"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-scylla-core = { path = "../../crates/scylla-core" }
+scylla-core = { version = "0.1.0", path = "../../crates/scylla-core" }
 wasm-bindgen = "0.2"
 
 [lints]
