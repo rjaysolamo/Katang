@@ -55,6 +55,8 @@ pub enum SpringError {
     InvalidConfig,
     /// A position, target, velocity, or threshold was not finite.
     NonFiniteValue,
+    /// A timestamp was non-finite or moved backwards.
+    InvalidTimestamp,
 }
 
 /// Physical parameters for a damped spring.
@@ -74,6 +76,11 @@ impl SpringConfig {
             || !stiffness.is_finite() || stiffness <= 0.0
             || !damping.is_finite() || damping < 0.0
         {
+            return Err(SpringError::InvalidConfig);
+        }
+        let omega = (stiffness / mass).sqrt();
+        let damping_ratio = damping / (2.0 * (stiffness * mass).sqrt());
+        if !omega.is_finite() || !damping_ratio.is_finite() {
             return Err(SpringError::InvalidConfig);
         }
         Ok(Self { mass, stiffness, damping, rest_speed: 0.01, rest_delta: 0.01 })
@@ -174,11 +181,15 @@ impl<T: SpringValue> Spring<T> {
     pub fn set_target(&mut self, target: T, now_ms: f64) -> Result<(), SpringError> {
         if !target.is_finite() { return Err(SpringError::NonFiniteValue); }
         if self.state == AnimationState::Running {
-            if !self.advance(now_ms) { return Err(SpringError::NonFiniteValue); }
+            let Some(previous_ms) = self.last_tick_ms else { return Err(SpringError::InvalidTimestamp); };
+            if !now_ms.is_finite() || now_ms < previous_ms {
+                return Err(SpringError::InvalidTimestamp);
+            }
+            self.advance(now_ms);
         }
         self.target = target;
         if self.state == AnimationState::Completed {
-            if !now_ms.is_finite() { return Err(SpringError::NonFiniteValue); }
+            if !now_ms.is_finite() { return Err(SpringError::InvalidTimestamp); }
             self.state = AnimationState::Running;
             self.last_tick_ms = Some(now_ms);
         } else if self.state == AnimationState::Running {
