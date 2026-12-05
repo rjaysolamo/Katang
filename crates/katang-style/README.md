@@ -47,6 +47,26 @@ let layout = LayoutStyle::new()
 # Ok::<(), katang_style::LayoutError>(())
 ```
 
+## M5 — Responsive values
+
+- Generic `Responsive<T>` values support existing style, typography, and layout types.
+- Breakpoints use validated, non-negative logical pixel widths supplied by the host.
+- Values resolve deterministically to the greatest matching minimum width.
+- Breakpoints are sorted on insertion and duplicate thresholds are rejected.
+- No window measurement, media-query generation, layout calculation, or platform API access.
+
+```rust
+use katang_style::{Breakpoint, FlexDirection, LayoutStyle, Responsive};
+
+let layout = Responsive::new(LayoutStyle::new().direction(FlexDirection::Column))
+    .at(
+        Breakpoint::new(600.0)?,
+        LayoutStyle::new().direction(FlexDirection::Row),
+    )?;
+let selected = layout.resolve(720.0)?;
+# Ok::<(), katang_style::ResponsiveError>(())
+```
+
 ## Boundaries
 
 This crate remains pure Rust and renderer-independent. It does not parse CSS,
