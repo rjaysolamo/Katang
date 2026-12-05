@@ -135,13 +135,19 @@ impl WasmTween {
     }
 
     /// Cancels the tween.
-    pub fn cancel(&mut self) { self.inner.cancel(); }
+    pub fn cancel(&mut self) {
+        self.inner.cancel();
+    }
 
     /// Resets the tween to its idle state.
-    pub fn reset(&mut self) { self.inner.reset(); }
+    pub fn reset(&mut self) {
+        self.inner.reset();
+    }
 
     /// Returns the lifecycle state as a stable lowercase string.
-    pub fn state(&self) -> String { state_name(self.inner.state()).to_owned() }
+    pub fn state(&self) -> String {
+        state_name(self.inner.state()).to_owned()
+    }
 }
 
 fn validate_finite(value: f64, name: &str) -> Result<(), JsValue> {
