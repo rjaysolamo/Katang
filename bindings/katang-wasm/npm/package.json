@@ -1,0 +1,28 @@
+{
+  "name": "@katang/wasm",
+  "version": "0.1.0",
+  "description": "Rust-powered, deterministic animation primitives for JavaScript and TypeScript.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "pkg", "README.md"],
+  "scripts": {
+    "build:wasm": "wasm-pack build .. --target bundler --out-dir npm/pkg --out-name katang_wasm",
+    "build:types": "tsc --project tsconfig.json",
+    "build": "npm run build:wasm && npm run build:types",
+    "clean": "rm -rf dist pkg"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
