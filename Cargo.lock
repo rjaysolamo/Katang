@@ -39,66 +39,73 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
-name = "scylla-core"
+name = "katang-core"
 version = "0.1.0"
 
 [[package]]
-name = "scylla-easing"
+name = "katang-easing"
 version = "0.1.0"
 
 [[package]]
-name = "scylla-interpolate"
+name = "katang-interpolate"
 version = "0.1.0"
 
 [[package]]
-name = "scylla-keyframes"
+name = "katang-keyframes"
 version = "0.1.0"
 dependencies = [
- "scylla-core",
- "scylla-easing",
- "scylla-interpolate",
- "scylla-scheduler",
+ "katang-core",
+ "katang-easing",
+ "katang-interpolate",
+ "katang-scheduler",
 ]
 
 [[package]]
-name = "scylla-scheduler"
+name = "katang-scheduler"
 version = "0.1.0"
 dependencies = [
- "scylla-core",
- "scylla-easing",
- "scylla-tween",
+ "katang-core",
+ "katang-easing",
+ "katang-tween",
 ]
 
 [[package]]
-name = "scylla-spring"
+name = "katang-spring"
 version = "0.1.0"
 dependencies = [
- "scylla-core",
- "scylla-interpolate",
- "scylla-scheduler",
+ "katang-core",
+ "katang-interpolate",
+ "katang-scheduler",
 ]
 
 [[package]]
-name = "scylla-timeline"
+name = "katang-timeline"
 version = "0.1.0"
 dependencies = [
- "scylla-core",
+ "katang-core",
 ]
 
 [[package]]
-name = "scylla-tween"
+name = "katang-transform"
 version = "0.1.0"
 dependencies = [
- "scylla-core",
- "scylla-easing",
- "scylla-interpolate",
+ "katang-interpolate",
 ]
 
 [[package]]
-name = "scylla-wasm"
+name = "katang-tween"
 version = "0.1.0"
 dependencies = [
- "scylla-core",
+ "katang-core",
+ "katang-easing",
+ "katang-interpolate",
+]
+
+[[package]]
+name = "katang-wasm"
+version = "0.1.0"
+dependencies = [
+ "katang-core",
  "wasm-bindgen",
 ]
 

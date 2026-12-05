@@ -1,6 +1,6 @@
-# Contributing to Scylla
+# Contributing to Katang
 
-Thanks for helping improve Scylla.
+Thanks for helping improve Katang.
 
 ## Before opening a pull request
 
@@ -38,7 +38,7 @@ For WebAssembly changes:
 
 ```bash
 rustup target add wasm32-unknown-unknown
-cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
+cargo build -p katang-wasm --target wasm32-unknown-unknown --release
 ```
 
 For dependency or manifest changes, also run:

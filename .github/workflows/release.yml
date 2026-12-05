@@ -23,7 +23,7 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
-      - run: cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
+      - run: cargo build -p katang-wasm --target wasm32-unknown-unknown --release
 
 # Publishing is intentionally not automatic yet. Configure trusted publishing
 # and crate ownership before adding a crates.io or npm publish job.

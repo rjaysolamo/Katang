@@ -1,0 +1,10 @@
+[package]
+name = "katang-easing"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Easing functions for the Katang animation engine"
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+[package]
+name = "katang-tween"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Typed, renderer-independent tweens for Katang"
+
+[dependencies]
+katang-core = { path = "../katang-core", version = "0.1.0" }
+katang-easing = { path = "../katang-easing", version = "0.1.0" }
+katang-interpolate = { path = "../katang-interpolate", version = "0.1.0" }
+
+[lints]
+workspace = true

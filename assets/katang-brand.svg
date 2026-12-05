@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="560" viewBox="0 0 1600 560" role="img" aria-labelledby="title desc">
+  <title id="title">KATANG</title>
+  <desc id="desc">KATANG, a cross-platform animation engine built with Rust. A geometric crab mark beside a clean wordmark on a near-black background.</desc>
+  <rect width="1600" height="560" fill="#08080d"/>
+  <g fill="none" stroke="#29203d" stroke-width="1.5" opacity=".65"><path d="M0 110H1600M0 450H1600M220 0V560M1180 0V560"/><circle cx="1190" cy="280" r="270"/><circle cx="1190" cy="280" r="220"/></g>
+  <g transform="translate(250 145)" stroke="#8b6cf6" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M165 90C125 45 65 40 20 65M155 90C190 42 250 38 300 62"/>
+    <path d="M75 145L15 120M65 195L0 220M230 145L290 120M240 195L305 220"/>
+    <path d="M90 105C115 75 205 75 230 105L250 180C250 230 210 260 160 260C110 260 70 230 70 180Z" fill="#7654e8"/>
+    <path d="M110 155L135 155M185 155L210 155M125 205Q160 225 195 205" stroke="#f7f7fb"/>
+  </g>
+  <g fill="#f7f7fb" font-family="Arial, Helvetica, sans-serif">
+    <text x="650" y="290" font-size="150" font-weight="700" letter-spacing="12">KATANG</text>
+    <text x="658" y="355" font-size="25" letter-spacing="6" fill="#b7b3c8">CROSS-PLATFORM ANIMATION ENGINE BUILT WITH RUST</text>
+    <text x="658" y="410" font-size="24" letter-spacing="4" fill="#8b6cf6">FAST. PRECISE. POWERFUL. EVERYWHERE.</text>
+  </g>
+</svg>
