@@ -343,6 +343,25 @@ mod tests {
     }
 
     #[test]
+    fn invalid_frame_does_not_partially_modify_the_output() {
+        let mut renderer = CpuRenderer::new(RenderSize::new(1, 1)).expect("valid target");
+        let mut initial = RenderFrame::new();
+        initial.push(DrawCommand::Clear(Color::WHITE));
+        renderer.render(&initial).expect("initial render");
+        let before = renderer.output().clone();
+
+        let mut invalid = RenderFrame::new();
+        invalid.push(DrawCommand::Clear(Color::new(1.0, 0.0, 0.0, 1.0)));
+        invalid.push(DrawCommand::FillRect {
+            rect: Rect::new(0.0, 0.0, -1.0, 1.0),
+            color: Color::BLACK,
+        });
+
+        assert_eq!(renderer.render(&invalid).err(), Some(RenderError::InvalidGeometry));
+        assert_eq!(renderer.output(), &before);
+    }
+
+    #[test]
     fn timestamp_subtraction_is_checked() {
         let earlier = FrameTimestamp::from_nanos(10);
         let later = FrameTimestamp::from_nanos(30);
