@@ -1,0 +1,14 @@
+[package]
+name = "katang-android"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "Android Choreographer frame callback adapter for KATANG"
+
+# This adapter is intentionally a separate Cargo workspace. It is not a member
+# of the platform-independent KATANG workspace and owns the Android FFI edge.
+[workspace]
+
+[target.'cfg(target_os = "android")'.dependencies]
+ndk-sys = "0.6"
