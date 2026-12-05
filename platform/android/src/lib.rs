@@ -2,8 +2,8 @@
 #![deny(missing_docs)]
 //! Android's 64-bit Choreographer callback boundary for KATANG.
 //!
-//! This crate is deliberately outside the shared KATANG workspace. The only
-//! unsafe operations are the NDK calls and the C callback boundary below.
+//! This crate is deliberately outside the shared KATANG workspace. Its NDK
+//! calls and C callback trampoline are the only unsafe boundary.
 
 #[cfg(target_os = "android")]
 mod android {
@@ -14,7 +14,10 @@ mod android {
     use std::ptr::NonNull;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicUsize, Ordering};
-    use std::sync::{Mutex, OnceLock};
+    use std::sync::{Arc, Mutex, OnceLock};
+
+    use katang_runtime::{FrameCallback, NativeRuntime, RuntimeError, RuntimeState};
+    use katang_render::FrameTimestamp;
 
     type Callback = Box<dyn FnOnce(i64) + Send + 'static>;
 
@@ -23,6 +26,46 @@ mod android {
 
     fn callbacks() -> &'static Mutex<HashMap<usize, Callback>> {
         CALLBACKS.get_or_init(|| Mutex::new(HashMap::new()))
+    }
+
+    fn post_callback(
+        choreographer: usize,
+        callback: impl FnOnce(i64) + Send + 'static,
+    ) -> Result<FrameCallbackId, ChoreographerError> {
+        let id = NEXT_CALLBACK_ID
+            .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
+                current.checked_add(1)
+            })
+            .map_err(|_| ChoreographerError::CallbackIdsExhausted)?;
+        let raw = choreographer as *mut ndk_sys::AChoreographer;
+        let raw = NonNull::new(raw).ok_or(ChoreographerError::Unavailable)?;
+
+        callbacks()
+            .lock()
+            .map_err(|_| ChoreographerError::RegistryPoisoned)?
+            .insert(id, Box::new(callback));
+
+        // The integer is an opaque token only. The callback trampoline
+        // converts it back to an integer and never dereferences it.
+        let data = id as *mut c_void;
+
+        // SAFETY: the pointer was obtained from AChoreographer_getInstance on
+        // the current Looper thread. The callback uses a registry token rather
+        // than a borrowed pointer, and Android dispatches it as a one-shot.
+        unsafe {
+            ndk_sys::AChoreographer_postFrameCallback64(raw.as_ptr(), Some(dispatch_frame), data);
+        }
+
+        Ok(FrameCallbackId(id))
+    }
+
+    fn cancel_callback(id: FrameCallbackId) -> Result<bool, ChoreographerError> {
+        let removed = callbacks()
+            .lock()
+            .map_err(|_| ChoreographerError::RegistryPoisoned)?
+            .remove(&id.0)
+            .is_some();
+        Ok(removed)
     }
 
     /// An opaque identifier for one posted frame callback.
@@ -80,59 +123,261 @@ mod android {
         /// Posts one callback for the next display frame.
         ///
         /// The callback receives Android's signed 64-bit frame timestamp in
-        /// nanoseconds from the CLOCK_MONOTONIC time base. The callback is
-        /// invoked on the Choreographer thread. It must not block that thread.
-        ///
-        /// The returned identifier can be passed to Self::cancel. Android
-        /// has no native cancellation API for an already-posted callback, so
-        /// cancellation removes its dispatch token; a late native callback
-        /// then becomes a no-op.
+        /// nanoseconds from the CLOCK_MONOTONIC time base. It executes on the
+        /// Choreographer thread and must not block that thread.
         pub fn post_frame_callback(
             &self,
             callback: impl FnOnce(i64) + Send + 'static,
         ) -> Result<FrameCallbackId, ChoreographerError> {
-            let id = NEXT_CALLBACK_ID
-                .fetch_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                    current.checked_add(1)
-                })
-                .map_err(|_| ChoreographerError::CallbackIdsExhausted)?;
-
-            callbacks()
-                .lock()
-                .map_err(|_| ChoreographerError::RegistryPoisoned)?
-                .insert(id, Box::new(callback));
-
-            // The integer is an opaque token only. The callback trampoline
-            // converts it back to an integer and never dereferences it.
-            let data = id as *mut c_void;
-
-            // SAFETY: raw came from AChoreographer_getInstance on this
-            // Looper thread. The callback uses a process-owned registry token
-            // rather than a borrowed pointer, and the NDK invokes it once.
-            unsafe {
-                ndk_sys::AChoreographer_postFrameCallback64(
-                    self.raw.as_ptr(),
-                    Some(dispatch_frame),
-                    data,
-                );
-            }
-
-            Ok(FrameCallbackId(id))
+            post_callback(self.raw.as_ptr() as usize, callback)
         }
 
         /// Invalidates a previously posted callback.
         ///
-        /// Returns true when the callback was still pending in the dispatch
-        /// registry. The native callback may still be delivered, but it will
-        /// not invoke the user closure after successful invalidation.
+        /// Android has no native cancellation API for an already-posted
+        /// callback. This removes its dispatch token, making a late callback
+        /// a no-op. Returns true if the token was still pending.
         pub fn cancel(&self, id: FrameCallbackId) -> Result<bool, ChoreographerError> {
-            let removed = callbacks()
-                .lock()
-                .map_err(|_| ChoreographerError::RegistryPoisoned)?
-                .remove(&id.0)
-                .is_some();
-            Ok(removed)
+            cancel_callback(id)
         }
+    }
+
+    /// Errors reported by the runtime-connected Android frame adapter.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub enum FrameAdapterError {
+        /// The Choreographer callback boundary failed.
+        Choreographer(ChoreographerError),
+        /// The shared runtime rejected a frame timestamp.
+        Runtime(RuntimeError),
+        /// Android supplied a negative timestamp, which cannot be represented
+        /// by KATANG's unsigned monotonic timestamp type.
+        NegativeTimestamp,
+        /// The adapter state mutex was poisoned.
+        StatePoisoned,
+    }
+
+    impl std::fmt::Display for FrameAdapterError {
+        fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            match self {
+                Self::Choreographer(error) => error.fmt(formatter),
+                Self::Runtime(error) => error.fmt(formatter),
+                Self::NegativeTimestamp => formatter.write_str("Android supplied a negative frame timestamp"),
+                Self::StatePoisoned => formatter.write_str("Android frame adapter state is poisoned"),
+            }
+        }
+    }
+
+    impl std::error::Error for FrameAdapterError {}
+
+    impl From<ChoreographerError> for FrameAdapterError {
+        fn from(error: ChoreographerError) -> Self {
+            Self::Choreographer(error)
+        }
+    }
+
+    struct AdapterState<C> {
+        runtime: NativeRuntime<C>,
+        pending: Option<FrameCallbackId>,
+        last_error: Option<FrameAdapterError>,
+    }
+
+    /// Connects Android Choreographer callbacks to KATANG's native runtime.
+    ///
+    /// Create and operate this adapter on the Android Looper thread. The
+    /// callback type must be Send because runtime state is shared with the
+    /// one-shot callback registry. Lifecycle and frame delivery remain
+    /// serialized by Android's Choreographer thread.
+    pub struct AndroidFrameAdapter<C> {
+        choreographer: Choreographer,
+        state: Arc<Mutex<AdapterState<C>>>,
+    }
+
+    impl<C> AndroidFrameAdapter<C>
+    where
+        C: FrameCallback + Send + 'static,
+    {
+        /// Creates an idle adapter on the current Android Looper thread.
+        pub fn new(callback: C) -> Result<Self, FrameAdapterError> {
+            let choreographer = Choreographer::current_thread()?;
+            Ok(Self {
+                choreographer,
+                state: Arc::new(Mutex::new(AdapterState {
+                    runtime: NativeRuntime::new(callback),
+                    pending: None,
+                    last_error: None,
+                })),
+            })
+        }
+
+        /// Returns the current runtime lifecycle state.
+        pub fn state(&self) -> Result<RuntimeState, FrameAdapterError> {
+            self.state
+                .lock()
+                .map(|state| state.runtime.state())
+                .map_err(|_| FrameAdapterError::StatePoisoned)
+        }
+
+        /// Starts the runtime and posts its first frame when requested.
+        pub fn start(&mut self) -> Result<(), FrameAdapterError> {
+            self.state
+                .lock()
+                .map_err(|_| FrameAdapterError::StatePoisoned)?
+                .runtime
+                .start();
+            self.schedule()
+        }
+
+        /// Suspends the runtime and invalidates its outstanding callback.
+        pub fn suspend(&mut self) -> Result<(), FrameAdapterError> {
+            let pending = {
+                let mut state = self
+                    .state
+                    .lock()
+                    .map_err(|_| FrameAdapterError::StatePoisoned)?;
+                state.runtime.suspend();
+                state.pending.take()
+            };
+            if let Some(id) = pending {
+                cancel_callback(id)?;
+            }
+            Ok(())
+        }
+
+        /// Resumes the runtime and requests a fresh frame with zero delta.
+        pub fn resume(&mut self) -> Result<(), FrameAdapterError> {
+            self.state
+                .lock()
+                .map_err(|_| FrameAdapterError::StatePoisoned)?
+                .runtime
+                .resume();
+            self.schedule()
+        }
+
+        /// Permanently stops the runtime and invalidates its outstanding callback.
+        pub fn stop(&mut self) -> Result<(), FrameAdapterError> {
+            let pending = {
+                let mut state = self
+                    .state
+                    .lock()
+                    .map_err(|_| FrameAdapterError::StatePoisoned)?;
+                state.runtime.stop();
+                state.pending.take()
+            };
+            if let Some(id) = pending {
+                cancel_callback(id)?;
+            }
+            Ok(())
+        }
+
+        /// Requests a frame after the application adds work while running.
+        pub fn request_frame(&mut self) -> Result<(), FrameAdapterError> {
+            self.state
+                .lock()
+                .map_err(|_| FrameAdapterError::StatePoisoned)?
+                .runtime
+                .request_frame();
+            self.schedule()
+        }
+
+        /// Provides controlled mutable access to the shared runtime.
+        ///
+        /// Use this to add or start scheduled animations. If the operation
+        /// creates frame demand, the adapter posts one callback afterwards.
+        pub fn with_runtime_mut<R>(
+            &mut self,
+            operation: impl FnOnce(&mut NativeRuntime<C>) -> R,
+        ) -> Result<R, FrameAdapterError> {
+            let result = operation(
+                &mut self
+                    .state
+                    .lock()
+                    .map_err(|_| FrameAdapterError::StatePoisoned)?
+                    .runtime,
+            );
+            self.schedule()?;
+            Ok(result)
+        }
+
+        /// Takes the most recent frame or scheduling error, if any.
+        pub fn take_error(&mut self) -> Result<Option<FrameAdapterError>, FrameAdapterError> {
+            self.state
+                .lock()
+                .map(|mut state| state.last_error.take())
+                .map_err(|_| FrameAdapterError::StatePoisoned)
+        }
+
+        fn schedule(&self) -> Result<(), FrameAdapterError> {
+            schedule_next(
+                &self.state,
+                self.choreographer.raw.as_ptr() as usize,
+            )
+        }
+    }
+
+    fn schedule_next<C>(
+        shared: &Arc<Mutex<AdapterState<C>>>,
+        choreographer: usize,
+    ) -> Result<(), FrameAdapterError>
+    where
+        C: FrameCallback + Send + 'static,
+    {
+        let should_schedule = {
+            let state = shared
+                .lock()
+                .map_err(|_| FrameAdapterError::StatePoisoned)?;
+            state.pending.is_none() && state.runtime.frame_requested()
+        };
+        if !should_schedule {
+            return Ok(());
+        }
+
+        let weak = Arc::downgrade(shared);
+        let id = post_callback(choreographer, move |frame_time_nanos| {
+            let Some(shared) = weak.upgrade() else {
+                return;
+            };
+            let should_continue = match shared.lock() {
+                Ok(mut state) => {
+                    state.pending = None;
+                    match u64::try_from(frame_time_nanos) {
+                        Ok(timestamp) => match state
+                            .runtime
+                            .on_frame(FrameTimestamp::from_nanos(timestamp))
+                        {
+                            Ok(requested) => requested,
+                            Err(error) => {
+                                state.last_error = Some(FrameAdapterError::Runtime(error));
+                                state.runtime.frame_requested()
+                            }
+                        },
+                        Err(_) => {
+                            state.last_error = Some(FrameAdapterError::NegativeTimestamp);
+                            state.runtime.frame_requested()
+                        }
+                    }
+                }
+                Err(_) => false,
+            };
+
+            if should_continue {
+                if let Err(error) = schedule_next(&shared, choreographer) {
+                    if let Ok(mut state) = shared.lock() {
+                        state.last_error = Some(error);
+                    }
+                }
+            }
+        })?;
+
+        let mut state = shared
+            .lock()
+            .map_err(|_| FrameAdapterError::StatePoisoned)?;
+        if state.pending.is_none() && state.runtime.frame_requested() {
+            state.pending = Some(id);
+        } else {
+            drop(state);
+            cancel_callback(id)?;
+        }
+        Ok(())
     }
 
     unsafe extern "C" fn dispatch_frame(frame_time_nanos: i64, data: *mut c_void) {
@@ -150,4 +395,6 @@ mod android {
 }
 
 #[cfg(target_os = "android")]
-pub use android::{Choreographer, ChoreographerError, FrameCallbackId};
+pub use android::{
+    AndroidFrameAdapter, Choreographer, ChoreographerError, FrameAdapterError, FrameCallbackId,
+};
