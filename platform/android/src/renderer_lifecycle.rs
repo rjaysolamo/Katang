@@ -295,9 +295,7 @@ mod tests {
         let mut renderer = RendererLifecycle::new();
         renderer.attach(size(10, 10)).expect("attach");
         renderer.suspend().expect("suspend");
-        renderer
-            .recreate_surface(size(20, 30))
-            .expect("recreate");
+        renderer.recreate_surface(size(20, 30)).expect("recreate");
         assert_eq!(renderer.state(), RendererState::Suspended(size(20, 30)));
         renderer.resume().expect("resume");
         assert_eq!(renderer.state(), RendererState::Ready(size(20, 30)));
