@@ -104,8 +104,8 @@ mod tests {
 
     #[test]
     fn interpolates_a_scalar_with_easing() {
-        let mut tween = Tween::new(0.0_f64, 100.0, AnimationConfig::new(100.0))
-            .with_ease(Ease::InCubic);
+        let mut tween =
+            Tween::new(0.0_f64, 100.0, AnimationConfig::new(100.0)).with_ease(Ease::InCubic);
         tween.play(0.0);
 
         let frame = tween.tick(50.0).expect("active tween");
@@ -130,11 +130,7 @@ mod tests {
 
     #[test]
     fn preserves_core_delay_and_completion_semantics() {
-        let mut tween = Tween::new(
-            0.0_f32,
-            1.0,
-            AnimationConfig::new(100.0).with_delay(25.0),
-        );
+        let mut tween = Tween::new(0.0_f32, 1.0, AnimationConfig::new(100.0).with_delay(25.0));
         tween.play(0.0);
         assert!(tween.tick(10.0).is_none());
 
