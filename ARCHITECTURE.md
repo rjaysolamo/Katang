@@ -17,6 +17,7 @@ Owns deterministic time progression, lifecycle, easing, interpolation, tweens, t
 - Sequencing and orchestration (`katang-timeline`, `katang-scheduler`)
 - Analytical damped spring motion (`katang-spring`)
 - Typed keyframe tracks and playback composition (`katang-keyframes`)
+- Renderer-independent color, gradient, opacity, blur, shadow, and glow values (`katang-visual`)
 
 The engine must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
 
