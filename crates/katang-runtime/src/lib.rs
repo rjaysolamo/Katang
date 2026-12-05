@@ -243,9 +243,9 @@ mod tests {
 
     #[test]
     fn scheduled_runtime_advances_animations_and_stops_when_complete() {
-        let mut samples = Vec::new();
+        let samples = std::cell::RefCell::new(Vec::new());
         let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
-            samples.push(frame.progress);
+            samples.borrow_mut().push(frame.progress);
         }));
         let handle = runtime
             .callback_mut()
@@ -265,15 +265,15 @@ mod tests {
         assert!(!runtime
             .on_frame(FrameTimestamp::from_nanos(100_000_000))
             .expect("completion frame"));
-        assert_eq!(samples, [0.5, 1.0]);
+        assert_eq!(*samples.borrow(), [0.5, 1.0]);
         assert!(!runtime.frame_requested());
     }
 
     #[test]
     fn scheduled_runtime_keeps_delayed_animations_alive() {
-        let mut samples = Vec::new();
+        let samples = std::cell::RefCell::new(Vec::new());
         let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
-            samples.push(frame.progress);
+            samples.borrow_mut().push(frame.progress);
         }));
         let handle = runtime
             .callback_mut()
@@ -292,11 +292,11 @@ mod tests {
         assert!(runtime
             .on_frame(FrameTimestamp::from_nanos(10_000_000))
             .expect("delayed frame"));
-        assert!(samples.is_empty());
+        assert!(samples.borrow().is_empty());
         assert!(runtime
             .on_frame(FrameTimestamp::from_nanos(75_000_000))
             .expect("active frame"));
-        assert_eq!(samples, [0.5]);
+        assert_eq!(*samples.borrow(), [0.5]);
     }
 
     #[test]
