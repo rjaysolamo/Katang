@@ -28,10 +28,12 @@ Early development. Public APIs may change. WebAssembly support is a foundation; 
 | `scylla-core` | Animation lifecycle, deterministic progress, and the AnimationDriver extension point |
 | `scylla-easing` | Easing curves, including modern back, elastic, and bounce motion |
 | `scylla-interpolate` | Typed interpolation primitives |
+| `scylla-transform` | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation |
 | `scylla-tween` | Typed tween composition |
 | `scylla-timeline` | Timeline scheduling |
 | `scylla-scheduler` | Generic multi-animation scheduler with stable handles |
 | `scylla-spring` | Analytical damped springs for scalar and 2D values |
+| `scylla-transform` | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation |
 | `scylla-wasm` | Initial WebAssembly binding |
 
 ## Quick start
@@ -61,6 +63,11 @@ cargo run -p scylla-spring --example basic_spring
 
 The host supplies timestamps from its monotonic clock. The same tween logic can run under a browser scheduler or a native mobile frame driver.
 
+## Modern motion
+
+Scylla includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds (for example, opacity).
+
+## 3D transforms
 ## Spring physics
 
 Use scylla-spring for physically-based motion. It solves underdamped, critically damped, and overdamped springs analytically, supports scalar and 2D values, preserves velocity when retargeted, and implements AnimationDriver so springs can use the M2 scheduler.
@@ -81,39 +88,36 @@ Run cargo run -p scylla-spring --example basic_spring for a complete example.
 
 ## Scheduling multiple animations
 
-Use scylla-scheduler when an application needs to drive several animations from one platform frame callback. Each scheduler holds one animation type, assigns stable handles, and samples every entry using the same timestamp.
+The `scylla-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and composable translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
+
+## Spring physics
+
+Use `scylla-spring` for physically-based motion. It solves underdamped, critically damped, and overdamped springs analytically, supports scalar and 2D values, preserves velocity when retargeted, and implements `AnimationDriver` so springs can use the M2 scheduler.
 
 ```rust
-use scylla_core::AnimationConfig;
-use scylla_easing::Ease;
-use scylla_scheduler::Scheduler;
-use scylla_tween::Tween;
+use scylla_spring::{Spring, SpringConfig};
 
-let mut scheduler = Scheduler::new();
-let x = scheduler.add(
-    Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0))
-        .with_ease(Ease::OutCubic),
-)?;
-scheduler.play(x, 0.0)?;
+let config = SpringConfig::new(1.0, 170.0, 26.0)?;
+let mut spring = Spring::new(0.0_f64, 320.0, config)?;
+spring.play(0.0);
 
-scheduler.tick(16.67, |handle, frame| {
-    if handle == x {
-        println!("x = {}", frame.value);
-    }
-});
+if let Some(frame) = spring.tick(16.67) {
+    println!("x = {}", frame.value);
+}
 ```
 
-The callback is where an application updates its renderer. The scheduler does not access browser APIs, UI frameworks, or native view objects. See [USAGE.md](USAGE.md) for the full integration guide.
+Run `cargo run -p scylla-spring --example basic_spring` for a complete example.
 
-## Modern motion
+## 3D transforms
 
-Scylla includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds (for example, opacity).
+The `scylla-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and composable translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
 
 ## Architecture
 
+The shared engine owns lifecycle, easing, interpolation, tween behavior, and deterministic scheduling. Spatial values and effects are represented as typed Rust data. Platform runtimes own frame clocks and bindings; rendering adapters apply sampled values to DOM/CSS, Canvas, native UI, or GPU targets.
 The shared engine owns lifecycle, easing, interpolation, tween behavior, analytical spring physics, and deterministic scheduling. Platform runtimes own frame clocks and bindings. Rendering adapters apply sampled values to DOM/CSS, native UI, Canvas, or GPU targets.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the platform design and implementation phases. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform design and roadmap. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
 ## Development
 
