@@ -62,7 +62,7 @@ The host must call tick on each frame while the animation is active. Apply frame
 
 ## Schedule multiple animations
 
-Create one Scheduler for a single animation type. The scheduler assigns stable handles so the host can play, pause, resume, cancel, reset, inspect, or remove individual animations.
+Create one Scheduler for a single animation type. The scheduler assigns scheduler-scoped stable handles so the host can play, pause, resume, cancel, reset, inspect, or remove individual animations.
 
 ```rust
 use scylla_core::AnimationConfig;
@@ -81,14 +81,14 @@ let opacity = scheduler.add(
         .with_ease(Ease::OutSine),
 )?;
 
-scheduler.play(position, 0.0)?;
-scheduler.play(opacity, 0.0)?;
+scheduler.play(&position, 0.0)?;
+scheduler.play(&opacity, 0.0)?;
 
 // Call once per platform frame with one shared monotonic timestamp.
 scheduler.tick(16.67, |handle, frame| {
-    if handle == position {
+    if handle == &position {
         println!("position = {}", frame.value);
-    } else if handle == opacity {
+    } else if handle == &opacity {
         println!("opacity = {}", frame.value);
     }
 });
@@ -105,7 +105,7 @@ scheduler.remove_finished();
 - tick advances all entries with one timestamp and invokes the callback for each produced frame.
 - remove returns ownership of one animation.
 - remove_finished removes completed and cancelled entries.
-- Handles are not reused during the scheduler's lifetime, so stale handles cannot target a later animation.
+- Handles are scoped to their creating scheduler and are not reused during its lifetime. Handles from another scheduler are rejected, even when local IDs match.
 - A non-finite timestamp is ignored. Use a monotonic clock, never wall-clock time.
 - The frame callback must not attempt to mutate the scheduler while it is being ticked.
 
