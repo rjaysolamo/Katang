@@ -74,8 +74,7 @@ mod tests {
 
     #[test]
     fn interpolates_points() {
-        let point =
-            Point2::interpolate(Point2 { x: 0.0, y: 10.0 }, Point2 { x: 10.0, y: 20.0 }, 0.5);
+        let point = Point2::interpolate(Point2 { x: 0.0, y: 10.0 }, Point2 { x: 10.0, y: 20.0 }, 0.5);
         assert_eq!(point, Point2 { x: 5.0, y: 15.0 });
     }
 
