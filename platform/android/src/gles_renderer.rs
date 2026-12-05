@@ -8,6 +8,7 @@ use katang_visual::Color;
 
 use super::egl_context::{EglContext, EglContextError};
 use super::native_window::NativeWindow;
+use super::{RendererLifecycle, RendererLifecycleError};
 
 const GL_COLOR_BUFFER_BIT: u32 = 0x0000_4000;
 const GL_NO_ERROR: u32 = 0;
@@ -102,6 +103,8 @@ pub enum GlesRendererError {
     UniformUnavailable,
     /// OpenGL ES reported an error after a renderer operation.
     Gl(u32),
+    /// The renderer lifecycle rejected the requested operation.
+    Lifecycle(RendererLifecycleError),
 }
 
 impl std::fmt::Display for GlesRendererError {
@@ -120,6 +123,7 @@ impl std::fmt::Display for GlesRendererError {
                 formatter.write_str("required rectangle shader uniform is unavailable")
             }
             Self::Gl(code) => write!(formatter, "OpenGL ES error ({code:#x})"),
+            Self::Lifecycle(error) => std::fmt::Display::fmt(error, formatter),
         }
     }
 }
@@ -139,6 +143,7 @@ pub struct GlesRenderer {
     viewport_location: i32,
     rect_location: i32,
     color_location: i32,
+    lifecycle: RendererLifecycle,
 }
 
 impl GlesRenderer {
@@ -171,12 +176,18 @@ impl GlesRenderer {
         }
         check_gl()?;
 
+        let mut lifecycle = RendererLifecycle::new();
+        lifecycle
+            .attach(context.size())
+            .map_err(GlesRendererError::Lifecycle)?;
+
         Ok(Self {
             context,
             program,
             viewport_location,
             rect_location,
             color_location,
+            lifecycle,
         })
     }
 
@@ -184,6 +195,36 @@ impl GlesRenderer {
     #[must_use]
     pub const fn size(&self) -> katang_render::RenderSize {
         self.context.size()
+    }
+
+    /// Suspends complete-frame submissions while retaining the EGL surface.
+    pub fn suspend(&mut self) -> Result<(), GlesRendererError> {
+        self.lifecycle
+            .suspend()
+            .map_err(GlesRendererError::Lifecycle)
+    }
+
+    /// Resumes complete-frame submissions after suspension.
+    pub fn resume(&mut self) -> Result<(), GlesRendererError> {
+        self.lifecycle
+            .resume()
+            .map_err(GlesRendererError::Lifecycle)
+    }
+
+    /// Refreshes the viewport from the current native-window pixel dimensions.
+    pub fn resize(&mut self) -> Result<(), GlesRendererError> {
+        let size = self.context.refresh_size()?;
+        self.lifecycle
+            .resize(size)
+            .map_err(GlesRendererError::Lifecycle)?;
+        let width = i32::try_from(size.width)
+            .map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
+        let height = i32::try_from(size.height)
+            .map_err(|_| GlesRendererError::DimensionsOutOfRange)?;
+        // SAFETY: the owned EGL context remains current on this render thread.
+        unsafe { glViewport(0, 0, width, height) };
+        check_gl()?;
+        Ok(())
     }
 
     /// Clears the complete surface. Call `present` once after all frame commands.
