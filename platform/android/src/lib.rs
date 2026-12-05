@@ -16,8 +16,8 @@ mod android {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::{Arc, Mutex, OnceLock};
 
-    use katang_runtime::{FrameCallback, NativeRuntime, RuntimeError, RuntimeState};
     use katang_render::FrameTimestamp;
+    use katang_runtime::{FrameCallback, NativeRuntime, RuntimeError, RuntimeState};
 
     type Callback = Box<dyn FnOnce(i64) + Send + 'static>;
 
@@ -53,11 +53,7 @@ mod android {
         // the current Looper thread. The callback uses a registry token rather
         // than a borrowed pointer, and Android dispatches it as a one-shot.
         unsafe {
-            ndk_sys::AChoreographer_postFrameCallback64(
-                raw.as_ptr(),
-                Some(dispatch_frame),
-                data,
-            );
+            ndk_sys::AChoreographer_postFrameCallback64(raw.as_ptr(), Some(dispatch_frame), data);
         }
 
         Ok(FrameCallbackId(id))
@@ -174,7 +170,9 @@ mod android {
                 Self::NegativeTimestamp => {
                     formatter.write_str("Android supplied a negative frame timestamp")
                 }
-                Self::StatePoisoned => formatter.write_str("Android frame adapter state is poisoned"),
+                Self::StatePoisoned => {
+                    formatter.write_str("Android frame adapter state is poisoned")
+                }
             }
         }
     }
@@ -321,10 +319,7 @@ mod android {
         }
 
         fn schedule(&self) -> Result<(), FrameAdapterError> {
-            schedule_next(
-                &self.state,
-                self.choreographer.raw.as_ptr() as usize,
-            )
+            schedule_next(&self.state, self.choreographer.raw.as_ptr() as usize)
         }
     }
 
@@ -416,7 +411,9 @@ mod android {
 
         if let Some(callback) = callback {
             // A Rust panic must never unwind across Android's C callback ABI.
-            drop(catch_unwind(AssertUnwindSafe(|| callback(frame_time_nanos))));
+            drop(catch_unwind(AssertUnwindSafe(|| {
+                callback(frame_time_nanos)
+            })));
         }
     }
 }
