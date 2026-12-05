@@ -141,3 +141,14 @@ cargo bench -p katang-render --bench cpu
 ```
 
 The benchmark renders a fixed 640×360 target with 10, 100, and 500 filled rectangles over 120 frames. It reports average nanoseconds per frame. Compare only on the same machine, toolchain, build profile, and power conditions; the results are not correctness tests or CI thresholds.
+
+### Typed tween and interpolation benchmark
+
+Run the scalar and `Point2` sampling baseline in the optimized benchmark profile:
+
+```bash
+cargo bench -p katang-tween --bench sampling
+```
+
+The benchmark runs 100,000 samples for each of four cases: scalar interpolation, `Point2` interpolation, eased scalar tween sampling, and eased `Point2` tween sampling. It reports average nanoseconds per sample. Compare only under the same machine, toolchain, build profile, and power conditions; results are not correctness tests or CI thresholds.
+
