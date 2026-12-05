@@ -28,8 +28,8 @@ fn benchmark_render(rectangle_count: usize) {
     frame.push(DrawCommand::Clear(Color::new(0.04, 0.06, 0.1, 1.0)));
 
     for index in 0..rectangle_count {
-        let column = index % 20;
-        let row = index / 20;
+        let column = index % 25;
+        let row = index / 25;
         let color = Color::new(
             (index % 7) as f64 / 7.0,
             (index % 11) as f64 / 11.0,
