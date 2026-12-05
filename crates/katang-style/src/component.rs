@@ -278,7 +278,11 @@ mod tests {
     #[test]
     fn component_overlay_merges_groups_and_nested_properties() {
         let base = ComponentStyle::new()
-            .style(Style::new().display(Display::Block).foreground(crate::Color::BLACK))
+            .style(
+                Style::new()
+                    .display(Display::Block)
+                    .foreground(crate::Color::BLACK),
+            )
             .text(TextStyle::new().align(TextAlign::Start));
         let overlay = ComponentStyle::new()
             .style(Style::new().display(Display::Flex))
@@ -286,11 +290,15 @@ mod tests {
         let combined = base.overlay(overlay);
 
         assert_eq!(
-            combined.style_value().and_then(|style| style.display_value()),
+            combined
+                .style_value()
+                .and_then(|style| style.display_value()),
             Some(Display::Flex)
         );
         assert_eq!(
-            combined.style_value().and_then(|style| style.foreground_value()),
+            combined
+                .style_value()
+                .and_then(|style| style.foreground_value()),
             Some(crate::Color::BLACK)
         );
         assert_eq!(
@@ -298,7 +306,9 @@ mod tests {
             Some(TextAlign::Start)
         );
         assert_eq!(
-            combined.layout_value().and_then(|layout| layout.direction_value()),
+            combined
+                .layout_value()
+                .and_then(|layout| layout.direction_value()),
             Some(FlexDirection::Row)
         );
     }
