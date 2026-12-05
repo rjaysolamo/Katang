@@ -396,6 +396,113 @@ impl Style {
     }
 }
 
+/// Semantic color roles shared by components and renderers.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ColorTokens {
+    /// Primary action and emphasis color.
+    pub primary: Color,
+    /// Content placed on the primary color.
+    pub on_primary: Color,
+    /// Secondary action and emphasis color.
+    pub secondary: Color,
+    /// Content placed on the secondary color.
+    pub on_secondary: Color,
+    /// Application canvas color.
+    pub background: Color,
+    /// Content placed on the background.
+    pub on_background: Color,
+    /// Raised or grouped surface color.
+    pub surface: Color,
+    /// Content placed on a surface.
+    pub on_surface: Color,
+    /// De-emphasized content color.
+    pub muted: Color,
+    /// Divider and outline color.
+    pub border: Color,
+    /// Destructive or error color.
+    pub danger: Color,
+    /// Content placed on the danger color.
+    pub on_danger: Color,
+}
+
+/// Selects a built-in theme palette.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ThemeVariant {
+    /// Light surfaces with dark foregrounds.
+    #[default]
+    Light,
+    /// Dark surfaces with light foregrounds.
+    Dark,
+}
+
+/// A renderer-independent semantic color theme.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Theme {
+    /// Semantic color roles.
+    pub colors: ColorTokens,
+}
+
+impl Theme {
+    /// Creates a theme from application-defined semantic colors.
+    #[must_use]
+    pub const fn new(colors: ColorTokens) -> Self {
+        Self { colors }
+    }
+
+    /// Returns the built-in light theme.
+    #[must_use]
+    pub fn light() -> Self {
+        Self::new(ColorTokens {
+            primary: Color::new(0.12, 0.30, 0.65, 1.0),
+            on_primary: Color::WHITE,
+            secondary: Color::new(0.25, 0.35, 0.45, 1.0),
+            on_secondary: Color::WHITE,
+            background: Color::new(0.97, 0.97, 0.98, 1.0),
+            on_background: Color::new(0.08, 0.09, 0.11, 1.0),
+            surface: Color::WHITE,
+            on_surface: Color::new(0.08, 0.09, 0.11, 1.0),
+            muted: Color::new(0.38, 0.41, 0.46, 1.0),
+            border: Color::new(0.82, 0.84, 0.87, 1.0),
+            danger: Color::new(0.72, 0.16, 0.18, 1.0),
+            on_danger: Color::WHITE,
+        })
+    }
+
+    /// Returns the built-in dark theme.
+    #[must_use]
+    pub fn dark() -> Self {
+        Self::new(ColorTokens {
+            primary: Color::new(0.55, 0.68, 1.0, 1.0),
+            on_primary: Color::new(0.04, 0.09, 0.20, 1.0),
+            secondary: Color::new(0.65, 0.72, 0.82, 1.0),
+            on_secondary: Color::new(0.08, 0.11, 0.16, 1.0),
+            background: Color::new(0.06, 0.07, 0.09, 1.0),
+            on_background: Color::new(0.93, 0.94, 0.96, 1.0),
+            surface: Color::new(0.10, 0.12, 0.15, 1.0),
+            on_surface: Color::new(0.93, 0.94, 0.96, 1.0),
+            muted: Color::new(0.63, 0.66, 0.71, 1.0),
+            border: Color::new(0.25, 0.28, 0.33, 1.0),
+            danger: Color::new(0.98, 0.52, 0.52, 1.0),
+            on_danger: Color::new(0.20, 0.04, 0.04, 1.0),
+        })
+    }
+
+    /// Returns the built-in theme for the selected variant.
+    #[must_use]
+    pub fn for_variant(variant: ThemeVariant) -> Self {
+        match variant {
+            ThemeVariant::Light => Self::light(),
+            ThemeVariant::Dark => Self::dark(),
+        }
+    }
+}
+
+impl Default for Theme {
+    fn default() -> Self {
+        Self::light()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Border, BorderStyle, Display, Edges, Length, LengthError, LengthUnit, Style};
@@ -455,5 +562,46 @@ mod tests {
     fn empty_style_has_no_overrides() {
         assert_eq!(Style::new(), Style::default());
         assert_eq!(Style::new().width_value(), None);
+    }
+    #[test]
+    fn built_in_themes_have_distinct_surface_and_text_colors() {
+        let light = super::Theme::light();
+        let dark = super::Theme::dark();
+
+        assert_eq!(light.colors.background, Color::new(0.97, 0.97, 0.98, 1.0));
+        assert_eq!(dark.colors.background, Color::new(0.06, 0.07, 0.09, 1.0));
+        assert_ne!(light.colors.on_background, dark.colors.on_background);
+        assert_eq!(super::Theme::default(), light);
+    }
+
+    #[test]
+    fn theme_variant_selects_expected_palette() {
+        assert_eq!(
+            super::Theme::for_variant(super::ThemeVariant::Light),
+            super::Theme::light()
+        );
+        assert_eq!(
+            super::Theme::for_variant(super::ThemeVariant::Dark),
+            super::Theme::dark()
+        );
+    }
+
+    #[test]
+    fn custom_theme_preserves_semantic_color_tokens() {
+        let colors = super::ColorTokens {
+            primary: Color::new(0.1, 0.2, 0.3, 1.0),
+            on_primary: Color::WHITE,
+            secondary: Color::new(0.2, 0.3, 0.4, 1.0),
+            on_secondary: Color::WHITE,
+            background: Color::BLACK,
+            on_background: Color::WHITE,
+            surface: Color::new(0.05, 0.05, 0.05, 1.0),
+            on_surface: Color::WHITE,
+            muted: Color::new(0.5, 0.5, 0.5, 1.0),
+            border: Color::new(0.3, 0.3, 0.3, 1.0),
+            danger: Color::new(0.8, 0.1, 0.1, 1.0),
+            on_danger: Color::WHITE,
+        };
+        assert_eq!(super::Theme::new(colors).colors, colors);
     }
 }

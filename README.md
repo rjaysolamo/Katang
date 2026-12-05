@@ -40,7 +40,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
-| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
+| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |\n| `katang-style` | Typed styling primitives and semantic light/dark themes |
 
 ## Quick start
 
@@ -76,6 +76,16 @@ cargo run -p katang-spring --example basic_spring
 cargo run -p katang-keyframes --example basic_keyframes
 cargo run -p katang-render --example cpu_frame
 ```
+
+## Rust-native styling
+
+The `katang-style` crate provides typed styling values and semantic theme
+tokens without depending on CSS, browser APIs, or a UI framework. Its built-in
+light and dark themes expose semantic color roles; applications can define
+custom palettes and translate them at their rendering boundary.
+
+This is a styling model, not a layout engine or a promise that a host platform
+does not use its own styling technology.
 
 ## Modern motion
 

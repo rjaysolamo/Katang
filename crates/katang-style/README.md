@@ -2,18 +2,35 @@
 
 Typed, renderer-independent styling primitives for KATANG.
 
-M1 provides validated lengths, edge values, borders, display hints, and a
-composable Style builder. Colors and opacity reuse katang-visual.
+## M1 — Styling foundation
 
-## Scope
+- Validated finite lengths and typed units.
+- Four-sided spacing values, borders, display hints, and composable styles.
+- Reuses `katang-visual` color and opacity values.
 
-- Pure Rust typed styling data.
-- No arbitrary CSS strings, unsafe code, platform APIs, UI framework, or browser dependency.
-- No CSS parser, selector engine, cascade, layout calculation, or renderer.
+## M2 — Semantic themes
 
-A host application or future adapter translates these values into its
-rendering system. This crate does not claim that a host renderer can avoid its
-underlying styling technology.
+- Typed semantic color roles shared by components and renderers.
+- Built-in light and dark palettes.
+- Custom themes through `Theme::new`.
+- Explicit variant selection with `Theme::for_variant`.
 
-M1 is the foundation only. Themes, typography, layout resolution, responsive
-rules, component presets, and framework adapters are future milestones.
+```rust
+use katang_style::{Theme, ThemeVariant};
+
+let light = Theme::for_variant(ThemeVariant::Light);
+let dark = Theme::dark();
+
+let action_color = light.colors.primary;
+let canvas_color = dark.colors.background;
+```
+
+## Boundaries
+
+This crate remains pure Rust and renderer-independent. It does not parse CSS,
+perform layout, access platform APIs, or depend on a UI framework. A host
+renderer or adapter is responsible for translating these typed values into
+its own rendering system.
+
+Typography, layout resolution, responsive rules, component presets, and
+framework adapters remain separate future work.

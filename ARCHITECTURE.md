@@ -82,6 +82,20 @@ Neon/glow, blur, shadows, gradients, particles, and lighting should be represent
 
 Each milestone ships in a reviewable PR with tests and documentation. GPU acceleration remains a rendering capability, not a requirement for the core crate to compile.
 
+## Rust-native styling architecture
+
+The `katang-style` crate owns renderer-independent style values and semantic
+theme tokens. It may depend on shared visual primitives such as `Color` and
+`Opacity`, but must not depend on Dioxus, browser APIs, CSS parsing, or a
+platform renderer.
+
+- Theme data is typed Rust data with explicit semantic roles.
+- Built-in light and dark palettes are defaults, not global mutable state.
+- Applications may construct custom themes.
+- Rendering adapters translate style and theme values at the platform edge.
+- Layout calculation, responsive behavior, typography, and component systems
+  must be added as separately scoped capabilities with deterministic tests.
+
 ## Data flow
 
 1. Application creates animation and renderer-independent values.
