@@ -165,9 +165,9 @@ fn parse_ease(name: &str) -> Option<Ease> {
         "out-expo" => Ease::OutExpo,
         "out-elastic" => Ease::OutElastic,
         "out-bounce" => Ease::OutBounce,
-        _ => return Err(JsValue::from_str("unsupported easing name")),
+        _ => return None,
     };
-    Ok(ease)
+    Some(ease)
 }
 
 #[cfg(test)]
