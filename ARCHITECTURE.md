@@ -92,12 +92,13 @@ browser APIs, CSS parsing, font engines, or a platform renderer.
 - Theme data is typed Rust data with explicit semantic roles.
 - Typography uses typed font weights, slant, alignment, and shared length values.
 - Layout uses typed flex direction, wrapping, alignment, distribution, and validated gaps.
+- Responsive values use validated logical-pixel breakpoints; the host supplies available width and KATANG selects the matching value deterministically.
 - Layout values describe intent; geometry calculation remains a separate capability.
 - Built-in light and dark palettes are defaults, not global mutable state.
 - Applications may construct custom themes and text styles.
 - Rendering adapters translate style values at the platform edge.
-- Font loading, text shaping, glyph rasterization, layout, and responsive
-  behavior remain separate capabilities.
+- Font loading, text shaping, glyph rasterization, and layout remain separate capabilities.
+- Responsive value selection does not measure windows, generate media queries, or perform layout.
 
 ## Data flow
 
