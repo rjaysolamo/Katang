@@ -14,7 +14,8 @@ The platform-independent workspace owns:
 - Easing curves (`scylla-easing`)
 - Typed value interpolation (`scylla-interpolate`)
 - Typed tween composition (`scylla-tween`)
-- Sequencing and orchestration (`scylla-timeline`, with future scheduler work)
+- Sequencing and orchestration (`scylla-timeline`, `scylla-scheduler`)
+- Analytical damped spring motion (`scylla-spring`)
 
 The engine must remain safe Rust, deterministic for a supplied timestamp, allocation-conscious in frame sampling, and free of platform/UI dependencies.
 
@@ -53,13 +54,16 @@ Adapters own property mapping, batching, renderer resource lifetime, and platfor
 
 ## Phase plan
 
-1. **Typed tween composition:** introduce a reusable interpolation trait and compose core lifecycle, easing, and interpolation without changing the existing core API.
-2. **Scheduler:** manage many active animations, stable handles, cancellation, pause/resume, and batched frame output.
-3. **Web runtime:** browser frame scheduling, JS/TypeScript API, DOM/CSS adapter, and browser integration tests.
-4. **Native runtime:** shared native ABI, iOS/Android frame drivers, and lifecycle/threading tests.
-5. **Framework integrations:** React Native and Flutter packages and examples.
-6. **Graphics:** Canvas first, then optional WebGPU/native GPU adapters.
-7. **Advanced motion:** springs, keyframes, repeat/reverse, sequences, parallel groups, stagger, and motion paths.
+1. **M1 — Motion foundation:** easing, interpolation, typed tweens, and timelines.
+2. **M2 — Animation scheduler:** stable handles, lifecycle operations, and shared deterministic ticking.
+3. **M3 — Spring physics:** analytical underdamped, critically damped, and overdamped motion for typed values.
+4. **M4 — Advanced keyframes:** keyframe tracks, repeat/reverse, and composition.
+5. **M5 — WebAssembly SDK:** stable JavaScript/TypeScript-facing API and package.
+6. **M6 — Browser runtime:** requestAnimationFrame driver, DOM/CSS adapters, and browser tests.
+7. **M7 — Native platform support:** native frame drivers and bindings for iOS and Android.
+8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
+
+Each milestone builds on the shared Rust engine. Platform runtimes and rendering adapters must consume the same animation semantics rather than reimplementing them.
 
 ## Cross-platform correctness
 
