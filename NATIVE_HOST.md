@@ -94,6 +94,12 @@ The Android implementation lives in the separate Cargo workspace at
 not expose cancellation for a posted one-shot callback; that adapter removes
 the callback's dispatch token so late delivery is a no-op.
 
+The iOS implementation lives in the separate Cargo workspace at
+[`platform/ios`](platform/ios/README.md). It uses CADisplayLink on the main
+run loop, forwards targetTimestamp as checked monotonic nanoseconds, pauses
+when the runtime is idle or suspended, and invalidates the display link on
+permanent stop.
+
 ## Validation checklist
 
 Before shipping a platform adapter, verify that it:

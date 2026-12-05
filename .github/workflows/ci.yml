@@ -86,6 +86,27 @@ jobs:
       - name: Lint Android adapter
         run: cargo clippy --manifest-path platform/android/Cargo.toml --target aarch64-linux-android -- -D warnings
 
+  ios-adapter:
+    name: iOS CADisplayLink adapter
+    runs-on: macos-latest
+    env:
+      IPHONEOS_DEPLOYMENT_TARGET: "13.0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-apple-ios
+      - uses: Swatinem/rust-cache@v2
+      - name: Check adapter formatting
+        run: cargo fmt --manifest-path platform/ios/Cargo.toml -- --check
+      - name: Test timestamp conversion on host
+        run: cargo test --manifest-path platform/ios/Cargo.toml
+      - name: Check iOS adapter
+        run: cargo check --manifest-path platform/ios/Cargo.toml --target aarch64-apple-ios
+      - name: Lint iOS adapter
+        run: cargo clippy --manifest-path platform/ios/Cargo.toml --target aarch64-apple-ios -- -D warnings
+
   security:
     name: Dependency and supply-chain checks
     runs-on: ubuntu-latest
