@@ -6,17 +6,13 @@ use scylla_scheduler::Scheduler;
 use scylla_tween::Tween;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let mut scheduler = Scheduler::new();
+    let mut scheduler: Scheduler<Tween<f64>> = Scheduler::new();
 
     // Register two independent scalar tweens with different durations and easing.
-    let horizontal = scheduler.add(
-        Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0))
-            .with_ease(Ease::OutCubic),
-    )?;
-    let opacity = scheduler.add(
-        Tween::new(0.0_f64, 1.0, AnimationConfig::new(250.0))
-            .with_ease(Ease::OutSine),
-    )?;
+    let horizontal = scheduler
+        .add(Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0)).with_ease(Ease::OutCubic))?;
+    let opacity = scheduler
+        .add(Tween::new(0.0_f64, 1.0, AnimationConfig::new(250.0)).with_ease(Ease::OutSine))?;
 
     // Start both animations using the same monotonic clock.
     scheduler.play(horizontal, 0.0)?;
