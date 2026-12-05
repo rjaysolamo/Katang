@@ -22,7 +22,7 @@ Early development. Public APIs may change. WebAssembly support is a foundation; 
 | Crate | Purpose |
 | --- | --- |
 | `scylla-core` | Animation lifecycle and deterministic progress |
-| `scylla-easing` | Easing curves |
+| `scylla-easing` | Easing curves, including modern back, elastic, and bounce motion |
 | `scylla-interpolate` | Typed interpolation primitives |
 | `scylla-tween` | Typed tween composition |
 | `scylla-timeline` | Timeline scheduling |
@@ -40,18 +40,29 @@ let mut tween = Tween::new(0.0_f64, 100.0, AnimationConfig::new(800.0))
 
 tween.play(0.0);
 
+// Sample from your platform's monotonic frame callback.
 if let Some(frame) = tween.tick(400.0) {
     println!("Animated value: {}", frame.value);
 }
 ```
 
+Run the complete example:
+
+```bash
+cargo run -p scylla-tween --example basic_tween
+```
+
 The host supplies timestamps from its monotonic clock. The same tween logic can run under a browser scheduler or a native mobile frame driver.
+
+## Modern motion
+
+Scylla includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds (for example, opacity).
 
 ## Architecture
 
 The shared engine owns lifecycle, easing, interpolation, and tween behavior. Platform runtimes own frame scheduling and bindings. Rendering adapters apply sampled values to DOM/CSS, native UI, Canvas, or GPU targets.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the platform design and implementation phases.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the platform design and implementation phases. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
 ## Development
 
@@ -72,6 +83,14 @@ cargo test --workspace --doc
 cargo check --workspace --all-targets --all-features
 cargo doc --workspace --no-deps
 cargo build -p scylla-wasm --target wasm32-unknown-unknown --release
+```
+
+Or use the helper script with Bash:
+
+```bash
+bash tools/scylla.sh check
+bash tools/scylla.sh example
+bash tools/scylla.sh wasm
 ```
 
 Dependency and supply-chain checks:
