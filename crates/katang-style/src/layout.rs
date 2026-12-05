@@ -131,6 +131,23 @@ impl LayoutStyle {
         }
     }
 
+    /// Overlays properties from another layout style onto this style.
+    ///
+    /// Values set in `overrides` take precedence. Properties absent from
+    /// `overrides` retain their value from this style.
+    #[must_use]
+    pub fn overlay(self, overrides: Self) -> Self {
+        Self {
+            direction: overrides.direction.or(self.direction),
+            wrap: overrides.wrap.or(self.wrap),
+            align_items: overrides.align_items.or(self.align_items),
+            justify_content: overrides.justify_content.or(self.justify_content),
+            gap: overrides.gap.or(self.gap),
+            row_gap: overrides.row_gap.or(self.row_gap),
+            column_gap: overrides.column_gap.or(self.column_gap),
+        }
+    }
+
     /// Sets the flex direction.
     #[must_use]
     pub const fn direction(mut self, value: FlexDirection) -> Self {
@@ -267,6 +284,27 @@ mod tests {
         );
         assert_eq!(layout.row_gap_value(), Some(row_gap));
         assert_eq!(layout.column_gap_value(), Some(column_gap));
+        Ok(())
+    }
+
+    #[test]
+    fn layout_overlay_replaces_only_properties_present_in_the_overlay() -> Result<(), LayoutError> {
+        let base = LayoutStyle::new()
+            .direction(FlexDirection::Column)
+            .wrap(FlexWrap::NoWrap)
+            .align_items(AlignItems::Start);
+        let overlay = LayoutStyle::new()
+            .direction(FlexDirection::Row)
+            .justify_content(JustifyContent::SpaceBetween);
+        let combined = base.overlay(overlay);
+
+        assert_eq!(combined.direction_value(), Some(FlexDirection::Row));
+        assert_eq!(combined.wrap_value(), Some(FlexWrap::NoWrap));
+        assert_eq!(combined.align_items_value(), Some(AlignItems::Start));
+        assert_eq!(
+            combined.justify_content_value(),
+            Some(JustifyContent::SpaceBetween)
+        );
         Ok(())
     }
 

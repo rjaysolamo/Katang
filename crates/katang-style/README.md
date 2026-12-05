@@ -115,6 +115,25 @@ assert_eq!(sample.map(|frame| frame.value), Some(0.875));
 # Ok::<(), katang_style::TransitionError>(())
 ```
 
+## Style M8 — Explicit typed style composition
+
+- `Style::overlay`, `TextStyle::overlay`, and `LayoutStyle::overlay` combine partial values field by field.
+- `ComponentStyle::overlay` combines populated groups and merges their individual properties.
+- The receiver is the base; values present in the overlay take precedence; unspecified overlay values preserve the base.
+- Composition is deterministic, value-based, and allocation-free.
+
+```rust
+use katang_style::{Display, Style};
+
+let base = Style::new().display(Display::Block);
+let emphasis = Style::new().display(Display::Flex);
+let resolved = base.overlay(emphasis);
+assert_eq!(resolved.display_value(), Some(Display::Flex));
+```
+
+This is explicit composition requested by the caller, not an implicit cascade,
+selector system, inheritance tree, or global mutable style registry.
+
 ## Boundaries
 
 This crate remains pure Rust and renderer-independent. It does not parse CSS,
