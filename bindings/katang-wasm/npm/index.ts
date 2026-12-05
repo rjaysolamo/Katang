@@ -62,7 +62,8 @@ export class KatangTween {
 
   /** Returns the sampled value, or null while no frame is available. */
   tick(nowMs: number): number | null {
-    return this.inner.tick(nowMs) ?? null;
+    const value = this.inner.tick(nowMs);
+    return Number.isNaN(value) ? null : value;
   }
 
   cancel(): void {
