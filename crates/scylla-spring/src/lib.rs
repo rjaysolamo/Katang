@@ -342,9 +342,13 @@ impl<T: SpringValue> Spring<T> {
             return false;
         }
         let dt = (now_ms - previous_ms) / 1000.0;
-        if !dt.is_finite() { return false; }
+        if !dt.is_finite() {
+            return false;
+        }
         self.last_tick_ms = Some(now_ms);
-        if dt == 0.0 { return true; }
+        if dt == 0.0 {
+            return true;
+        }
 
         let displacement = self.position.sub(self.target);
         let omega = (self.config.stiffness / self.config.mass).sqrt();
