@@ -66,6 +66,7 @@ unsafe extern "C" {
     fn eglDestroySurface(display: EglDisplay, surface: EglSurface) -> EglBoolean;
     fn eglDestroyContext(display: EglDisplay, context: EglContextHandle) -> EglBoolean;
     fn eglTerminate(display: EglDisplay) -> EglBoolean;
+    fn eglSwapBuffers(display: EglDisplay, surface: EglSurface) -> EglBoolean;
     fn eglBindAPI(api: u32) -> EglBoolean;
     fn eglGetError() -> i32;
 }
@@ -89,6 +90,8 @@ pub enum EglContextError {
     ContextCreation(i32),
     /// EGL could not make the new context current.
     MakeCurrent(i32),
+    /// EGL could not present the rendered back buffer.
+    BufferSwap(i32),
 }
 
 impl std::fmt::Display for EglContextError {
@@ -117,6 +120,7 @@ impl std::fmt::Display for EglContextError {
                 write!(formatter, "EGL ES 3 context creation failed ({code:#x})")
             }
             Self::MakeCurrent(code) => write!(formatter, "EGL make-current failed ({code:#x})"),
+            Self::BufferSwap(code) => write!(formatter, "EGL buffer swap failed ({code:#x})"),
         }
     }
 }
@@ -261,6 +265,16 @@ impl EglContext {
             size,
             version: (major, minor),
         })
+    }
+
+    /// Presents the current back buffer to the native window.
+    pub(crate) fn swap_buffers(&self) -> Result<(), EglContextError> {
+        // SAFETY: this context owns a live display and window surface.
+        if unsafe { eglSwapBuffers(self.display, self.surface) } == EGL_FALSE {
+            // SAFETY: eglGetError reports the preceding EGL failure.
+            return Err(EglContextError::BufferSwap(unsafe { eglGetError() }));
+        }
+        Ok(())
     }
 
     /// Returns the attached window size in physical pixels.
