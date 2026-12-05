@@ -18,6 +18,12 @@ mod native_window;
 pub use native_window::{NativeWindow, NativeWindowError};
 
 #[cfg(target_os = "android")]
+mod egl_context;
+
+#[cfg(target_os = "android")]
+pub use egl_context::{EglContext, EglContextError};
+
+#[cfg(target_os = "android")]
 mod android {
     use std::collections::HashMap;
     use std::ffi::c_void;

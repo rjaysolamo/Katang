@@ -64,6 +64,11 @@ impl NativeWindow {
         })
     }
 
+    /// Returns the borrowed native-window pointer for Android platform APIs.
+    pub(crate) const fn as_ptr(&self) -> *mut ndk_sys::ANativeWindow {
+        self.raw.as_ptr()
+    }
+
     /// Returns the physical pixel dimensions reported by Android.
     pub fn size(&self) -> Result<RenderSize, NativeWindowError> {
         // SAFETY: self owns a live ANativeWindow reference.
