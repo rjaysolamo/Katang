@@ -41,7 +41,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
 | `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
-| `katang-style` | Typed styling primitives and semantic light/dark themes |
+| `katang-style` | Typed styling primitives, semantic themes, and typography |
 
 ## Quick start
 
