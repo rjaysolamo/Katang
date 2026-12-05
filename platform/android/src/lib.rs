@@ -32,8 +32,7 @@ mod android {
         choreographer: usize,
         callback: impl FnOnce(i64) + Send + 'static,
     ) -> Result<FrameCallbackId, ChoreographerError> {
-        let id = NEXT_CALLBACK_ID
-            .load(Ordering::Relaxed);
+        let mut id = NEXT_CALLBACK_ID.load(Ordering::Relaxed);
         let id = loop {
             let next = id
                 .checked_add(1)
