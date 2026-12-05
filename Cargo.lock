@@ -60,6 +60,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "scylla-spring"
+version = "0.1.0"
+dependencies = [
+ "scylla-core",
+ "scylla-interpolate",
+]
+
+[[package]]
 name = "scylla-timeline"
 version = "0.1.0"
 dependencies = [
