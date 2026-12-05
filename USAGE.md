@@ -77,7 +77,7 @@ let position = scheduler.add(
         .with_ease(Ease::OutCubic),
 )?;
 let opacity = scheduler.add(
-    Tween::new(0.0_f32, 1.0, AnimationConfig::new(250.0))
+    Tween::new(0.0_f64, 1.0, AnimationConfig::new(250.0))
         .with_ease(Ease::OutSine),
 )?;
 
