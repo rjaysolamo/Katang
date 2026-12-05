@@ -82,11 +82,7 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 3. Runtime samples the shared engine using a monotonic timestamp.
 4. Engine emits typed values.
 5. Renderer batches and applies values to DOM, Canvas, native UI, or GPU resources.
-6. Runtime requests another frame only while active work remains.
-3. Runtime samples the shared engine with a monotonic timestamp.
-4. Engine emits typed values and completion state.
-5. Adapter batches and applies updates to the target renderer.
-6. Runtime stops requesting frames when no active work remains.
+6. Runtime requests another frame only while active work remains; otherwise it becomes idle.
 
 ## Phase plan
 
