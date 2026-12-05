@@ -396,7 +396,6 @@ impl Style {
     }
 }
 
-
 /// Semantic color roles shared by components and renderers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ColorTokens {
@@ -605,5 +604,4 @@ mod tests {
         };
         assert_eq!(super::Theme::new(colors).colors, colors);
     }
-
 }
