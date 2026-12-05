@@ -5,16 +5,9 @@
 //! The Objective-C shim owns the display-link target and invokes one Rust
 //! callback on the main run loop. All unsafe FFI is confined to this crate.
 
-use std::ffi::c_void;
 use std::fmt;
-use std::marker::PhantomData;
-use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::ptr::NonNull;
-use std::rc::Rc;
-use std::sync::Mutex;
 
-use katang_render::FrameTimestamp;
-use katang_runtime::{FrameCallback, NativeRuntime, RuntimeError, RuntimeState};
+use katang_runtime::RuntimeError;
 
 /// Errors returned by the iOS display-link adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +59,15 @@ pub fn timestamp_to_nanos(seconds: f64) -> Result<u64, FrameAdapterError> {
 #[cfg(target_os = "ios")]
 mod ios {
     use super::*;
+    use std::ffi::c_void;
+    use std::marker::PhantomData;
+    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::ptr::NonNull;
+    use std::rc::Rc;
+    use std::sync::Mutex;
+
+    use katang_render::FrameTimestamp;
+    use katang_runtime::{FrameCallback, NativeRuntime, RuntimeState};
 
     type NativeFrameCallback = unsafe extern "C" fn(f64, *mut c_void) -> i32;
 
