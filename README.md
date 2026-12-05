@@ -154,7 +154,6 @@ bash tools/katang.sh check
 bash tools/katang.sh example
 bash tools/katang.sh scheduler-example
 bash tools/katang.sh spring-example
-bash tools/katang.sh wasm
 ```
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
