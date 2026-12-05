@@ -10,5 +10,8 @@ description = "Android Choreographer frame callback adapter for KATANG"
 # of the platform-independent KATANG workspace and owns the Android FFI edge.
 [workspace]
 
+[dependencies]
+katang-runtime = { path = "../../crates/katang-runtime" }
+
 [target.'cfg(target_os = "android")'.dependencies]
 ndk-sys = "0.6"
