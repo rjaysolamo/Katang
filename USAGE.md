@@ -1,42 +1,42 @@
-# Using Scylla
+# Using Katang
 
-Scylla is a renderer-independent Rust animation engine. Your application owns the frame loop; Scylla owns deterministic animation progress, easing, typed interpolation, and scheduling.
+Katang is a renderer-independent Rust animation engine. Your application owns the frame loop; Katang owns deterministic animation progress, easing, typed interpolation, and scheduling.
 
 ## Requirements
 
 - Rust stable (the repository's rust-toolchain.toml installs rustfmt, Clippy, and the WebAssembly target).
 - Cargo.
-- Bash only if you want to use the optional tools/scylla.sh helper.
+- Bash only if you want to use the optional tools/katang.sh helper.
 
 ## Run the examples
 
 From the repository root:
 
 ```bash
-cargo run -p scylla-tween --example basic_tween
-cargo run -p scylla-scheduler --example basic_scheduler
-cargo run -p scylla-spring --example basic_spring
+cargo run -p katang-tween --example basic_tween
+cargo run -p katang-scheduler --example basic_scheduler
+cargo run -p katang-spring --example basic_spring
 ```
 
 Or use the project helper:
 
 ```bash
-bash tools/scylla.sh example
-bash tools/scylla.sh scheduler-example
+bash tools/katang.sh example
+bash tools/katang.sh scheduler-example
 ```
 
-## Add Scylla to a Rust application
+## Add Katang to a Rust application
 
 Add the crates you need to your application's Cargo.toml:
 
 ```toml
 [dependencies]
-scylla-core = "0.1"
-scylla-easing = "0.1"
-scylla-interpolate = "0.1"
-scylla-tween = "0.1"
-scylla-scheduler = "0.1"
-scylla-spring = "0.1"
+katang-core = "0.1"
+katang-easing = "0.1"
+katang-interpolate = "0.1"
+katang-tween = "0.1"
+katang-scheduler = "0.1"
+katang-spring = "0.1"
 ```
 
 The crates are published independently when releases are available. Until then, use Git dependencies pinned to a release tag or commit, or use local path dependencies while developing in the workspace.
@@ -44,9 +44,9 @@ The crates are published independently when releases are available. Until then, 
 ## Create and sample a tween
 
 ```rust
-use scylla_core::AnimationConfig;
-use scylla_easing::Ease;
-use scylla_tween::Tween;
+use katang_core::AnimationConfig;
+use katang_easing::Ease;
+use katang_tween::Tween;
 
 let mut x = Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0))
     .with_ease(Ease::OutCubic);
@@ -60,17 +60,17 @@ if let Some(frame) = x.tick(16.67) {
 }
 ```
 
-The host must call tick on each frame while the animation is active. Apply frame.value to the platform renderer (DOM, native view, Canvas, or GPU). Scylla deliberately does not touch UI objects.
+The host must call tick on each frame while the animation is active. Apply frame.value to the platform renderer (DOM, native view, Canvas, or GPU). Katang deliberately does not touch UI objects.
 
 ## Schedule multiple animations
 
 Create one Scheduler for a single animation type. The scheduler assigns scheduler-scoped stable handles so the host can play, pause, resume, cancel, reset, inspect, or remove individual animations.
 
 ```rust
-use scylla_core::AnimationConfig;
-use scylla_easing::Ease;
-use scylla_scheduler::Scheduler;
-use scylla_tween::Tween;
+use katang_core::AnimationConfig;
+use katang_easing::Ease;
+use katang_scheduler::Scheduler;
+use katang_tween::Tween;
 
 let mut scheduler = Scheduler::new();
 
@@ -112,16 +112,16 @@ scheduler.remove_finished();
 - A non-finite timestamp is ignored. Use a monotonic clock, never wall-clock time.
 - The frame callback must not attempt to mutate the scheduler while it is being ticked.
 
-The scheduler does not create a thread, own a frame clock, or access browser/mobile APIs. Implement scylla_core::AnimationDriver to schedule another renderer-independent animation type. A scheduler is homogeneous; use separate schedulers for different animation types.
+The scheduler does not create a thread, own a frame clock, or access browser/mobile APIs. Implement katang_core::AnimationDriver to schedule another renderer-independent animation type. A scheduler is homogeneous; use separate schedulers for different animation types.
 
 ## Spring physics
 
-The scylla-spring crate provides a physically-based alternative to duration-based tweens. SpringConfig accepts mass, stiffness, and damping coefficients. A spring is considered settled when both its distance from the target and its velocity fall below configurable thresholds.
+The katang-spring crate provides a physically-based alternative to duration-based tweens. SpringConfig accepts mass, stiffness, and damping coefficients. A spring is considered settled when both its distance from the target and its velocity fall below configurable thresholds.
 
 The solver uses the closed-form damped oscillator equations for underdamped, critically damped, and overdamped motion. This makes samples independent of frame rate for the same monotonic timestamp. Supported built-in values are f32, f64, and Point2. Custom values can implement SpringValue.
 
 ```rust
-use scylla_spring::{Spring, SpringConfig};
+use katang_spring::{Spring, SpringConfig};
 
 let config = SpringConfig::new(1.0, 170.0, 26.0)?;
 let mut spring = Spring::new(0.0_f64, 320.0, config)?;
@@ -136,7 +136,7 @@ if let Some(frame) = spring.tick(16.67) {
 spring.set_target(640.0, 16.67)?;
 ```
 
-Spring implements scylla_core::AnimationDriver, so it can also be registered in scylla-scheduler. Call pause/resume with monotonic timestamps. reset returns to the initial position and zero velocity.
+Spring implements katang_core::AnimationDriver, so it can also be registered in katang-scheduler. Call pause/resume with monotonic timestamps. reset returns to the initial position and zero velocity.
 
 ## Easing catalogue
 
@@ -162,7 +162,7 @@ Install the target if it is not already installed:
 
 ```bash
 rustup target add wasm32-unknown-unknown
-bash tools/scylla.sh wasm
+bash tools/katang.sh wasm
 ```
 
 This validates the WASM crate build. A JavaScript package, browser frame driver, DOM adapter, and production browser integration are not included yet.
@@ -170,13 +170,13 @@ This validates the WASM crate build. A JavaScript package, browser frame driver,
 ## Developer tooling
 
 ```bash
-bash tools/scylla.sh help
-bash tools/scylla.sh check
-bash tools/scylla.sh test
-bash tools/scylla.sh lint
-bash tools/scylla.sh docs
-bash tools/scylla.sh wasm
-bash tools/scylla.sh security
+bash tools/katang.sh help
+bash tools/katang.sh check
+bash tools/katang.sh test
+bash tools/katang.sh lint
+bash tools/katang.sh docs
+bash tools/katang.sh wasm
+bash tools/katang.sh security
 ```
 
 Install optional security tools once:

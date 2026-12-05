@@ -2,7 +2,7 @@
 
 ## Our Pledge
 
-We pledge to make participation in the Scylla community a welcoming, respectful, and harassment-free experience for everyone, regardless of age, disability, education, experience level, gender identity or expression, nationality, race, religion, sexual orientation, or socioeconomic status.
+We pledge to make participation in the Katang community a welcoming, respectful, and harassment-free experience for everyone, regardless of age, disability, education, experience level, gender identity or expression, nationality, race, religion, sexual orientation, or socioeconomic status.
 
 ## Our Standards
 
@@ -30,7 +30,7 @@ Maintainers will respond to reports fairly and take action appropriate to the ci
 
 ## Scope
 
-This Code of Conduct applies to all Scylla project spaces, including repositories, issues, pull requests, discussions, and events, as well as public spaces when someone is officially representing Scylla.
+This Code of Conduct applies to all Katang project spaces, including repositories, issues, pull requests, discussions, and events, as well as public spaces when someone is officially representing Katang.
 
 ## Reporting
 

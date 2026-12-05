@@ -1,8 +1,8 @@
-# Scylla cross-platform architecture
+# Katang cross-platform architecture
 
 ## Product goal
 
-Build one Rust-native animation engine whose animation semantics are shared across web, desktop, and mobile. Scylla should support modern 2D motion, 3D transforms, visual effects, and high-throughput rendering without coupling its core to a specific UI framework or graphics API.
+Build one Rust-native animation engine whose animation semantics are shared across web, desktop, and mobile. Katang should support modern 2D motion, 3D transforms, visual effects, and high-throughput rendering without coupling its core to a specific UI framework or graphics API.
 
 ## Architectural layers
 
@@ -10,13 +10,13 @@ Build one Rust-native animation engine whose animation semantics are shared acro
 
 Owns deterministic time progression, lifecycle, easing, interpolation, tweens, timelines, spring motion, and scheduling. The workspace responsibilities are:
 
-- Lifecycle and monotonic-time progression (`scylla-core`)
-- Easing curves (`scylla-easing`)
-- Typed value interpolation (`scylla-interpolate`)
-- Typed tween composition (`scylla-tween`)
-- Sequencing and orchestration (`scylla-timeline`, `scylla-scheduler`)
-- Analytical damped spring motion (`scylla-spring`)
-- Typed keyframe tracks and playback composition (`scylla-keyframes`)
+- Lifecycle and monotonic-time progression (`katang-core`)
+- Easing curves (`katang-easing`)
+- Typed value interpolation (`katang-interpolate`)
+- Typed tween composition (`katang-tween`)
+- Sequencing and orchestration (`katang-timeline`, `katang-scheduler`)
+- Analytical damped spring motion (`katang-spring`)
+- Typed keyframe tracks and playback composition (`katang-keyframes`)
 
 The engine must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
 
@@ -25,8 +25,8 @@ The engine must remain safe, deterministic for supplied timestamps, allocation-c
 Owns renderer-independent values such as 2D/3D vectors, transforms, colors, gradients, effect parameters, and keyframe data. These are plain data and math primitives; they do not create GPU resources or issue draw calls.
 
 Current foundation:
-- `scylla-interpolate`: typed interpolation and 2D points.
-- `scylla-transform`: 3D vectors, normalized quaternions, shortest-arc spherical rotation interpolation, and composable 3D transforms.
+- `katang-interpolate`: typed interpolation and 2D points.
+- `katang-transform`: 3D vectors, normalized quaternions, shortest-arc spherical rotation interpolation, and composable 3D transforms.
 
 ### 3. Platform runtimes
 

@@ -1,28 +1,28 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/scylla-core",
-    "crates/scylla-easing",
-    "crates/scylla-interpolate",
-    "crates/scylla-transform",
-    "crates/scylla-tween",
-    "crates/scylla-timeline",
-    "crates/scylla-scheduler",
-    "crates/scylla-spring",
-    "crates/scylla-keyframes",
-    "bindings/scylla-wasm",
+    "crates/katang-core",
+    "crates/katang-easing",
+    "crates/katang-interpolate",
+    "crates/katang-transform",
+    "crates/katang-tween",
+    "crates/katang-timeline",
+    "crates/katang-scheduler",
+    "crates/katang-spring",
+    "crates/katang-keyframes",
+    "bindings/katang-wasm",
 ]
 default-members = [
-    "crates/scylla-core",
-    "crates/scylla-easing",
-    "crates/scylla-interpolate",
-    "crates/scylla-transform",
-    "crates/scylla-tween",
-    "crates/scylla-timeline",
-    "crates/scylla-scheduler",
-    "crates/scylla-spring",
-    "crates/scylla-keyframes",
-    "bindings/scylla-wasm",
+    "crates/katang-core",
+    "crates/katang-easing",
+    "crates/katang-interpolate",
+    "crates/katang-transform",
+    "crates/katang-tween",
+    "crates/katang-timeline",
+    "crates/katang-scheduler",
+    "crates/katang-spring",
+    "crates/katang-keyframes",
+    "bindings/katang-wasm",
 ]
 
 [workspace.package]
@@ -30,7 +30,7 @@ version = "0.1.0"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 rust-version = "1.80"
-repository = "https://github.com/rjaysolamo/scylla"
+repository = "https://github.com/rjaysolamo/Katang"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -1,0 +1,13 @@
+[package]
+name = "katang-timeline"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Deterministic timeline primitives for Katang"
+
+[dependencies]
+katang-core = { version = "0.1.0", path = "../katang-core" }
+
+[lints]
+workspace = true
