@@ -26,8 +26,8 @@ impl Eq for AnimationHandle {}
 
 impl std::hash::Hash for AnimationHandle {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        Arc::as_ptr(&self.scheduler_id).hash(state);
-        self.id.hash(state);
+        std::hash::Hash::hash(&(Arc::as_ptr(&self.scheduler_id) as usize), state);
+        std::hash::Hash::hash(&self.id, state);
     }
 }
 
@@ -53,7 +53,7 @@ impl std::error::Error for SchedulerError {}
 
 #[derive(Debug)]
 struct Entry<T> {
-    handle: &AnimationHandle,
+    handle: AnimationHandle,
     animation: T,
 }
 
@@ -176,8 +176,8 @@ impl<T: AnimationDriver> Scheduler<T> {
     /// Advances all registered animations with one monotonic timestamp.
     ///
     /// The callback receives a borrowed handle and its produced frame. No
-    /// frame collection or per-frame handle clone is allocated by the scheduler. A non-finite timestamp is
-    /// ignored and returns zero.
+    /// frame collection or per-frame handle clone is allocated by the scheduler.
+    /// A non-finite timestamp is ignored and returns zero.
     ///
     /// The callback must not attempt to mutate this scheduler while it is
     /// being ticked.
@@ -237,7 +237,9 @@ mod tests {
         scheduler.play(&first, 0.0).expect("first starts");
         scheduler.play(&second, 0.0).expect("second starts");
         let mut samples = Vec::new();
-        let count = scheduler.tick(50.0, |handle, frame| samples.push((handle.clone(), frame.progress)));
+        let count = scheduler.tick(50.0, |handle, frame| {
+            samples.push((handle.clone(), frame.progress));
+        });
         assert_eq!(count, 2);
         assert_eq!(samples, [(first.clone(), 0.5), (second.clone(), 0.25)]);
     }
@@ -247,8 +249,8 @@ mod tests {
         let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let first = scheduler.add(animation(100.0)).expect("first handle");
         let second = scheduler.add(animation(100.0)).expect("second handle");
-        scheduler.play(first, 0.0).expect("first starts");
-        scheduler.play(second, 0.0).expect("second starts");
+        scheduler.play(&first, 0.0).expect("first starts");
+        scheduler.play(&second, 0.0).expect("second starts");
         scheduler.pause(&first, 25.0).expect("first pauses");
         scheduler.cancel(&second).expect("second cancels");
         assert_eq!(scheduler.state(&first), Ok(AnimationState::Paused));
@@ -286,8 +288,8 @@ mod tests {
     fn ignores_non_finite_timestamps() {
         let mut scheduler: Scheduler<Animation> = Scheduler::new();
         let handle = scheduler.add(animation(100.0)).expect("handle");
-        scheduler.play(handle, 0.0).expect("starts");
+        scheduler.play(&handle, 0.0).expect("starts");
         assert_eq!(scheduler.tick(f64::NAN, |_, _| {}), 0);
-        assert_eq!(scheduler.state(handle), Ok(AnimationState::Running));
+        assert_eq!(scheduler.state(&handle), Ok(AnimationState::Running));
     }
 }
