@@ -1,7 +1,9 @@
 #![forbid(unsafe_code)]
 //! Platform-neutral runtime lifecycle and monotonic frame-clock coordination.
 
+use katang_core::AnimationDriver;
 use katang_render::FrameTimestamp;
+use katang_scheduler::{AnimationHandle, Scheduler};
 
 /// The lifecycle state of a host-driven runtime.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -48,6 +50,57 @@ impl std::error::Error for RuntimeError {}
 pub trait FrameCallback {
     /// Processes one frame and returns true when another frame is required.
     fn on_frame(&mut self, step: FrameStep) -> bool;
+}
+
+/// Connects the animation scheduler to the host-driven runtime callback.
+#[derive(Debug)]
+pub struct ScheduledRuntime<T, F>
+where
+    T: AnimationDriver,
+    F: FnMut(&AnimationHandle, T::Frame),
+{
+    scheduler: Scheduler<T>,
+    on_sample: F,
+}
+
+impl<T, F> ScheduledRuntime<T, F>
+where
+    T: AnimationDriver,
+    F: FnMut(&AnimationHandle, T::Frame),
+{
+    /// Creates an empty scheduled runtime with a frame-sample callback.
+    #[must_use]
+    pub fn new(on_sample: F) -> Self {
+        Self {
+            scheduler: Scheduler::new(),
+            on_sample,
+        }
+    }
+
+    /// Returns an immutable reference to the animation scheduler.
+    #[must_use]
+    pub const fn scheduler(&self) -> &Scheduler<T> {
+        &self.scheduler
+    }
+
+    /// Returns a mutable reference to the animation scheduler.
+    pub fn scheduler_mut(&mut self) -> &mut Scheduler<T> {
+        &mut self.scheduler
+    }
+}
+
+impl<T, F> FrameCallback for ScheduledRuntime<T, F>
+where
+    T: AnimationDriver,
+    F: FnMut(&AnimationHandle, T::Frame),
+{
+    fn on_frame(&mut self, step: FrameStep) -> bool {
+        let timestamp_ms = step.timestamp.as_nanos() as f64 / 1_000_000.0;
+        self.scheduler.tick(timestamp_ms, |handle, frame| {
+            (self.on_sample)(handle, frame)
+        });
+        self.scheduler.needs_frames()
+    }
 }
 
 /// Coordinates host frame callbacks with runtime lifecycle transitions.
@@ -170,7 +223,10 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{FrameCallback, FrameStep, NativeRuntime, RuntimeError, RuntimeState};
+    use super::{
+        FrameCallback, FrameStep, NativeRuntime, RuntimeError, RuntimeState, ScheduledRuntime,
+    };
+    use katang_core::{Animation, AnimationConfig, AnimationFrame};
     use katang_render::FrameTimestamp;
 
     #[derive(Debug, Default)]
@@ -184,6 +240,62 @@ mod tests {
             self.steps.push(step);
             self.keep_running
         }
+    }
+
+    #[test]
+    fn scheduled_runtime_advances_animations_and_stops_when_complete() {
+        let samples = std::cell::RefCell::new(Vec::new());
+        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame: AnimationFrame| {
+            samples.borrow_mut().push(frame.progress);
+        }));
+        let handle = runtime
+            .callback_mut()
+            .scheduler_mut()
+            .add(Animation::new(AnimationConfig::new(100.0)))
+            .expect("animation handle");
+        runtime
+            .callback_mut()
+            .scheduler_mut()
+            .play(&handle, 0.0)
+            .expect("animation starts");
+
+        runtime.start();
+        assert!(runtime
+            .on_frame(FrameTimestamp::from_nanos(50_000_000))
+            .expect("first frame"));
+        assert!(!runtime
+            .on_frame(FrameTimestamp::from_nanos(100_000_000))
+            .expect("completion frame"));
+        assert_eq!(*samples.borrow(), [0.5, 1.0]);
+        assert!(!runtime.frame_requested());
+    }
+
+    #[test]
+    fn scheduled_runtime_keeps_delayed_animations_alive() {
+        let samples = std::cell::RefCell::new(Vec::new());
+        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame: AnimationFrame| {
+            samples.borrow_mut().push(frame.progress);
+        }));
+        let handle = runtime
+            .callback_mut()
+            .scheduler_mut()
+            .add(Animation::new(AnimationConfig::new(100.0).with_delay(25.0)))
+            .expect("animation handle");
+        runtime
+            .callback_mut()
+            .scheduler_mut()
+            .play(&handle, 0.0)
+            .expect("animation starts");
+
+        runtime.start();
+        assert!(runtime
+            .on_frame(FrameTimestamp::from_nanos(10_000_000))
+            .expect("delayed frame"));
+        assert!(samples.borrow().is_empty());
+        assert!(runtime
+            .on_frame(FrameTimestamp::from_nanos(75_000_000))
+            .expect("active frame"));
+        assert_eq!(*samples.borrow(), [0.5]);
     }
 
     #[test]

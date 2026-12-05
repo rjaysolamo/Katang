@@ -7,7 +7,9 @@ rust-version.workspace = true
 description = "Platform-neutral native runtime lifecycle for Katang"
 
 [dependencies]
+katang-core = { version = "0.1.0", path = "../katang-core" }
 katang-render = { version = "0.1.0", path = "../katang-render" }
+katang-scheduler = { version = "0.1.0", path = "../katang-scheduler" }
 
 [lints]
 workspace = true

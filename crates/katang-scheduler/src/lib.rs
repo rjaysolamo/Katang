@@ -234,6 +234,20 @@ impl<T: AnimationDriver> Scheduler<T> {
         sampled
     }
 
+    /// Returns whether any animation still requires frame progression.
+    ///
+    /// Scheduled and running animations require frames. Idle, paused,
+    /// completed, and cancelled animations do not.
+    #[must_use]
+    pub fn needs_frames(&self) -> bool {
+        self.entries.iter().any(|entry| {
+            matches!(
+                entry.animation.state(),
+                AnimationState::Scheduled | AnimationState::Running
+            )
+        })
+    }
+
     /// Returns the number of registered animations.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -512,6 +526,23 @@ mod tests {
             1
         );
         assert_eq!(progress, Some(0.0));
+    }
+
+    #[test]
+    fn reports_frame_demand_for_scheduled_and_running_animations() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let delayed = scheduler
+            .add(Animation::new(AnimationConfig::new(100.0).with_delay(50.0)))
+            .expect("delayed handle");
+        assert!(!scheduler.needs_frames());
+        scheduler.play(&delayed, 0.0).expect("starts");
+        assert!(scheduler.needs_frames());
+        scheduler.pause(&delayed, 10.0).expect("pauses");
+        assert!(!scheduler.needs_frames());
+        scheduler.resume(&delayed, 20.0).expect("resumes");
+        assert!(scheduler.needs_frames());
+        scheduler.cancel(&delayed).expect("cancels");
+        assert!(!scheduler.needs_frames());
     }
 
     #[test]
