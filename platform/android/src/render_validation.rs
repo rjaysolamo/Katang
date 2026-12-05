@@ -2,6 +2,9 @@
 
 use katang_render::Rect;
 
+#[cfg(any(target_os = "android", test))]
+use katang_render::{Pixel, RenderSize};
+
 /// Returns whether a rectangle has finite coordinates and non-negative extents.
 ///
 /// The sum checks reject finite inputs whose right or bottom edge overflows
@@ -17,10 +20,77 @@ pub(crate) fn is_valid_rect(rect: Rect) -> bool {
         && (rect.y + rect.height).is_finite()
 }
 
+#[cfg(any(target_os = "android", test))]
+pub(crate) fn decode_bottom_up_rgba(size: RenderSize, bytes: &[u8]) -> Option<Vec<Pixel>> {
+    let pixel_count = (size.width as usize).checked_mul(size.height as usize)?;
+    if bytes.len() != pixel_count.checked_mul(4)? {
+        return None;
+    }
+    let mut pixels = Vec::new();
+    pixels.try_reserve_exact(pixel_count).ok()?;
+    for top_y in 0..size.height as usize {
+        let source_y = size.height as usize - 1 - top_y;
+        for x in 0..size.width as usize {
+            let offset = (source_y * size.width as usize + x) * 4;
+            pixels.push(Pixel {
+                red: bytes[offset],
+                green: bytes[offset + 1],
+                blue: bytes[offset + 2],
+                alpha: bytes[offset + 3],
+            });
+        }
+    }
+    Some(pixels)
+}
+
 #[cfg(test)]
 mod tests {
-    use super::is_valid_rect;
-    use katang_render::Rect;
+    use super::{decode_bottom_up_rgba, is_valid_rect};
+    use katang_render::{Pixel, Rect, RenderSize};
+
+    #[test]
+    fn converts_bottom_up_readback_to_top_left_pixel_order() {
+        let bytes = [
+            0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255,
+        ];
+        assert_eq!(
+            decode_bottom_up_rgba(RenderSize::new(2, 2), &bytes),
+            Some(vec![
+                Pixel {
+                    red: 255,
+                    green: 0,
+                    blue: 0,
+                    alpha: 255,
+                },
+                Pixel {
+                    red: 255,
+                    green: 255,
+                    blue: 255,
+                    alpha: 255,
+                },
+                Pixel {
+                    red: 0,
+                    green: 0,
+                    blue: 255,
+                    alpha: 255,
+                },
+                Pixel {
+                    red: 0,
+                    green: 255,
+                    blue: 0,
+                    alpha: 255,
+                },
+            ])
+        );
+    }
+
+    #[test]
+    fn rejects_readback_buffers_with_incorrect_lengths() {
+        assert_eq!(
+            decode_bottom_up_rgba(RenderSize::new(1, 1), &[0, 0, 0]),
+            None
+        );
+    }
 
     #[test]
     fn accepts_finite_non_negative_rectangles() {

@@ -31,6 +31,12 @@ mod gles_renderer;
 mod gles_frame;
 
 #[cfg(target_os = "android")]
+mod gles_readback;
+
+#[cfg(target_os = "android")]
+pub use gles_readback::GlesReadbackError;
+
+#[cfg(target_os = "android")]
 pub use gles_renderer::{GlesRenderer, GlesRendererError};
 
 #[cfg(target_os = "android")]
