@@ -46,7 +46,7 @@ typedef int32_t (*KatangFrameCallback)(double target_timestamp_seconds, void *co
 @end
 
 void *katang_display_link_create(KatangFrameCallback callback, void *context) {
-    if (callback == NULL) {
+    if (callback == NULL || ![NSThread isMainThread]) {
         return NULL;
     }
 
