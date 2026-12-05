@@ -22,12 +22,8 @@ fn benchmark_tick(animation_count: usize) {
 
     for index in 0..animation_count {
         let start = index as f64;
-        let tween = Tween::new(
-            start,
-            start + 100.0,
-            AnimationConfig::new(1_000_000_000.0),
-        )
-        .with_ease(Ease::Linear);
+        let tween = Tween::new(start, start + 100.0, AnimationConfig::new(1_000_000_000.0))
+            .with_ease(Ease::Linear);
 
         if let Err(error) = scheduler.add(tween) {
             eprintln!("could not register benchmark animation: {error}");
@@ -51,7 +47,7 @@ fn benchmark_tick(animation_count: usize) {
     let nanos_per_animation = elapsed.as_nanos() as f64 / total_samples as f64;
 
     println!(
-        "animations={animation_count:>5} frames={FRAME_COUNT:>4} \
+        "animations={animation_count:>5} frames={FRAME_COUNT:>4} \\
          ns/frame={nanos_per_frame:>12.2} ns/animation={nanos_per_animation:>9.2}"
     );
 }
