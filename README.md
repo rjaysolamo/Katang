@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/scylla-brand.svg" alt="Scylla — Animation Tooling for Rust" width="100%">
+</p>
+
 # Scylla
 
 **A Rust-native, cross-platform animation engine.**
@@ -37,7 +41,6 @@ use scylla_tween::Tween;
 
 let mut tween = Tween::new(0.0_f64, 100.0, AnimationConfig::new(800.0))
     .with_ease(Ease::OutCubic);
-
 tween.play(0.0);
 
 // Sample from your platform's monotonic frame callback.
