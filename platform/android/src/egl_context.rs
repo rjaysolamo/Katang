@@ -142,6 +142,7 @@ pub struct EglContext {
     display: EglDisplay,
     surface: EglSurface,
     context: EglContextHandle,
+    config: EglConfig,
     window: NativeWindow,
     size: RenderSize,
     version: (i32, i32),
@@ -261,6 +262,7 @@ impl EglContext {
             display,
             surface,
             context,
+            config,
             window,
             size,
             version: (major, minor),
@@ -275,6 +277,49 @@ impl EglContext {
             return Err(EglContextError::BufferSwap(unsafe { eglGetError() }));
         }
         Ok(())
+    }
+
+    /// Replaces the native window surface while retaining the EGL display and context.
+    ///
+    /// The replacement surface is created and made current before the old
+    /// surface or window reference is released. If creation or binding fails,
+    /// the existing surface remains owned by this context.
+    pub(crate) fn replace_window(
+        &mut self,
+        window: NativeWindow,
+    ) -> Result<RenderSize, EglContextError> {
+        let size = window.size()?;
+        // SAFETY: the display and config are owned by this context; the
+        // replacement window owns a live NDK reference for the new surface.
+        let surface = unsafe {
+            eglCreateWindowSurface(
+                self.display,
+                self.config,
+                window.as_ptr().cast(),
+                ptr::null(),
+            )
+        };
+        if surface == EGL_NO_SURFACE {
+            // SAFETY: eglGetError reports the preceding EGL failure.
+            return Err(EglContextError::SurfaceCreation(unsafe { eglGetError() }));
+        }
+
+        // SAFETY: the new surface and retained context belong to this display.
+        if unsafe { eglMakeCurrent(self.display, surface, surface, self.context) } == EGL_FALSE {
+            // SAFETY: eglGetError reports the preceding EGL failure.
+            let error = unsafe { eglGetError() };
+            // SAFETY: the replacement surface was created by this method.
+            unsafe { eglDestroySurface(self.display, surface) };
+            return Err(EglContextError::MakeCurrent(error));
+        }
+
+        // SAFETY: the new surface is current; the old surface is no longer
+        // current and remains owned by this context until this point.
+        unsafe { eglDestroySurface(self.display, self.surface) };
+        self.surface = surface;
+        self.window = window;
+        self.size = size;
+        Ok(size)
     }
 
     /// Refreshes the cached dimensions from the retained native window.
