@@ -82,7 +82,12 @@ impl Default for Quaternion {
 
 impl Quaternion {
     /// The identity rotation.
-    pub const IDENTITY: Self = Self { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
+    pub const IDENTITY: Self = Self {
+        x: 0.0,
+        y: 0.0,
+        z: 0.0,
+        w: 1.0,
+    };
 
     /// Creates a quaternion and normalizes it.
     #[must_use]
@@ -109,7 +114,12 @@ impl Quaternion {
     pub fn normalized(self) -> Self {
         let length = (self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w).sqrt();
         if length.is_finite() && length > f64::EPSILON {
-            Self { x: self.x / length, y: self.y / length, z: self.z / length, w: self.w / length }
+            Self {
+                x: self.x / length,
+                y: self.y / length,
+                z: self.z / length,
+                w: self.w / length,
+            }
         } else {
             Self::IDENTITY
         }
@@ -120,11 +130,20 @@ impl Quaternion {
     pub fn slerp(self, to: Self, progress: f64) -> Self {
         let from = self.normalized();
         let mut target = to.normalized();
-        let t = if progress.is_finite() { progress.clamp(0.0, 1.0) } else { 0.0 };
+        let t = if progress.is_finite() {
+            progress.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         let mut dot = from.x * target.x + from.y * target.y + from.z * target.z + from.w * target.w;
 
         if dot < 0.0 {
-            target = Self { x: -target.x, y: -target.y, z: -target.z, w: -target.w };
+            target = Self {
+                x: -target.x,
+                y: -target.y,
+                z: -target.z,
+                w: -target.w,
+            };
             dot = -dot;
         }
         if dot > 0.9995 {
@@ -207,14 +226,19 @@ mod tests {
 
     #[test]
     fn zero_axis_produces_identity_rotation() {
-        assert_eq!(Quaternion::from_axis_angle(Vec3::default(), 1.0), Quaternion::IDENTITY);
+        assert_eq!(
+            Quaternion::from_axis_angle(Vec3::default(), 1.0),
+            Quaternion::IDENTITY
+        );
     }
 
     #[test]
     fn quaternion_slerp_returns_normalized_rotation() {
         let end = Quaternion::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), std::f64::consts::PI);
         let middle = Quaternion::IDENTITY.slerp(end, 0.5);
-        let length = (middle.x * middle.x + middle.y * middle.y + middle.z * middle.z + middle.w * middle.w).sqrt();
+        let length =
+            (middle.x * middle.x + middle.y * middle.y + middle.z * middle.z + middle.w * middle.w)
+                .sqrt();
         assert!((length - 1.0).abs() < 1.0e-10);
     }
 
