@@ -77,12 +77,11 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 
 ## Data flow
 
-1. Application creates animation and spatial/effect values.
-2. Platform runtime receives a frame callback.
-3. Runtime samples the shared engine using a monotonic timestamp.
-4. Engine emits typed values.
-5. Renderer batches and applies values to DOM, Canvas, native UI, or GPU resources.
-6. Runtime requests another frame only while active work remains; otherwise it becomes idle.
+1. Application creates animation and renderer-independent values.
+2. Platform runtime receives a frame callback and supplies a monotonic timestamp.
+3. The shared Rust engine samples active animations and emits typed values.
+4. The renderer applies those values to DOM, Canvas, native UI, or GPU targets.
+5. The runtime requests another frame only while active work remains.
 
 ## Phase plan
 
