@@ -1,0 +1,11 @@
+[package]
+name = "katang-style"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Typed, renderer-independent styling primitives for Katang"
+[dependencies]
+katang-visual = { version = "0.1.0", path = "../katang-visual" }
+[lints]
+workspace = true
