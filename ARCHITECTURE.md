@@ -16,6 +16,7 @@ Owns deterministic time progression, lifecycle, easing, interpolation, tweens, t
 - Typed tween composition (`scylla-tween`)
 - Sequencing and orchestration (`scylla-timeline`, `scylla-scheduler`)
 - Analytical damped spring motion (`scylla-spring`)
+- Typed keyframe tracks and playback composition (`scylla-keyframes`)
 
 The engine must remain safe, deterministic for supplied timestamps, allocation-conscious during sampling, and independent of platform/UI APIs.
 
@@ -93,7 +94,7 @@ Each milestone should ship in a reviewable PR with tests and docs. GPU accelerat
 1. **M1 — Motion foundation:** easing, interpolation, typed tweens, and timelines.
 2. **M2 — Animation scheduler:** stable handles, lifecycle operations, and shared deterministic ticking.
 3. **M3 — Spring physics:** analytical underdamped, critically damped, and overdamped motion for typed values.
-4. **M4 — Advanced keyframes:** keyframe tracks, repeat/reverse, and composition.
+4. **M4 — Advanced keyframes:** typed keyframe tracks, per-segment easing, repeat/reverse, and scheduler integration. In progress.
 5. **M5 — WebAssembly SDK:** stable JavaScript/TypeScript-facing API and package.
 6. **M6 — Browser runtime:** requestAnimationFrame driver, DOM/CSS adapters, and browser tests.
 7. **M7 — Native platform support:** native frame drivers and bindings for iOS and Android.
