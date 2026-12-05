@@ -139,6 +139,41 @@ impl<T: AnimationDriver> Scheduler<T> {
         Ok(())
     }
 
+    /// Starts every registered animation at the same monotonic timestamp.
+    pub fn play_all(&mut self, now_ms: f64) {
+        for entry in &mut self.entries {
+            entry.animation.play(now_ms);
+        }
+    }
+
+    /// Pauses every registered animation at the same monotonic timestamp.
+    pub fn pause_all(&mut self, now_ms: f64) {
+        for entry in &mut self.entries {
+            entry.animation.pause(now_ms);
+        }
+    }
+
+    /// Resumes every paused animation at the same monotonic timestamp.
+    pub fn resume_all(&mut self, now_ms: f64) {
+        for entry in &mut self.entries {
+            entry.animation.resume(now_ms);
+        }
+    }
+
+    /// Cancels every registered animation.
+    pub fn cancel_all(&mut self) {
+        for entry in &mut self.entries {
+            entry.animation.cancel();
+        }
+    }
+
+    /// Resets every registered animation to its initial state.
+    pub fn reset_all(&mut self) {
+        for entry in &mut self.entries {
+            entry.animation.reset();
+        }
+    }
+
     /// Returns the lifecycle state for a registered animation.
     pub fn state(&self, handle: &AnimationHandle) -> Result<AnimationState, SchedulerError> {
         self.entries
@@ -271,6 +306,34 @@ mod tests {
         assert_eq!(scheduler.state(&handle), Err(SchedulerError::UnknownHandle));
         let next = scheduler.add(animation(10.0)).expect("next handle");
         assert_ne!(handle, next);
+    }
+
+    #[test]
+    fn bulk_lifecycle_operations_preserve_handles() {
+        let mut scheduler: Scheduler<Animation> = Scheduler::new();
+        let first = scheduler.add(animation(100.0)).expect("first handle");
+        let second = scheduler.add(animation(200.0)).expect("second handle");
+
+        scheduler.play_all(0.0);
+        assert_eq!(scheduler.state(&first), Ok(AnimationState::Running));
+        assert_eq!(scheduler.state(&second), Ok(AnimationState::Running));
+
+        scheduler.pause_all(25.0);
+        assert_eq!(scheduler.state(&first), Ok(AnimationState::Paused));
+        assert_eq!(scheduler.state(&second), Ok(AnimationState::Paused));
+
+        scheduler.resume_all(75.0);
+        assert_eq!(scheduler.state(&first), Ok(AnimationState::Running));
+        assert_eq!(scheduler.state(&second), Ok(AnimationState::Running));
+
+        scheduler.cancel_all();
+        assert_eq!(scheduler.state(&first), Ok(AnimationState::Cancelled));
+        assert_eq!(scheduler.state(&second), Ok(AnimationState::Cancelled));
+
+        scheduler.reset_all();
+        assert_eq!(scheduler.state(&first), Ok(AnimationState::Idle));
+        assert_eq!(scheduler.state(&second), Ok(AnimationState::Idle));
+        assert_eq!(scheduler.len(), 2);
     }
 
     #[test]
