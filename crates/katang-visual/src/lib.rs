@@ -249,7 +249,12 @@ mod tests {
     fn interpolates_color_and_opacity() {
         let color = Color::interpolate(Color::BLACK, Color::WHITE, 0.5);
         assert_eq!(color, Color::new(0.5, 0.5, 0.5, 1.0));
-        assert_eq!(Opacity::interpolate(Opacity::new(0.0), Opacity::new(1.0), 0.25).value(), 0.25);
+        let opacity = Opacity::interpolate(
+            Opacity::new(0.0),
+            Opacity::new(1.0),
+            0.25,
+        );
+        assert_eq!(opacity.value(), 0.25);
     }
 
     #[test]
@@ -272,9 +277,28 @@ mod tests {
 
     #[test]
     fn validates_gradient_stops_and_normalizes_angle() {
-        assert_eq!(LinearGradient::new(0.0, vec![GradientStop::new(0.5, Color::WHITE)]), Err(GradientError::TooFewStops));
-        assert_eq!(LinearGradient::new(0.0, vec![GradientStop::new(0.5, Color::WHITE), GradientStop::new(0.5, Color::BLACK)]), Err(GradientError::StopsNotOrdered));
-        let gradient = LinearGradient::new(450.0, vec![GradientStop::new(0.0, Color::BLACK), GradientStop::new(1.0, Color::WHITE)]).expect("valid gradient");
-        assert_eq!(gradient.angle_degrees, 90.0);
+        assert_eq!(
+            LinearGradient::new(0.0, vec![GradientStop::new(0.5, Color::WHITE)]),
+            Err(GradientError::TooFewStops)
+        );
+        assert_eq!(
+            LinearGradient::new(
+                0.0,
+                vec![
+                    GradientStop::new(0.5, Color::WHITE),
+                    GradientStop::new(0.5, Color::BLACK),
+                ],
+            ),
+            Err(GradientError::StopsNotOrdered)
+        );
+        let angle = LinearGradient::new(
+            450.0,
+            vec![
+                GradientStop::new(0.0, Color::BLACK),
+                GradientStop::new(1.0, Color::WHITE),
+            ],
+        )
+        .map(|gradient| gradient.angle_degrees);
+        assert_eq!(angle, Ok(90.0));
     }
 }
