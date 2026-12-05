@@ -143,7 +143,7 @@ impl<T: AnimationDriver> Scheduler<T> {
     pub fn state(&self, handle: &AnimationHandle) -> Result<AnimationState, SchedulerError> {
         self.entries
             .iter()
-            .find(|entry| entry.handle == handle)
+            .find(|entry| &entry.handle == handle)
             .map(|entry| entry.animation.state())
             .ok_or(SchedulerError::UnknownHandle)
     }
@@ -153,7 +153,7 @@ impl<T: AnimationDriver> Scheduler<T> {
         let index = self
             .entries
             .iter()
-            .position(|entry| entry.handle == handle)
+            .position(|entry| &entry.handle == handle)
             .ok_or(SchedulerError::UnknownHandle)?;
         Ok(self.entries.remove(index).animation)
     }
@@ -214,7 +214,7 @@ impl<T: AnimationDriver> Scheduler<T> {
     fn get_mut(&mut self, handle: &AnimationHandle) -> Result<&mut T, SchedulerError> {
         self.entries
             .iter_mut()
-            .find(|entry| entry.handle == handle)
+            .find(|entry| &entry.handle == handle)
             .map(|entry| &mut entry.animation)
             .ok_or(SchedulerError::UnknownHandle)
     }
