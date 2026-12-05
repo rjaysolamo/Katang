@@ -6,9 +6,11 @@
 use katang_visual::{Color, Opacity};
 
 mod layout;
+mod responsive;
 pub use layout::{
     AlignItems, FlexDirection, FlexWrap, Gap, JustifyContent, LayoutError, LayoutStyle,
 };
+pub use responsive::{Breakpoint, Responsive, ResponsiveError};
 
 /// Units supported by a length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
