@@ -41,9 +41,11 @@ The host owns the event loop and supplies monotonic frame timestamps. The render
 
 The `katang-runtime` crate provides the platform-neutral lifecycle boundary: start, suspend, resume, stop, monotonic timestamp validation, and frame-demand signaling. Its `ScheduledRuntime` bridge advances `katang-scheduler` using the host timestamp and reports whether scheduled or running animations still need frames. Native hosts adapt their own callbacks into this contract. The crate intentionally does not own OS event loops or platform resources.
 
-Translate platform frame callbacks into monotonic timestamps and advance the shared engine:
-- Native: iOS/Android frame drivers and a stable native ABI.
+Translate platform frame callbacks into monotonic timestamps and advance the shared engine. Native hosts must follow the lifecycle, frame-demand, clock, and threading rules in [NATIVE_HOST.md](NATIVE_HOST.md):
+- Native: iOS/Android frame drivers behind thin platform adapters.
 - Desktop: platform frame drivers.
+
+A stable C ABI is not part of the current M7 contract; it requires a separately designed and versioned FFI boundary.
 
 Runtimes must not reimplement easing, interpolation, or lifecycle semantics.
 
