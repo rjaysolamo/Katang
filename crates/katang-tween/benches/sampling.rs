@@ -42,12 +42,8 @@ fn benchmark_point_interpolation() {
 }
 
 fn benchmark_scalar_tween() {
-    let mut tween = Tween::new(
-        0.0_f64,
-        100.0,
-        AnimationConfig::new(DURATION_MS),
-    )
-    .with_ease(Ease::OutCubic);
+    let mut tween =
+        Tween::new(0.0_f64, 100.0, AnimationConfig::new(DURATION_MS)).with_ease(Ease::OutCubic);
     tween.play(0.0);
 
     let started = Instant::now();
