@@ -1,0 +1,18 @@
+[package]
+name = "katang-ios"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0"
+description = "iOS CADisplayLink frame adapter for KATANG"
+build = "build.rs"
+
+# Keep the Apple platform adapter outside the platform-neutral root workspace.
+[workspace]
+
+[dependencies]
+katang-render = { path = "../../crates/katang-render" }
+katang-runtime = { path = "../../crates/katang-runtime" }
+
+[build-dependencies]
+cc = "1"
