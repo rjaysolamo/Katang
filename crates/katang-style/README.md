@@ -91,6 +91,30 @@ let button = ButtonStyle::new(
 assert_eq!(button.variant(), ButtonVariant::Primary);
 ```
 
+## Style M7 — Component state transitions
+
+- `StyleTransition<T>` connects component-property changes to KATANG's shared tween, easing, and interpolation primitives.
+- `TransitionSpec` defines duration, optional delay, and easing.
+- Hosts provide monotonic timestamps; the crate creates no clocks, timers, threads, or platform resources.
+- Transitions support play, pause, resume, cancel, reset, deterministic sampling, and interruption retargeting from the sampled current value.
+- Retargeting rejects non-finite timestamps without changing the active transition.
+- Generic values are limited to types implementing `katang_interpolate::Interpolate` (currently `f32`, `f64`, and `Point2`).
+
+```rust
+use katang_easing::Ease;
+use katang_style::{StyleTransition, TransitionSpec};
+
+let mut opacity = StyleTransition::new(
+    0.0_f64,
+    1.0,
+    TransitionSpec::new(180.0, Ease::OutCubic),
+);
+opacity.play(0.0);
+let sample = opacity.tick(90.0);
+assert_eq!(sample.map(|frame| frame.value), Some(0.875));
+# Ok::<(), katang_style::TransitionError>(())
+```
+
 ## Boundaries
 
 This crate remains pure Rust and renderer-independent. It does not parse CSS,
