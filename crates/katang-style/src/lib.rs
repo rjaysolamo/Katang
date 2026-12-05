@@ -231,7 +231,7 @@ impl Style {
     /// Values set in `overrides` take precedence. Properties absent from
     /// `overrides` retain their value from this style.
     #[must_use]
-    pub const fn overlay(self, overrides: Self) -> Self {
+    pub fn overlay(self, overrides: Self) -> Self {
         Self {
             background: overrides.background.or(self.background),
             foreground: overrides.foreground.or(self.foreground),
@@ -513,7 +513,7 @@ impl TextStyle {
     /// Values set in `overrides` take precedence. Properties absent from
     /// `overrides` retain their value from this style.
     #[must_use]
-    pub const fn overlay(self, overrides: Self) -> Self {
+    pub fn overlay(self, overrides: Self) -> Self {
         Self {
             font_size: overrides.font_size.or(self.font_size),
             font_weight: overrides.font_weight.or(self.font_weight),
