@@ -157,7 +157,10 @@ cargo test --workspace --all-targets --all-features
 cargo test --workspace --doc
 cargo check --workspace --all-targets --all-features
 cargo doc --workspace --no-deps
-cargo build -p katang-wasm --target wasm32-unknown-unknown --release\ncd bindings/katang-wasm/npm && npm install && npm run build
+cargo build -p katang-wasm --target wasm32-unknown-unknown --release
+cd bindings/katang-wasm/npm
+npm install
+npm run build
 ```
 
 Use the helper script:
