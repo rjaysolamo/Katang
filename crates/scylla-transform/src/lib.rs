@@ -1,0 +1,233 @@
+#![forbid(unsafe_code)]
+//! Renderer-independent spatial types and interpolation for Scylla.
+
+use scylla_interpolate::{lerp_f64, Interpolate};
+
+/// A three-dimensional vector.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Vec3 {
+    /// X component.
+    pub x: f64,
+    /// Y component.
+    pub y: f64,
+    /// Z component.
+    pub z: f64,
+}
+
+impl Vec3 {
+    /// Creates a vector from its components.
+    #[must_use]
+    pub const fn new(x: f64, y: f64, z: f64) -> Self {
+        Self { x, y, z }
+    }
+
+    /// Returns the vector length.
+    #[must_use]
+    pub fn length(self) -> f64 {
+        self.dot(self).sqrt()
+    }
+
+    /// Returns the dot product.
+    #[must_use]
+    pub fn dot(self, other: Self) -> f64 {
+        self.x * other.x + self.y * other.y + self.z * other.z
+    }
+
+    /// Returns a normalized vector, or zero for a zero/non-finite length.
+    #[must_use]
+    pub fn normalized(self) -> Self {
+        let length = self.length();
+        if length.is_finite() && length > f64::EPSILON {
+            Self::new(self.x / length, self.y / length, self.z / length)
+        } else {
+            Self::default()
+        }
+    }
+
+    /// Linearly interpolates between two vectors.
+    #[must_use]
+    pub fn lerp(self, to: Self, progress: f64) -> Self {
+        Self::interpolate(self, to, progress)
+    }
+}
+
+impl Interpolate for Vec3 {
+    fn interpolate(from: Self, to: Self, progress: f64) -> Self {
+        Self::new(
+            lerp_f64(from.x, to.x, progress),
+            lerp_f64(from.y, to.y, progress),
+            lerp_f64(from.z, to.z, progress),
+        )
+    }
+}
+
+/// A unit quaternion representing a 3D rotation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Quaternion {
+    /// X vector component.
+    pub x: f64,
+    /// Y vector component.
+    pub y: f64,
+    /// Z vector component.
+    pub z: f64,
+    /// W scalar component.
+    pub w: f64,
+}
+
+impl Default for Quaternion {
+    fn default() -> Self {
+        Self::IDENTITY
+    }
+}
+
+impl Quaternion {
+    /// The identity rotation.
+    pub const IDENTITY: Self = Self { x: 0.0, y: 0.0, z: 0.0, w: 1.0 };
+
+    /// Creates a quaternion and normalizes it.
+    #[must_use]
+    pub fn new(x: f64, y: f64, z: f64, w: f64) -> Self {
+        Self { x, y, z, w }.normalized()
+    }
+
+    /// Creates a rotation from an axis and angle in radians.
+    ///
+    /// A zero or non-finite axis, or a non-finite angle, returns identity.
+    #[must_use]
+    pub fn from_axis_angle(axis: Vec3, angle_radians: f64) -> Self {
+        let axis = axis.normalized();
+        if axis == Vec3::default() || !angle_radians.is_finite() {
+            return Self::IDENTITY;
+        }
+        let half = angle_radians * 0.5;
+        let sine = half.sin();
+        Self::new(axis.x * sine, axis.y * sine, axis.z * sine, half.cos())
+    }
+
+    /// Returns the normalized quaternion, or identity when it cannot be normalized.
+    #[must_use]
+    pub fn normalized(self) -> Self {
+        let length = (self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w).sqrt();
+        if length.is_finite() && length > f64::EPSILON {
+            Self { x: self.x / length, y: self.y / length, z: self.z / length, w: self.w / length }
+        } else {
+            Self::IDENTITY
+        }
+    }
+
+    /// Spherically interpolates rotations along the shortest arc.
+    #[must_use]
+    pub fn slerp(self, to: Self, progress: f64) -> Self {
+        let from = self.normalized();
+        let mut target = to.normalized();
+        let t = if progress.is_finite() { progress.clamp(0.0, 1.0) } else { 0.0 };
+        let mut dot = from.x * target.x + from.y * target.y + from.z * target.z + from.w * target.w;
+
+        if dot < 0.0 {
+            target = Self { x: -target.x, y: -target.y, z: -target.z, w: -target.w };
+            dot = -dot;
+        }
+        if dot > 0.9995 {
+            return Self::new(
+                from.x + (target.x - from.x) * t,
+                from.y + (target.y - from.y) * t,
+                from.z + (target.z - from.z) * t,
+                from.w + (target.w - from.w) * t,
+            );
+        }
+
+        let angle = dot.clamp(-1.0, 1.0).acos();
+        let sine = angle.sin();
+        if sine.abs() <= f64::EPSILON {
+            return from;
+        }
+        let a = ((1.0 - t) * angle).sin() / sine;
+        let b = (t * angle).sin() / sine;
+        Self::new(
+            from.x * a + target.x * b,
+            from.y * a + target.y * b,
+            from.z * a + target.z * b,
+            from.w * a + target.w * b,
+        )
+    }
+}
+
+impl Interpolate for Quaternion {
+    fn interpolate(from: Self, to: Self, progress: f64) -> Self {
+        from.slerp(to, progress)
+    }
+}
+
+/// A 3D transform composed of translation, rotation, and scale.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Transform3D {
+    /// Position in 3D space.
+    pub translation: Vec3,
+    /// Orientation as a unit quaternion.
+    pub rotation: Quaternion,
+    /// Per-axis scale.
+    pub scale: Vec3,
+}
+
+impl Default for Transform3D {
+    fn default() -> Self {
+        Self::IDENTITY
+    }
+}
+
+impl Transform3D {
+    /// The transform with zero translation, no rotation, and unit scale.
+    pub const IDENTITY: Self = Self {
+        translation: Vec3::new(0.0, 0.0, 0.0),
+        rotation: Quaternion::IDENTITY,
+        scale: Vec3::new(1.0, 1.0, 1.0),
+    };
+}
+
+impl Interpolate for Transform3D {
+    fn interpolate(from: Self, to: Self, progress: f64) -> Self {
+        Self {
+            translation: Vec3::interpolate(from.translation, to.translation, progress),
+            rotation: from.rotation.slerp(to.rotation, progress),
+            scale: Vec3::interpolate(from.scale, to.scale, progress),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Quaternion, Transform3D, Vec3};
+    use scylla_interpolate::Interpolate;
+
+    #[test]
+    fn interpolates_three_dimensional_position_and_scale() {
+        let value = Vec3::interpolate(Vec3::default(), Vec3::new(10.0, 20.0, 30.0), 0.5);
+        assert_eq!(value, Vec3::new(5.0, 10.0, 15.0));
+    }
+
+    #[test]
+    fn zero_axis_produces_identity_rotation() {
+        assert_eq!(Quaternion::from_axis_angle(Vec3::default(), 1.0), Quaternion::IDENTITY);
+    }
+
+    #[test]
+    fn quaternion_slerp_returns_normalized_rotation() {
+        let end = Quaternion::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), std::f64::consts::PI);
+        let middle = Quaternion::IDENTITY.slerp(end, 0.5);
+        let length = (middle.x * middle.x + middle.y * middle.y + middle.z * middle.z + middle.w * middle.w).sqrt();
+        assert!((length - 1.0).abs() < 1.0e-10);
+    }
+
+    #[test]
+    fn interpolates_complete_transform() {
+        let from = Transform3D::IDENTITY;
+        let to = Transform3D {
+            translation: Vec3::new(10.0, 0.0, 0.0),
+            rotation: Quaternion::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), 1.0),
+            scale: Vec3::new(2.0, 2.0, 2.0),
+        };
+        let middle = Transform3D::interpolate(from, to, 0.5);
+        assert_eq!(middle.translation, Vec3::new(5.0, 0.0, 0.0));
+        assert_eq!(middle.scale, Vec3::new(1.5, 1.5, 1.5));
+    }
+}
