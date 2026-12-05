@@ -94,9 +94,18 @@ surface transitions independently of EGL and GLES:
   The eventual GLES adapter must report completion asynchronously and preserve
   Choreographer timestamps unchanged.
 
-This is the first M10 implementation slice, not yet an EGL/GLES renderer.
-Native window ownership, EGL context/surface management, GLES command
-execution, and device smoke testing remain follow-up work in this milestone.
+The Android adapter now includes a Rust-only EGL/GLES 3 renderer. Its
+`GlesRenderer::render_frame` method consumes the shared `RenderFrame`
+contract, validates all rectangle geometry before issuing commands, preserves
+command order, and presents once after the frame. The renderer currently
+supports the shared clear and filled-rectangle commands.
+
+The host-testable lifecycle state machine is not yet wired into the EGL/GLES
+object. Safe surface recreation, resize integration, suspend/resume recovery,
+bounded asynchronous GPU completion, CPU/GPU pixel parity, and physical-device
+smoke testing remain follow-up work in M10. In particular, this initial
+renderer uses EGL buffer swapping synchronously; it must not be treated as a
+validated non-blocking Choreographer submission path.
 
 ## Native-window ownership boundary
 
