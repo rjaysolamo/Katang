@@ -1,0 +1,81 @@
+# KATANG Android frame adapter
+
+This package connects Android's native Choreographer frame callbacks to
+KATANG's platform-neutral `NativeRuntime`. It is a separate Cargo workspace
+under `platform/android`; it is deliberately not a member of the root
+workspace, whose Rust lint policy forbids unsafe code.
+
+## Platform requirements
+
+- Android `minSdkVersion`: 29.
+- Native thread: an Android `ALooper` thread (such as `android_main`).
+- Frame API: `AChoreographer_postFrameCallback64`.
+- Timestamp: signed 64-bit nanoseconds in Android's `CLOCK_MONOTONIC` time base.
+- Rust: 1.85 or newer for this standalone package.
+
+The 64-bit callback is required on 32-bit Android targets as well. The older
+callback uses C `long`, which is 32-bit on 32-bit systems and can wrap.
+
+## Callback ownership
+
+Android's Choreographer API does not provide cancellation for an already
+posted one-shot frame callback. The adapter therefore performs logical
+cancellation: it removes the callback's registry token. If Android later
+dispatches that callback, the trampoline finds no token and does nothing.
+
+The callback registry owns one-shot closures by monotonically allocated
+integer IDs. The ID is passed through NDK callback userdata but is never
+dereferenced as a pointer. The C trampoline removes the closure before
+invoking it, and catches Rust panics so unwinding cannot cross the C ABI.
+
+The Choreographer handle is thread-bound. Create and operate the adapter on
+the same Looper thread. Callback closures are dispatched on that thread and
+must not block it. The callback type is Send because it is stored in a
+process-wide synchronized registry.
+
+## Minimal runtime integration
+
+The host maps its NativeActivity lifecycle events to the adapter methods.
+The host must continue polling Android events on the `android_main` thread.
+
+```rust,ignore
+use katang_android::AndroidFrameAdapter;
+use katang_runtime::{FrameCallback, FrameStep};
+
+struct AppFrames;
+
+impl FrameCallback for AppFrames {
+    fn on_frame(&mut self, step: FrameStep) -> bool {
+        // Advance application-owned work using step.delta_nanos.
+        let _ = step;
+        false
+    }
+}
+
+let mut frames = AndroidFrameAdapter::new(AppFrames)?;
+frames.start()?;
+
+// Map host lifecycle events:
+// Started/resumed -> frames.resume()
+// Paused          -> frames.suspend()
+// Destroyed       -> frames.stop()
+// For scheduled animations, use with_runtime_mut to access the runtime's
+// callback and add work. That method requests one wake-up frame automatically
+// when the runtime is running; subsequent scheduling follows FrameCallback.
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The adapter forwards the callback's 64-bit timestamp directly to
+`FrameTimestamp::from_nanos`. It does not use wall-clock time, frame counts,
+or a synthesized clock. The first frame after start/resume receives zero
+delta through `NativeRuntime`.
+
+## Safety boundary
+
+All NDK calls and the C callback trampoline live in this package. The root
+KATANG workspace remains unsafe-free. Each unsafe block documents the Android
+thread, pointer, and callback-lifetime assumptions it relies on.
+
+The adapter exposes lifecycle methods and a controlled mutable runtime
+accessor. It does not own the NativeActivity event loop, input queue, window,
+or rendering surface. Device-level validation remains separate from host CI.
