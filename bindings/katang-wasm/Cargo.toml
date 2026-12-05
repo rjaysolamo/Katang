@@ -11,6 +11,8 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 katang-core = { version = "0.1.0", path = "../../crates/katang-core" }
+katang-easing = { version = "0.1.0", path = "../../crates/katang-easing" }
+katang-tween = { version = "0.1.0", path = "../../crates/katang-tween" }
 wasm-bindgen = "0.2"
 
 [lints]
