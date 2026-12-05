@@ -44,7 +44,7 @@ use katang_style::{FlexDirection, Gap, LayoutStyle, Length};
 let layout = LayoutStyle::new()
     .direction(FlexDirection::Row)
     .gap(Gap::new(Length::px(12.0)?)?);
-# Ok::<(), Box<dyn std::error::Error>>(())
+# Ok::<(), katang_style::LayoutError>(())
 ```
 
 ## Boundaries
