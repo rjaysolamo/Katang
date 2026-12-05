@@ -4,7 +4,11 @@
 use katang_interpolate::{lerp_f64, Interpolate, Point2};
 
 fn finite_or_zero(value: f64) -> f64 {
-    if value.is_finite() { value } else { 0.0 }
+    if value.is_finite() {
+        value
+    } else {
+        0.0
+    }
 }
 
 fn unit(value: f64) -> f64 {
@@ -103,7 +107,9 @@ impl Blur {
     /// Creates a blur parameter with a finite, non-negative radius.
     #[must_use]
     pub fn new(radius: f64) -> Self {
-        Self { radius: non_negative(radius) }
+        Self {
+            radius: non_negative(radius),
+        }
     }
 }
 
@@ -199,7 +205,10 @@ impl GradientStop {
     /// Creates a gradient stop with a normalized position.
     #[must_use]
     pub fn new(position: f64, color: Color) -> Self {
-        Self { position: unit(position), color }
+        Self {
+            position: unit(position),
+            color,
+        }
     }
 }
 
@@ -227,11 +236,17 @@ impl LinearGradient {
         if stops.len() < 2 {
             return Err(GradientError::TooFewStops);
         }
-        if stops.windows(2).any(|pair| pair[0].position >= pair[1].position) {
+        if stops
+            .windows(2)
+            .any(|pair| pair[0].position >= pair[1].position)
+        {
             return Err(GradientError::StopsNotOrdered);
         }
         let angle = finite_or_zero(angle_degrees).rem_euclid(360.0);
-        Ok(Self { angle_degrees: angle, stops })
+        Ok(Self {
+            angle_degrees: angle,
+            stops,
+        })
     }
 }
 
@@ -242,18 +257,17 @@ mod tests {
 
     #[test]
     fn color_channels_are_normalized() {
-        assert_eq!(Color::new(-1.0, 0.5, 2.0, f64::NAN), Color::new(0.0, 0.5, 1.0, 0.0));
+        assert_eq!(
+            Color::new(-1.0, 0.5, 2.0, f64::NAN),
+            Color::new(0.0, 0.5, 1.0, 0.0)
+        );
     }
 
     #[test]
     fn interpolates_color_and_opacity() {
         let color = Color::interpolate(Color::BLACK, Color::WHITE, 0.5);
         assert_eq!(color, Color::new(0.5, 0.5, 0.5, 1.0));
-        let opacity = Opacity::interpolate(
-            Opacity::new(0.0),
-            Opacity::new(1.0),
-            0.25,
-        );
+        let opacity = Opacity::interpolate(Opacity::new(0.0), Opacity::new(1.0), 0.25);
         assert_eq!(opacity.value(), 0.25);
     }
 
