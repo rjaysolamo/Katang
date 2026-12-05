@@ -51,23 +51,45 @@ mod tests {
     #[test]
     fn converts_bottom_up_readback_to_top_left_pixel_order() {
         let bytes = [
-            0, 0, 255, 255, 0, 255, 0, 255,
-            255, 0, 0, 255, 255, 255, 255, 255,
+            0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255,
         ];
         assert_eq!(
             decode_bottom_up_rgba(RenderSize::new(2, 2), &bytes),
             Some(vec![
-                Pixel { red: 255, green: 0, blue: 0, alpha: 255 },
-                Pixel { red: 255, green: 255, blue: 255, alpha: 255 },
-                Pixel { red: 0, green: 0, blue: 255, alpha: 255 },
-                Pixel { red: 0, green: 255, blue: 0, alpha: 255 },
+                Pixel {
+                    red: 255,
+                    green: 0,
+                    blue: 0,
+                    alpha: 255,
+                },
+                Pixel {
+                    red: 255,
+                    green: 255,
+                    blue: 255,
+                    alpha: 255,
+                },
+                Pixel {
+                    red: 0,
+                    green: 0,
+                    blue: 255,
+                    alpha: 255,
+                },
+                Pixel {
+                    red: 0,
+                    green: 255,
+                    blue: 0,
+                    alpha: 255,
+                },
             ])
         );
     }
 
     #[test]
     fn rejects_readback_buffers_with_incorrect_lengths() {
-        assert_eq!(decode_bottom_up_rgba(RenderSize::new(1, 1), &[0, 0, 0]), None);
+        assert_eq!(
+            decode_bottom_up_rgba(RenderSize::new(1, 1), &[0, 0, 0]),
+            None
+        );
     }
 
     #[test]
