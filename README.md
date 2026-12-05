@@ -100,6 +100,13 @@ The `katang-style` crate models flex direction, wrapping, item alignment, main-a
 
 The `katang-style` crate provides generic responsive values with validated logical-pixel breakpoints. A host supplies available width, and KATANG deterministically selects the matching style, typography, or layout value. KATANG does not inspect windows, generate media queries, or perform layout.
 
+## Reusable component styles
+
+The `katang-style` crate groups typed container, typography, and layout
+properties into reusable component bundles for buttons, cards, and inputs.
+Semantic variants and input states describe intent; host renderers remain
+responsible for theme mapping, interaction behavior, and platform rendering.
+
 ## Modern motion
 
 KATANG includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds, such as opacity.
