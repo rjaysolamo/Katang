@@ -85,12 +85,14 @@ Each milestone ships in a reviewable PR with tests and documentation. GPU accele
 ## Rust-native styling and typography
 
 The `katang-style` crate owns renderer-independent style values, semantic
-theme tokens, and typography properties. It may depend on shared visual
+theme tokens, typography properties, and layout intent. It may depend on shared visual
 primitives such as `Color` and `Opacity`, but must not depend on Dioxus,
 browser APIs, CSS parsing, font engines, or a platform renderer.
 
 - Theme data is typed Rust data with explicit semantic roles.
 - Typography uses typed font weights, slant, alignment, and shared length values.
+- Layout uses typed flex direction, wrapping, alignment, distribution, and validated gaps.
+- Layout values describe intent; geometry calculation remains a separate capability.
 - Built-in light and dark palettes are defaults, not global mutable state.
 - Applications may construct custom themes and text styles.
 - Rendering adapters translate style values at the platform edge.

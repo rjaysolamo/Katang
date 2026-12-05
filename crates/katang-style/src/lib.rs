@@ -5,6 +5,11 @@
 
 use katang_visual::{Color, Opacity};
 
+mod layout;
+pub use layout::{
+    AlignItems, FlexDirection, FlexWrap, Gap, JustifyContent, LayoutError, LayoutStyle,
+};
+
 /// Units supported by a length.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LengthUnit {
