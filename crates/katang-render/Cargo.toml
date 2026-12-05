@@ -6,6 +6,10 @@ license.workspace = true
 rust-version.workspace = true
 description = "Backend-independent rendering contracts and deterministic CPU renderer for Katang"
 
+[[bench]]
+name = "cpu"
+harness = false
+
 [dependencies]
 katang-visual = { version = "0.1.0", path = "../katang-visual" }
 
