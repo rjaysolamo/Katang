@@ -195,17 +195,21 @@ mod tests {
     #[test]
     fn preserves_length_value_and_unit() -> Result<(), LengthError> {
         let length=Length::rem(1.25);
-        assert_eq!(length?, Length::new(1.25, LengthUnit::Rem)?);\n        Ok(())
+        assert_eq!(length?, Length::new(1.25, LengthUnit::Rem)?);
+        Ok(())
     }
     #[test]
     fn builds_edge_groups() -> Result<(), LengthError> {
-        let v=Length::px(8.0)?;\n        let h=Length::px(16.0)?;
+        let v=Length::px(8.0)?;
+        let h=Length::px(16.0)?;
         assert_eq!(Edges::all(v).left,v); assert_eq!(Edges::axes(v,h).top,v);
-        assert_eq!(Edges::axes(v,h).right,h);\n        Ok(())
+        assert_eq!(Edges::axes(v,h).right,h);
+        Ok(())
     }
     #[test]
     fn composes_typed_style_values() -> Result<(), LengthError> {
-        let pad=Length::px(12.0)?;\n        let radius=Length::rem(0.75)?;
+        let pad=Length::px(12.0)?;
+        let radius=Length::rem(0.75)?;
         let border=Border::new(Length::px(1.0)?,Color::BLACK,BorderStyle::Solid);
         let style=Style::new().background(Color::WHITE).foreground(Color::BLACK)
             .padding(Edges::all(pad)).border_radius(radius).border(border)
@@ -214,7 +218,8 @@ mod tests {
         assert_eq!(style.padding_value(),Some(Edges::all(pad)));
         assert_eq!(style.border_value(),Some(border));
         assert_eq!(style.opacity_value(),Some(Opacity::new(0.8)));
-        assert_eq!(style.display_value(),Some(Display::Flex));\n        Ok(())
+        assert_eq!(style.display_value(),Some(Display::Flex));
+        Ok(())
     }
     #[test]
     fn empty_style_has_no_overrides() {
