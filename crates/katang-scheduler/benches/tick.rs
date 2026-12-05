@@ -7,7 +7,7 @@
 //! same machine, toolchain, power profile, and build configuration.
 
 use std::hint::black_box;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use katang_core::AnimationConfig;
 use katang_easing::Ease;
@@ -16,8 +16,9 @@ use katang_tween::Tween;
 
 const FRAME_COUNT: u64 = 1_000;
 const ANIMATION_COUNTS: [usize; 3] = [100, 1_000, 10_000];
+const MEASURED_RUNS: usize = 5;
 
-fn benchmark_tick(animation_count: usize) {
+fn run_tick(animation_count: usize) -> Option<Duration> {
     let mut scheduler: Scheduler<Tween<f64>> = Scheduler::new();
 
     for index in 0..animation_count {
@@ -27,7 +28,7 @@ fn benchmark_tick(animation_count: usize) {
 
         if let Err(error) = scheduler.add(tween) {
             eprintln!("could not register benchmark animation: {error}");
-            return;
+            return None;
         }
     }
 
@@ -40,20 +41,35 @@ fn benchmark_tick(animation_count: usize) {
             black_box(sample);
         }));
     }
-    let elapsed = started.elapsed();
+    Some(started.elapsed())
+}
 
+fn benchmark_tick(animation_count: usize) {
+    let _ = run_tick(animation_count);
+    let mut durations = Vec::with_capacity(MEASURED_RUNS);
+
+    for _ in 0..MEASURED_RUNS {
+        let Some(elapsed) = run_tick(animation_count) else {
+            return;
+        };
+        durations.push(elapsed);
+    }
+
+    durations.sort_unstable();
+    let median = durations[MEASURED_RUNS / 2];
     let total_samples = FRAME_COUNT as u128 * animation_count as u128;
-    let nanos_per_frame = elapsed.as_nanos() as f64 / FRAME_COUNT as f64;
-    let nanos_per_animation = elapsed.as_nanos() as f64 / total_samples as f64;
+    let nanos_per_frame = median.as_nanos() as f64 / FRAME_COUNT as f64;
+    let nanos_per_animation = median.as_nanos() as f64 / total_samples as f64;
 
     println!(
-        "animations={animation_count:>5} frames={FRAME_COUNT:>4} \\
-         ns/frame={nanos_per_frame:>12.2} ns/animation={nanos_per_animation:>9.2}"
+        "animations={animation_count:>5} frames={FRAME_COUNT:>4} \
+         median_ns/frame={nanos_per_frame:>12.2} median_ns/animation={nanos_per_animation:>9.2}"
     );
 }
 
 fn main() {
     println!("KATANG scheduler tick baseline (release profile)");
+    println!("One warm-up run, then median of {MEASURED_RUNS} measured runs.");
     println!("Results are machine-specific; no pass/fail threshold is applied.");
 
     for animation_count in ANIMATION_COUNTS {

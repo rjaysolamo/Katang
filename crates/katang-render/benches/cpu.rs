@@ -6,7 +6,7 @@
 //! Results are machine-specific observations, not CI thresholds.
 
 use std::hint::black_box;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use katang_render::{CpuRenderer, DrawCommand, Rect, RenderBackend, RenderFrame, RenderSize};
 use katang_visual::Color;
@@ -14,13 +14,14 @@ use katang_visual::Color;
 const FRAME_COUNT: u64 = 120;
 const RECTANGLE_COUNTS: [usize; 3] = [10, 100, 500];
 const TARGET: RenderSize = RenderSize::new(640, 360);
+const MEASURED_RUNS: usize = 5;
 
-fn benchmark_render(rectangle_count: usize) {
+fn run_render(rectangle_count: usize) -> Option<Duration> {
     let mut renderer = match CpuRenderer::new(TARGET) {
         Ok(renderer) => renderer,
         Err(error) => {
             eprintln!("could not create CPU render target: {error}");
-            return;
+            return None;
         }
     };
 
@@ -50,21 +51,37 @@ fn benchmark_render(rectangle_count: usize) {
             }
             Err(error) => {
                 eprintln!("CPU render failed: {error}");
-                return;
+                return None;
             }
         }
     }
-    let elapsed = started.elapsed();
-    let nanos_per_frame = elapsed.as_nanos() as f64 / FRAME_COUNT as f64;
+    Some(started.elapsed())
+}
+
+fn benchmark_render(rectangle_count: usize) {
+    let _ = run_render(rectangle_count);
+    let mut durations = Vec::with_capacity(MEASURED_RUNS);
+
+    for _ in 0..MEASURED_RUNS {
+        let Some(elapsed) = run_render(rectangle_count) else {
+            return;
+        };
+        durations.push(elapsed);
+    }
+
+    durations.sort_unstable();
+    let median = durations[MEASURED_RUNS / 2];
+    let nanos_per_frame = median.as_nanos() as f64 / FRAME_COUNT as f64;
 
     println!(
-        "rectangles={rectangle_count:>4} frames={FRAME_COUNT:>3} ns/frame={nanos_per_frame:>12.2}"
+        "rectangles={rectangle_count:>4} frames={FRAME_COUNT:>3} median_ns/frame={nanos_per_frame:>12.2}"
     );
 }
 
 fn main() {
     println!("KATANG CPU renderer baseline (release profile)");
-    println!("Target: 640x360; results are machine-specific; no pass/fail threshold applies.");
+    println!("Target: 640x360; one warm-up run, then median of {MEASURED_RUNS} measured runs.");
+    println!("Results are machine-specific; no pass/fail threshold applies.");
 
     for rectangle_count in RECTANGLE_COUNTS {
         benchmark_render(rectangle_count);
