@@ -50,7 +50,7 @@ cargo bench -p katang-scheduler --bench tick
 
 The benchmark uses only the Rust standard library and existing workspace crates. It prepares the scheduler before timing, then measures repeated frame ticks at 100, 1,000, and 10,000 registered tweens. It reports elapsed nanoseconds per frame and per animation.
 
-Treat the output as a local comparison aid, not a portable performance claim or a CI threshold. Compare runs using the same machine, stable toolchain, release settings, and power profile. Do not use benchmark timings as correctness assertions.
+Each workload performs one warm-up run followed by five measured runs and reports the median. Setup is repeated outside each timed section where applicable. Treat the output as a local comparison aid, not a portable performance claim or a CI threshold. Compare runs using the same machine, stable toolchain, release settings, and power profile. Do not use benchmark timings as correctness assertions.
 
 ## WebAssembly check
 
@@ -140,7 +140,7 @@ Run the dependency-free CPU reference renderer baseline in the optimized benchma
 cargo bench -p katang-render --bench cpu
 ```
 
-The benchmark renders a fixed 640×360 target with 10, 100, and 500 filled rectangles over 120 frames. It reports average nanoseconds per frame. Compare only on the same machine, toolchain, build profile, and power conditions; the results are not correctness tests or CI thresholds.
+The benchmark renders a fixed 640×360 target with 10, 100, and 500 filled rectangles over 120 frames. It performs one warm-up run and reports median nanoseconds per frame across five measured runs. Compare only on the same machine, toolchain, build profile, and power conditions; the results are not correctness tests or CI thresholds.
 
 ### Typed tween and interpolation benchmark
 
@@ -150,5 +150,5 @@ Run the scalar and `Point2` sampling baseline in the optimized benchmark profile
 cargo bench -p katang-tween --bench sampling
 ```
 
-The benchmark runs 100,000 samples for each of four cases: scalar interpolation, `Point2` interpolation, eased scalar tween sampling, and eased `Point2` tween sampling. It reports average nanoseconds per sample. Compare only under the same machine, toolchain, build profile, and power conditions; results are not correctness tests or CI thresholds.
+The benchmark runs 100,000 samples for each of four cases: scalar interpolation, `Point2` interpolation, eased scalar tween sampling, and eased `Point2` tween sampling. It performs one warm-up run and reports median nanoseconds per sample across five measured runs. Compare only under the same machine, toolchain, build profile, and power conditions; results are not correctness tests or CI thresholds.
 
