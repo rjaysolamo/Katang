@@ -10,5 +10,8 @@ description = "Deterministic analytical spring physics for Scylla"
 scylla-core = { path = "../scylla-core", version = "0.1.0" }
 scylla-interpolate = { path = "../scylla-interpolate", version = "0.1.0" }
 
+[dev-dependencies]
+scylla-scheduler = { path = "../scylla-scheduler", version = "0.1.0" }
+
 [lints]
 workspace = true
