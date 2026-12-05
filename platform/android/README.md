@@ -100,12 +100,15 @@ contract, validates all rectangle geometry before issuing commands, preserves
 command order, and presents once after the frame. The renderer currently
 supports the shared clear and filled-rectangle commands.
 
-The host-testable lifecycle state machine is not yet wired into the EGL/GLES
-object. Safe surface recreation, resize integration, suspend/resume recovery,
-bounded asynchronous GPU completion, CPU/GPU pixel parity, and physical-device
-smoke testing remain follow-up work in M10. In particular, this initial
-renderer uses EGL buffer swapping synchronously; it must not be treated as a
-validated non-blocking Choreographer submission path.
+The host-testable lifecycle state machine is wired into the EGL/GLES renderer.
+The renderer supports resize, suspend/resume, and native-window replacement:
+a replacement EGL window surface is created and made current before the old
+surface and window reference are released. Surface replacement is rejected
+while a frame submission is outstanding and preserves the suspended state.
+The renderer still uses synchronous EGL buffer swapping; this is not an
+asynchronous GPU-completion path and must not be treated as a validated
+non-blocking Choreographer submission path. CPU/GPU pixel parity and
+physical-device smoke testing remain follow-up work in M10.
 
 ## Native-window ownership boundary
 
@@ -120,4 +123,7 @@ Dimensions are queried from Android in physical pixels and rejected when
 non-positive. A surface pointer must be live when passed to the unsafe
 acquisition boundary.
 
-This slice does not create EGL objects or issue GLES commands yet.
+The GLES renderer accepts a newly acquired NativeWindow through
+GlesRenderer::replace_window when Android reports a replacement native
+surface. The host remains responsible for forwarding the correct lifecycle
+event and acquiring the replacement window reference.
