@@ -74,8 +74,7 @@ impl NativeWindow {
             return Err(NativeWindowError::InvalidDimensions);
         }
         let width = u32::try_from(width).map_err(|_| NativeWindowError::DimensionsOutOfRange)?;
-        let height =
-            u32::try_from(height).map_err(|_| NativeWindowError::DimensionsOutOfRange)?;
+        let height = u32::try_from(height).map_err(|_| NativeWindowError::DimensionsOutOfRange)?;
         Ok(RenderSize::new(width, height))
     }
 }
