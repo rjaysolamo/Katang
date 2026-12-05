@@ -1,23 +1,21 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 #![deny(missing_docs)]
-//! iOS CADisplayLink integration for KATANG's platform-neutral runtime.
+//! Rust-native iOS CADisplayLink integration for KATANG's platform-neutral runtime.
 //!
-//! The Objective-C shim owns the display-link target and invokes one Rust
-//! callback on the main run loop. All unsafe FFI is confined to this crate.
+//! Objective-C runtime interaction is implemented in Rust through the objc2
+//! bindings. All platform-specific unsafe code remains confined to this crate.
 
 use std::fmt;
-
-use katang_runtime::RuntimeError;
 
 /// Errors returned by the iOS display-link adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FrameAdapterError {
-    /// The Objective-C display-link target could not be created.
-    DisplayLinkUnavailable,
+    /// The adapter was created or used outside the iOS main thread.
+    WrongThread,
     /// Core Animation supplied an invalid or out-of-range timestamp.
     InvalidTimestamp,
     /// The shared runtime rejected a frame timestamp.
-    Runtime(RuntimeError),
+    Runtime(katang_runtime::RuntimeError),
     /// The adapter state mutex was poisoned.
     StatePoisoned,
 }
@@ -25,9 +23,7 @@ pub enum FrameAdapterError {
 impl fmt::Display for FrameAdapterError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::DisplayLinkUnavailable => {
-                formatter.write_str("CADisplayLink target could not be created")
-            }
+            Self::WrongThread => formatter.write_str("iOS frame adapter requires the main thread"),
             Self::InvalidTimestamp => {
                 formatter.write_str("CADisplayLink supplied an invalid timestamp")
             }
@@ -59,26 +55,108 @@ pub fn timestamp_to_nanos(seconds: f64) -> Result<u64, FrameAdapterError> {
 #[cfg(target_os = "ios")]
 mod ios {
     use super::*;
+    use std::cell::Cell;
     use std::ffi::c_void;
     use std::marker::PhantomData;
     use std::panic::{catch_unwind, AssertUnwindSafe};
-    use std::ptr::NonNull;
     use std::rc::Rc;
     use std::sync::Mutex;
 
     use katang_render::FrameTimestamp;
     use katang_runtime::{FrameCallback, NativeRuntime, RuntimeState};
+    use objc2::rc::Retained;
+    use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass};
+    use objc2_foundation::{NSObject, NSRunLoop, NSRunLoopCommonModes, NSThread};
+    use objc2_quartz_core::CADisplayLink;
 
     type NativeFrameCallback = unsafe extern "C" fn(f64, *mut c_void) -> i32;
 
-    unsafe extern "C" {
-        fn katang_display_link_create(
-            callback: Option<NativeFrameCallback>,
+    struct TargetIvars {
+        callback: Cell<Option<NativeFrameCallback>>,
+        context: Cell<*mut c_void>,
+    }
+
+    define_class!(
+        #[unsafe(super(NSObject))]
+        #[ivars = TargetIvars]
+        struct DisplayLinkTarget;
+
+        impl DisplayLinkTarget {
+            #[unsafe(method(displayLinkDidFire:))]
+            fn display_link_did_fire(&self, sender: &CADisplayLink) {
+                let Some(callback) = self.ivars().callback.get() else {
+                    sender.setPaused(true);
+                    return;
+                };
+
+                // SAFETY: The adapter keeps the callback context alive until
+                // this target is cleared and the display link is invalidated.
+                let keep_running = unsafe {
+                    callback(sender.targetTimestamp(), self.ivars().context.get())
+                };
+                sender.setPaused(keep_running == 0);
+            }
+        }
+    );
+
+    impl DisplayLinkTarget {
+        fn new(callback: NativeFrameCallback, context: *mut c_void) -> Retained<Self> {
+            let allocated = Self::alloc().set_ivars(TargetIvars {
+                callback: Cell::new(Some(callback)),
+                context: Cell::new(context),
+            });
+
+            // SAFETY: NSObject is the declared superclass and init is its
+            // designated initializer for this plain target object.
+            unsafe { msg_send![super(allocated), init] }
+        }
+    }
+
+    struct NativeDisplayLink {
+        target: Retained<DisplayLinkTarget>,
+        link: Retained<CADisplayLink>,
+    }
+
+    impl NativeDisplayLink {
+        fn new(
+            callback: NativeFrameCallback,
             context: *mut c_void,
-        ) -> *mut c_void;
-        fn katang_display_link_set_paused(handle: *mut c_void, paused: bool);
-        fn katang_display_link_invalidate(handle: *mut c_void);
-        fn katang_display_link_destroy(handle: *mut c_void);
+        ) -> Result<Self, FrameAdapterError> {
+            if !NSThread::isMainThread_class() {
+                return Err(FrameAdapterError::WrongThread);
+            }
+
+            let target = DisplayLinkTarget::new(callback, context);
+            let link = unsafe {
+                // SAFETY: target implements the exact selector and parameter
+                // signature registered below.
+                CADisplayLink::displayLinkWithTarget_selector(
+                    target.as_ref(),
+                    sel!(displayLinkDidFire:),
+                )
+            };
+            let run_loop = NSRunLoop::mainRunLoop();
+
+            // SAFETY: This method is called only on the main thread, and
+            // Foundation exposes this process-wide run-loop mode as a valid
+            // static constant.
+            let common_modes = unsafe { NSRunLoopCommonModes };
+            // SAFETY: The display link and run loop are valid retained objects.
+            unsafe { link.addToRunLoop_forMode(&run_loop, common_modes) };
+            link.setPaused(true);
+
+            Ok(Self { target, link })
+        }
+
+        fn set_paused(&self, paused: bool) {
+            self.link.setPaused(paused);
+        }
+
+        fn invalidate(&self) {
+            self.target.ivars().callback.set(None);
+            self.target.ivars().context.set(std::ptr::null_mut());
+            self.link.invalidate();
+        }
     }
 
     struct AdapterState<C> {
@@ -92,7 +170,7 @@ mod ios {
     /// intentionally neither Send nor Sync. The host remains responsible for
     /// mapping application lifecycle events to the lifecycle methods below.
     pub struct IosFrameAdapter<C> {
-        handle: NonNull<c_void>,
+        native: NativeDisplayLink,
         state: Box<Mutex<AdapterState<C>>>,
         invalidated: bool,
         _main_thread: PhantomData<Rc<()>>,
@@ -109,15 +187,10 @@ mod ios {
                 last_error: None,
             }));
             let context = (&mut *state as *mut Mutex<AdapterState<C>>).cast::<c_void>();
-
-            // SAFETY: the Objective-C shim retains its target and registers it
-            // on the main run loop. The boxed state remains at a stable address
-            // until Drop invalidates the display link and releases the target.
-            let raw = unsafe { katang_display_link_create(Some(dispatch_frame::<C>), context) };
-            let handle = NonNull::new(raw).ok_or(FrameAdapterError::DisplayLinkUnavailable)?;
+            let native = NativeDisplayLink::new(dispatch_frame::<C>, context)?;
 
             Ok(Self {
-                handle,
+                native,
                 state,
                 invalidated: false,
                 _main_thread: PhantomData,
@@ -151,9 +224,7 @@ mod ios {
         pub fn stop(&mut self) -> Result<(), FrameAdapterError> {
             self.update(|runtime| runtime.stop(), false)?;
             if !self.invalidated {
-                // SAFETY: handle is owned by this adapter and invalidation is
-                // performed on the same main thread as creation and callbacks.
-                unsafe { katang_display_link_invalidate(self.handle.as_ptr()) };
+                self.native.invalidate();
                 self.invalidated = true;
             }
             Ok(())
@@ -201,9 +272,7 @@ mod ios {
             };
 
             if !self.invalidated {
-                // SAFETY: the handle is valid until Drop and this method is
-                // only available on the adapter's creating thread.
-                unsafe { katang_display_link_set_paused(self.handle.as_ptr(), !requested) };
+                self.native.set_paused(!requested);
             }
 
             Ok(result)
@@ -212,10 +281,10 @@ mod ios {
 
     impl<C> Drop for IosFrameAdapter<C> {
         fn drop(&mut self) {
-            // SAFETY: Drop runs on the creating thread because the adapter is
-            // !Send. The shim invalidates the run-loop callback before the
-            // boxed callback context is released.
-            unsafe { katang_display_link_destroy(self.handle.as_ptr()) };
+            if !self.invalidated {
+                self.native.invalidate();
+                self.invalidated = true;
+            }
         }
     }
 
@@ -229,8 +298,8 @@ mod ios {
 
         let result = catch_unwind(AssertUnwindSafe(|| {
             // SAFETY: context points to the stable boxed mutex allocated in
-            // IosFrameAdapter::new; it remains alive until display-link
-            // invalidation and destruction on the main run loop.
+            // IosFrameAdapter::new; it remains alive until Drop invalidates
+            // the display link on the main run loop.
             let state = unsafe { &*context.cast::<Mutex<AdapterState<C>>>() };
             let mut state = match state.lock() {
                 Ok(state) => state,

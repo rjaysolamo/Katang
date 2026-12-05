@@ -1,29 +1,27 @@
 # KATANG iOS display-link adapter
 
 This package connects Apple's CADisplayLink to KATANG's platform-neutral
-NativeRuntime. It is a separate Cargo workspace under platform/ios and is not
-a member of the root workspace.
+NativeRuntime. The adapter implementation is Rust-only and lives in this
+separate Cargo workspace under platform/ios.
 
 ## Platform requirements
 
 - iOS deployment baseline for this adapter: iOS 13.0 or later.
 - Native callback thread: the iOS main run loop.
-- Frame source: QuartzCore CADisplayLink.
+- Frame source: QuartzCore CADisplayLink through the objc2 Rust bindings.
 - Frame timestamp: CADisplayLink.targetTimestamp, converted from seconds to
   nanoseconds with finite, non-negative, and range validation.
 - Rust: 1.85 or newer for this standalone package.
 - Build tools: Xcode command-line tools and an Apple iOS target.
 
-The adapter uses targetTimestamp because Apple documents it as the time at
-which the upcoming frame is displayed. It does not use Date, wall-clock time,
-or a synthetic frame counter.
+The adapter uses targetTimestamp because Apple documents it as the time
+at which the upcoming frame is displayed. It does not use Date, wall-clock
+time, or a synthetic frame counter.
 
 ## Lifecycle
 
 Create the adapter on the main thread. It registers one paused display link
 with the main run loop in common modes.
-
-Map host lifecycle events as follows:
 
 | Host event | Adapter call |
 | --- | --- |
@@ -75,14 +73,18 @@ controlled by FrameCallback.
 
 ## Safety and ownership boundary
 
-The Objective-C shim owns the CADisplayLink target. It retains the target for
-the lifetime of the display link, invalidates it before releasing the Rust
-callback context, and dispatches callbacks only on the main run loop.
+The Objective-C runtime target class and CADisplayLink calls are declared and
+implemented in Rust through objc2, objc2-foundation, and objc2-quartz-core.
+There are no Objective-C, Swift, C, or C++ source files and no build-script
+compiler step.
 
-The Rust adapter is deliberately !Send and !Sync. Create, use, and drop it on
-the main thread. The boxed runtime state remains at a stable address until
-the display link is invalidated and destroyed. Unsafe FFI is confined to this
-package; the root KATANG workspace remains unsafe_code = forbid.
+The Rust adapter retains both the callback target and CADisplayLink. The
+target clears its callback and context before invalidation, and the adapter
+keeps its boxed callback state alive until Drop has invalidated the display
+link. The adapter is deliberately !Send and !Sync. Create, use, and drop it
+on the main thread.
 
-The adapter does not own UIKit lifecycle, views, input, Metal rendering, or a
-public C ABI. No physical-device test is claimed by cross-compilation CI.
+Unsafe runtime interaction is confined to this package; the root KATANG
+workspace remains unsafe_code = forbid. The adapter does not own UIKit
+lifecycle, views, input, Metal rendering, or a public C ABI. No physical-device
+test is claimed by cross-compilation CI.
