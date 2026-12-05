@@ -5,8 +5,12 @@
 
 use katang_visual::{Color, Opacity};
 
+mod component;
 mod layout;
 mod responsive;
+pub use component::{
+    ButtonStyle, ButtonVariant, CardStyle, ComponentStyle, InputState, InputStyle,
+};
 pub use layout::{
     AlignItems, FlexDirection, FlexWrap, Gap, JustifyContent, LayoutError, LayoutStyle,
 };
