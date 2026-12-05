@@ -86,6 +86,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "katang-transform"
+version = "0.1.0"
+dependencies = [
+ "katang-interpolate",
+]
+
+[[package]]
 name = "katang-tween"
 version = "0.1.0"
 dependencies = [
