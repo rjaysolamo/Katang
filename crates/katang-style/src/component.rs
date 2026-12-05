@@ -78,6 +78,34 @@ impl ComponentStyle {
         self
     }
 
+    /// Overlays populated style groups and their properties onto this bundle.
+    ///
+    /// The current bundle is the base. Populated groups in `overrides`
+    /// replace matching properties while preserving unspecified base values.
+    #[must_use]
+    pub fn overlay(self, overrides: Self) -> Self {
+        Self {
+            style: match (self.style, overrides.style) {
+                (Some(base), Some(overlay)) => Some(base.overlay(overlay)),
+                (Some(base), None) => Some(base),
+                (None, Some(overlay)) => Some(overlay),
+                (None, None) => None,
+            },
+            text: match (self.text, overrides.text) {
+                (Some(base), Some(overlay)) => Some(base.overlay(overlay)),
+                (Some(base), None) => Some(base),
+                (None, Some(overlay)) => Some(overlay),
+                (None, None) => None,
+            },
+            layout: match (self.layout, overrides.layout) {
+                (Some(base), Some(overlay)) => Some(base.overlay(overlay)),
+                (Some(base), None) => Some(base),
+                (None, Some(overlay)) => Some(overlay),
+                (None, None) => None,
+            },
+        }
+    }
+
     /// Returns the container style, if configured.
     #[must_use]
     pub const fn style_value(&self) -> Option<Style> {
@@ -245,6 +273,42 @@ mod tests {
                 .and_then(|text| text.align_value()),
             Some(TextAlign::Start)
         );
+    }
+
+    #[test]
+    fn component_overlay_merges_groups_and_nested_properties() {
+        let base = ComponentStyle::new()
+            .style(Style::new().display(Display::Block).foreground(crate::Color::BLACK))
+            .text(TextStyle::new().align(TextAlign::Start));
+        let overlay = ComponentStyle::new()
+            .style(Style::new().display(Display::Flex))
+            .layout(LayoutStyle::new().direction(FlexDirection::Row));
+        let combined = base.overlay(overlay);
+
+        assert_eq!(
+            combined.style_value().and_then(|style| style.display_value()),
+            Some(Display::Flex)
+        );
+        assert_eq!(
+            combined.style_value().and_then(|style| style.foreground_value()),
+            Some(crate::Color::BLACK)
+        );
+        assert_eq!(
+            combined.text_value().and_then(|text| text.align_value()),
+            Some(TextAlign::Start)
+        );
+        assert_eq!(
+            combined.layout_value().and_then(|layout| layout.direction_value()),
+            Some(FlexDirection::Row)
+        );
+    }
+
+    #[test]
+    fn empty_component_overlay_preserves_the_base() {
+        let base = ComponentStyle::new()
+            .style(Style::new().display(Display::Flex))
+            .text(TextStyle::new().align(TextAlign::Center));
+        assert_eq!(base.overlay(ComponentStyle::new()), base);
     }
 
     #[test]
