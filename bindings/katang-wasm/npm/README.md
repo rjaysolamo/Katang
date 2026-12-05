@@ -32,7 +32,7 @@ The build generates the wasm-bindgen package under `pkg/` and TypeScript output 
 ```ts
 import { KatangTween } from "@katang/wasm";
 
-const tween = await KatangTween.create({
+const tween = KatangTween.create({
   from: 0,
   to: 320,
   durationMs: 600,
