@@ -39,6 +39,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
+| `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
 
 ## Quick start
 
@@ -72,6 +73,7 @@ cargo run -p katang-tween --example basic_tween
 cargo run -p katang-scheduler --example basic_scheduler
 cargo run -p katang-spring --example basic_spring
 cargo run -p katang-keyframes --example basic_keyframes
+cargo run -p katang-render --example cpu_frame
 ```
 
 ## Modern motion
@@ -117,6 +119,31 @@ assert_eq!(glow.intensity, 0.8);
 
 Color channels and opacity are normalized. Blur, shadow, and glow dimensions are finite and non-negative. Linear gradients validate their ordered stops.
 
+## Rendering foundation
+
+The `katang-render` crate defines backend-independent draw commands and a deterministic CPU reference renderer. The first version supports target clearing, filled rectangles, clipping, and straight-alpha RGBA compositing.
+
+The host owns its event loop and supplies monotonic frame timestamps through the `FrameDriver` contract. Katang does not create threads, timers, windows, or platform event loops.
+
+```rust
+use katang_render::{
+    CpuRenderer, DrawCommand, Rect, RenderBackend, RenderFrame, RenderSize,
+};
+use katang_visual::Color;
+
+let mut renderer = CpuRenderer::new(RenderSize::new(320, 200))?;
+let mut frame = RenderFrame::new();
+frame.push(DrawCommand::Clear(Color::BLACK));
+frame.push(DrawCommand::FillRect {
+    rect: Rect::new(20.0, 20.0, 120.0, 80.0),
+    color: Color::new(0.2, 0.6, 1.0, 0.85),
+});
+let output = renderer.render(&frame)?;
+assert_eq!(output.size().width, 320);
+```
+
+The CPU backend is a correctness baseline, not a performance renderer. GPU acceleration and native surface integration remain later milestones.
+
 ## 3D transforms
 
 The `katang-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
@@ -154,6 +181,7 @@ bash tools/katang.sh check
 bash tools/katang.sh example
 bash tools/katang.sh scheduler-example
 bash tools/katang.sh spring-example
+bash tools/katang.sh render-example
 ```
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.

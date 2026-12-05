@@ -11,6 +11,7 @@ members = [
     "crates/katang-spring",
     "crates/katang-keyframes",
     "crates/katang-visual",
+    "crates/katang-render",
 ]
 default-members = [
     "crates/katang-core",
@@ -23,6 +24,7 @@ default-members = [
     "crates/katang-spring",
     "crates/katang-keyframes",
     "crates/katang-visual",
+    "crates/katang-render",
 ]
 
 [workspace.package]

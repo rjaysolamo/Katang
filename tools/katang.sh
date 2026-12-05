@@ -73,6 +73,9 @@ case "$command" in
     spring-example)
         cargo run -p katang-spring --example basic_spring
         ;;
+    render-example)
+        cargo run -p katang-render --example cpu_frame
+        ;;
     help|-h|--help)
         usage
         ;;
