@@ -25,7 +25,11 @@ impl TransitionSpec {
     #[must_use]
     pub fn new(duration_ms: f64, ease: Ease) -> Self {
         Self {
-            duration_ms: if duration_ms.is_finite() { duration_ms.max(0.0) } else { 0.0 },
+            duration_ms: if duration_ms.is_finite() {
+                duration_ms.max(0.0)
+            } else {
+                0.0
+            },
             delay_ms: 0.0,
             ease,
         }
@@ -34,21 +38,31 @@ impl TransitionSpec {
     /// Sets a non-negative finite delay before the transition starts.
     #[must_use]
     pub fn with_delay(mut self, delay_ms: f64) -> Self {
-        self.delay_ms = if delay_ms.is_finite() { delay_ms.max(0.0) } else { 0.0 };
+        self.delay_ms = if delay_ms.is_finite() {
+            delay_ms.max(0.0)
+        } else {
+            0.0
+        };
         self
     }
 
     /// Returns the transition duration in milliseconds.
     #[must_use]
-    pub const fn duration_ms(self) -> f64 { self.duration_ms }
+    pub const fn duration_ms(self) -> f64 {
+        self.duration_ms
+    }
 
     /// Returns the delay in milliseconds.
     #[must_use]
-    pub const fn delay_ms(self) -> f64 { self.delay_ms }
+    pub const fn delay_ms(self) -> f64 {
+        self.delay_ms
+    }
 
     /// Returns the easing curve.
     #[must_use]
-    pub const fn ease(self) -> Ease { self.ease }
+    pub const fn ease(self) -> Ease {
+        self.ease
+    }
 
     fn animation_config(self) -> AnimationConfig {
         AnimationConfig::new(self.duration_ms).with_delay(self.delay_ms)
@@ -58,7 +72,7 @@ impl TransitionSpec {
 /// An invalid component transition operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransitionError {
-    /// Transition timestamps must be finite monotonic values.
+    /// Retarget timestamps must be finite values; callers supply them monotonically.
     NonFiniteTimestamp,
 }
 
@@ -90,31 +104,47 @@ impl<T: Interpolate> StyleTransition<T> {
 
     /// Returns the transition's current animation state.
     #[must_use]
-    pub fn state(&self) -> AnimationState { self.tween.state() }
+    pub fn state(&self) -> AnimationState {
+        self.tween.state()
+    }
 
     /// Returns the configured transition specification.
     #[must_use]
-    pub const fn spec(&self) -> TransitionSpec { self.spec }
+    pub const fn spec(&self) -> TransitionSpec {
+        self.spec
+    }
 
     /// Returns the most recently sampled value, or the initial value before sampling.
     #[must_use]
-    pub const fn current_value(&self) -> T { self.current }
+    pub const fn current_value(&self) -> T {
+        self.current
+    }
 
     /// Returns the transition's target value.
     #[must_use]
-    pub const fn target_value(&self) -> T { self.to }
+    pub const fn target_value(&self) -> T {
+        self.to
+    }
 
     /// Starts the transition at a caller-provided monotonic timestamp.
-    pub fn play(&mut self, now_ms: f64) { self.tween.play(now_ms); }
+    pub fn play(&mut self, now_ms: f64) {
+        self.tween.play(now_ms);
+    }
 
     /// Pauses the transition while preserving its progress.
-    pub fn pause(&mut self, now_ms: f64) { self.tween.pause(now_ms); }
+    pub fn pause(&mut self, now_ms: f64) {
+        self.tween.pause(now_ms);
+    }
 
     /// Resumes a paused transition.
-    pub fn resume(&mut self, now_ms: f64) { self.tween.resume(now_ms); }
+    pub fn resume(&mut self, now_ms: f64) {
+        self.tween.resume(now_ms);
+    }
 
     /// Cancels the transition.
-    pub fn cancel(&mut self) { self.tween.cancel(); }
+    pub fn cancel(&mut self) {
+        self.tween.cancel();
+    }
 
     /// Resets the transition to its initial idle state.
     pub fn reset(&mut self) {
@@ -157,11 +187,15 @@ impl<T: Interpolate> StyleTransition<T> {
 
     /// Returns the value from which the current transition began.
     #[must_use]
-    pub const fn from(&self) -> T { self.from }
+    pub const fn from(&self) -> T {
+        self.from
+    }
 
     /// Returns the transition's target value.
     #[must_use]
-    pub const fn to(&self) -> T { self.to }
+    pub const fn to(&self) -> T {
+        self.to
+    }
 }
 
 #[cfg(test)]
