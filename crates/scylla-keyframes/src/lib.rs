@@ -139,8 +139,12 @@ impl<T: Interpolate> KeyframeTrack<T> {
 
     /// Pauses the track while preserving its elapsed time.
     pub fn pause(&mut self, now_ms: f64) {
-        if now_ms.is_finite() && self.state == AnimationState::Running {
+        if now_ms.is_finite()
+            && self.state == AnimationState::Running
+            && self.last_tick_ms.is_none_or(|last| now_ms >= last)
+        {
             self.paused_at_ms = Some(now_ms);
+            self.last_tick_ms = Some(now_ms);
             self.state = AnimationState::Paused;
         }
     }
@@ -156,6 +160,7 @@ impl<T: Interpolate> KeyframeTrack<T> {
                 return;
             }
             self.paused_total_ms += now_ms - paused_at;
+            self.last_tick_ms = Some(now_ms);
         }
         self.state = AnimationState::Running;
     }
