@@ -8,7 +8,6 @@ description = "Deterministic timeline primitives for Scylla"
 
 [dependencies]
 scylla-core = { version = "0.1.0", path = "../scylla-core" }
-scylla-core = { path = "../scylla-core", version = "0.1.0" }
 
 [lints]
 workspace = true
