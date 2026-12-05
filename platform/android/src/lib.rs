@@ -53,7 +53,11 @@ mod android {
         // the current Looper thread. The callback uses a registry token rather
         // than a borrowed pointer, and Android dispatches it as a one-shot.
         unsafe {
-            ndk_sys::AChoreographer_postFrameCallback64(raw.as_ptr(), Some(dispatch_frame), data);
+            ndk_sys::AChoreographer_postFrameCallback64(
+                raw.as_ptr(),
+                Some(dispatch_frame),
+                data,
+            );
         }
 
         Ok(FrameCallbackId(id))
@@ -86,9 +90,15 @@ mod android {
     impl std::fmt::Display for ChoreographerError {
         fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
             match self {
-                Self::Unavailable => formatter.write_str("Choreographer is unavailable on this thread"),
-                Self::CallbackIdsExhausted => formatter.write_str("frame callback identifiers exhausted"),
-                Self::RegistryPoisoned => formatter.write_str("frame callback registry is poisoned"),
+                Self::Unavailable => {
+                    formatter.write_str("Choreographer is unavailable on this thread")
+                }
+                Self::CallbackIdsExhausted => {
+                    formatter.write_str("frame callback identifiers exhausted")
+                }
+                Self::RegistryPoisoned => {
+                    formatter.write_str("frame callback registry is poisoned")
+                }
             }
         }
     }
@@ -161,7 +171,9 @@ mod android {
             match self {
                 Self::Choreographer(error) => std::fmt::Display::fmt(error, formatter),
                 Self::Runtime(error) => std::fmt::Display::fmt(error, formatter),
-                Self::NegativeTimestamp => formatter.write_str("Android supplied a negative frame timestamp"),
+                Self::NegativeTimestamp => {
+                    formatter.write_str("Android supplied a negative frame timestamp")
+                }
                 Self::StatePoisoned => formatter.write_str("Android frame adapter state is poisoned"),
             }
         }
@@ -404,7 +416,7 @@ mod android {
 
         if let Some(callback) = callback {
             // A Rust panic must never unwind across Android's C callback ABI.
-            let _ = catch_unwind(AssertUnwindSafe(|| callback(frame_time_nanos)));
+            drop(catch_unwind(AssertUnwindSafe(|| callback(frame_time_nanos))));
         }
     }
 }
