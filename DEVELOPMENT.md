@@ -131,3 +131,13 @@ cargo build -p katang-wasm --target wasm32-unknown-unknown --release
 ```
 
 Then run `cargo audit`, `cargo deny check`, and `cargo machete` if dependencies or manifests changed.
+
+### CPU renderer benchmark
+
+Run the dependency-free CPU reference renderer baseline in the optimized benchmark profile:
+
+```bash
+cargo bench -p katang-render --bench cpu
+```
+
+The benchmark renders a fixed 640×360 target with 10, 100, and 500 filled rectangles over 120 frames. It reports average nanoseconds per frame. Compare only on the same machine, toolchain, build profile, and power conditions; the results are not correctness tests or CI thresholds.
