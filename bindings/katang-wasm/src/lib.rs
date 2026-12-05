@@ -79,7 +79,7 @@ impl WasmTween {
         validate_finite(to, "to")?;
         validate_non_negative(duration_ms, "duration_ms")?;
         validate_non_negative(delay_ms, "delay_ms")?;
-        let ease = parse_ease(easing)?;
+        let ease = parse_ease(easing).ok_or_else(|| JsValue::from_str("unsupported easing name"))?;
         let config = AnimationConfig::new(duration_ms).with_delay(delay_ms);
         Ok(Self { inner: Tween::new(from, to, config).with_ease(ease) })
     }
@@ -145,7 +145,7 @@ fn state_name(state: AnimationState) -> &'static str {
     }
 }
 
-fn parse_ease(name: &str) -> Result<Ease, JsValue> {
+fn parse_ease(name: &str) -> Option<Ease> {
     let ease = match name {
         "linear" => Ease::Linear,
         "in-quad" => Ease::InQuad,
@@ -178,10 +178,10 @@ mod tests {
 
     #[test]
     fn maps_public_easing_names() {
-        assert_eq!(parse_ease("linear").expect("linear"), Ease::Linear);
-        assert_eq!(parse_ease("in-out-cubic").expect("cubic"), Ease::InOutCubic);
-        assert_eq!(parse_ease("out-bounce").expect("bounce"), Ease::OutBounce);
-        assert!(parse_ease("unknown").is_err());
+        assert_eq!(parse_ease("linear"), Some(Ease::Linear));
+        assert_eq!(parse_ease("in-out-cubic"), Some(Ease::InOutCubic));
+        assert_eq!(parse_ease("out-bounce"), Some(Ease::OutBounce));
+        assert_eq!(parse_ease("unknown"), None);
     }
 
     #[test]
