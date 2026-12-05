@@ -23,7 +23,9 @@ pub enum FrameAdapterError {
 impl fmt::Display for FrameAdapterError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::WrongThread => formatter.write_str("iOS frame adapter requires the main thread"),
+            Self::WrongThread => {
+                formatter.write_str("iOS frame adapter requires the main thread")
+            }
             Self::InvalidTimestamp => {
                 formatter.write_str("CADisplayLink supplied an invalid timestamp")
             }
