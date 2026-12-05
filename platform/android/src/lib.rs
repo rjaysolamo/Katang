@@ -33,10 +33,21 @@ mod android {
         callback: impl FnOnce(i64) + Send + 'static,
     ) -> Result<FrameCallbackId, ChoreographerError> {
         let id = NEXT_CALLBACK_ID
-            .try_update(Ordering::Relaxed, Ordering::Relaxed, |current| {
-                current.checked_add(1)
-            })
-            .map_err(|_| ChoreographerError::CallbackIdsExhausted)?;
+            .load(Ordering::Relaxed);
+        let id = loop {
+            let next = id
+                .checked_add(1)
+                .ok_or(ChoreographerError::CallbackIdsExhausted)?;
+            match NEXT_CALLBACK_ID.compare_exchange_weak(
+                id,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => break id,
+                Err(actual) => id = actual,
+            }
+        };
         let raw = choreographer as *mut ndk_sys::AChoreographer;
         let raw = NonNull::new(raw).ok_or(ChoreographerError::Unavailable)?;
 
