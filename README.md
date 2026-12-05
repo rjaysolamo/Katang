@@ -40,7 +40,8 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
-| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |\n| `katang-style` | Typed styling primitives and semantic light/dark themes |
+| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
+| `katang-style` | Typed styling primitives and semantic light/dark themes |
 
 ## Quick start
 
@@ -87,7 +88,11 @@ custom palettes and translate them at their rendering boundary.
 This is a styling model, not a layout engine or a promise that a host platform
 does not use its own styling technology.
 
-## Rust-native typography\n\nThe `katang-style` crate also models text presentation with typed font weight, font style, size, line height, letter spacing, color, and alignment values. These are renderer-independent properties; font loading, shaping, and glyph rasterization belong to a rendering backend.\n\n## Modern motion
+## Rust-native typography
+
+The `katang-style` crate also models text presentation with typed font weight, font style, size, line height, letter spacing, color, and alignment values. These are renderer-independent properties; font loading, shaping, and glyph rasterization belong to a rendering backend.
+
+## Modern motion
 
 KATANG includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds, such as opacity.
 
