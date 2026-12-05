@@ -31,6 +31,7 @@ impl std::fmt::Display for SchedulerError {
 
 impl std::error::Error for SchedulerError {}
 
+#[derive(Debug)]
 struct Entry<T> {
     handle: AnimationHandle,
     animation: T,
