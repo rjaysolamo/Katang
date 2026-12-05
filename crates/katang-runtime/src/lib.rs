@@ -222,7 +222,10 @@ where
 
 #[cfg(test)]
 mod tests {
-    use super::{FrameCallback, FrameStep, NativeRuntime, RuntimeError, RuntimeState};
+    use super::{
+        FrameCallback, FrameStep, NativeRuntime, RuntimeError, RuntimeState, ScheduledRuntime,
+    };
+    use katang_core::{Animation, AnimationConfig};
     use katang_render::FrameTimestamp;
 
     #[derive(Debug, Default)]
@@ -236,6 +239,64 @@ mod tests {
             self.steps.push(step);
             self.keep_running
         }
+    }
+
+    #[test]
+    fn scheduled_runtime_advances_animations_and_stops_when_complete() {
+        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
+            samples.push(frame.progress);
+        }));
+        let mut samples = Vec::new();
+        let handle = runtime
+            .callback_mut()
+            .scheduler_mut()
+            .add(Animation::new(AnimationConfig::new(100.0)))
+            .expect("animation handle");
+        runtime
+            .callback_mut()
+            .scheduler_mut()
+            .play(&handle, 0.0)
+            .expect("animation starts");
+
+        runtime.start();
+        assert!(runtime
+            .on_frame(FrameTimestamp::from_nanos(50_000_000))
+            .expect("first frame"));
+        assert!(!runtime
+            .on_frame(FrameTimestamp::from_nanos(100_000_000))
+            .expect("completion frame"));
+        assert_eq!(samples, [0.5, 1.0]);
+        assert!(!runtime.frame_requested());
+    }
+
+    #[test]
+    fn scheduled_runtime_keeps_delayed_animations_alive() {
+        let mut samples = Vec::new();
+        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
+            samples.push(frame.progress);
+        }));
+        let handle = runtime
+            .callback_mut()
+            .scheduler_mut()
+            .add(Animation::new(
+                AnimationConfig::new(100.0).with_delay(25.0),
+            ))
+            .expect("animation handle");
+        runtime
+            .callback_mut()
+            .scheduler_mut()
+            .play(&handle, 0.0)
+            .expect("animation starts");
+
+        runtime.start();
+        assert!(runtime
+            .on_frame(FrameTimestamp::from_nanos(10_000_000))
+            .expect("delayed frame"));
+        assert!(samples.is_empty());
+        assert!(runtime
+            .on_frame(FrameTimestamp::from_nanos(75_000_000))
+            .expect("active frame"));
+        assert_eq!(samples, [0.5]);
     }
 
     #[test]
