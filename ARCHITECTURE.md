@@ -83,3 +83,29 @@ Each milestone should ship in a reviewable PR with tests and docs. GPU accelerat
 4. Engine emits typed values.
 5. Renderer batches and applies values to DOM, Canvas, native UI, or GPU resources.
 6. Runtime requests another frame only while active work remains.
+3. Runtime samples the shared engine with a monotonic timestamp.
+4. Engine emits typed values and completion state.
+5. Adapter batches and applies updates to the target renderer.
+6. Runtime stops requesting frames when no active work remains.
+
+## Phase plan
+
+1. **M1 — Motion foundation:** easing, interpolation, typed tweens, and timelines.
+2. **M2 — Animation scheduler:** stable handles, lifecycle operations, and shared deterministic ticking.
+3. **M3 — Spring physics:** analytical underdamped, critically damped, and overdamped motion for typed values.
+4. **M4 — Advanced keyframes:** keyframe tracks, repeat/reverse, and composition.
+5. **M5 — WebAssembly SDK:** stable JavaScript/TypeScript-facing API and package.
+6. **M6 — Browser runtime:** requestAnimationFrame driver, DOM/CSS adapters, and browser tests.
+7. **M7 — Native platform support:** native frame drivers and bindings for iOS and Android.
+8. **M8 — Performance and v1.0:** profiling, benchmarks, API stabilization, and release readiness.
+
+Each milestone builds on the shared Rust engine. Platform runtimes and rendering adapters must consume the same animation semantics rather than reimplementing them.
+
+## Cross-platform correctness
+
+- Hosts supply monotonic timestamps; wall-clock time is never used for frame progression.
+- A given input timestamp sequence must produce the same sampled values on every platform.
+- Pause/resume and cancellation semantics stay in the shared core.
+- Rendering adapters must not mutate tween timing or easing.
+- Platform lifecycle events must explicitly pause, resume, or cancel runtime work.
+- Tests should cover native Rust behavior first, then WASM/browser and device-level behavior.

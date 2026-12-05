@@ -8,6 +8,7 @@ members = [
     "crates/scylla-tween",
     "crates/scylla-timeline",
     "crates/scylla-scheduler",
+    "crates/scylla-spring",
     "bindings/scylla-wasm",
 ]
 default-members = [

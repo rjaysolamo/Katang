@@ -68,6 +68,25 @@ The host supplies timestamps from its monotonic clock. The same tween logic can 
 Scylla includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back, elastic, and bounce easing curves. Overshooting curves are useful for expressive interface motion; clamp values at the rendering boundary when the target property has strict bounds (for example, opacity).
 
 ## 3D transforms
+## Spring physics
+
+Use scylla-spring for physically-based motion. It solves underdamped, critically damped, and overdamped springs analytically, supports scalar and 2D values, preserves velocity when retargeted, and implements AnimationDriver so springs can use the M2 scheduler.
+
+```rust
+use scylla_spring::{Spring, SpringConfig};
+
+let config = SpringConfig::new(1.0, 170.0, 26.0)?;
+let mut spring = Spring::new(0.0_f64, 320.0, config)?;
+spring.play(0.0);
+
+if let Some(frame) = spring.tick(16.67) {
+    println!("x = {}", frame.value);
+}
+```
+
+Run cargo run -p scylla-spring --example basic_spring for a complete example.
+
+## Scheduling multiple animations
 
 The `scylla-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and composable translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
 
@@ -96,6 +115,7 @@ The `scylla-transform` crate provides renderer-independent 3D vectors, normalize
 ## Architecture
 
 The shared engine owns lifecycle, easing, interpolation, tween behavior, and deterministic scheduling. Spatial values and effects are represented as typed Rust data. Platform runtimes own frame clocks and bindings; rendering adapters apply sampled values to DOM/CSS, Canvas, native UI, or GPU targets.
+The shared engine owns lifecycle, easing, interpolation, tween behavior, analytical spring physics, and deterministic scheduling. Platform runtimes own frame clocks and bindings. Rendering adapters apply sampled values to DOM/CSS, native UI, Canvas, or GPU targets.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform design and roadmap. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
