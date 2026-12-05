@@ -67,6 +67,30 @@ let selected = layout.resolve(720.0)?;
 # Ok::<(), katang_style::ResponsiveError>(())
 ```
 
+## M6 — Reusable component style primitives
+
+- `ComponentStyle` groups optional container, typography, and layout values.
+- `ButtonStyle` carries a typed semantic variant: primary, secondary, outline, or destructive.
+- `CardStyle` groups reusable card properties.
+- `InputStyle` carries an explicit default, focused, disabled, or error state.
+- Component bundles reuse existing typed values and remain renderer-independent.
+- Variants and states express intent; they do not implement interaction, theme resolution, or platform rendering.
+
+```rust
+use katang_style::{
+    ButtonStyle, ButtonVariant, ComponentStyle, Display, Style, TextAlign, TextStyle,
+};
+
+let button = ButtonStyle::new(
+    ButtonVariant::Primary,
+    ComponentStyle::new()
+        .style(Style::new().display(Display::Flex))
+        .text(TextStyle::new().align(TextAlign::Center)),
+);
+
+assert_eq!(button.variant(), ButtonVariant::Primary);
+```
+
 ## Boundaries
 
 This crate remains pure Rust and renderer-independent. It does not parse CSS,
