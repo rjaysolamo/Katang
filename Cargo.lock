@@ -77,6 +77,12 @@ dependencies = [
 name = "katang-spring"
 version = "0.1.0"
 
+dependencies = [
+ "katang-core",
+ "katang-interpolate",
+ "katang-scheduler",
+]
+
 [[package]]
 name = "katang-style"
 version = "0.1.0"
@@ -86,12 +92,6 @@ dependencies = [
  "katang-interpolate",
  "katang-tween",
  "katang-visual",
-]
-
-dependencies = [
- "katang-core",
- "katang-interpolate",
- "katang-scheduler",
 ]
 
 [[package]]
