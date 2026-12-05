@@ -72,7 +72,7 @@ impl TransitionSpec {
 /// An invalid component transition operation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransitionError {
-    /// Transition timestamps must be finite monotonic values.
+    /// Retarget timestamps must be finite; the host supplies them monotonically.
     NonFiniteTimestamp,
 }
 
