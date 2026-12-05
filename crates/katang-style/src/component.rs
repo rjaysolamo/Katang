@@ -184,7 +184,9 @@ mod tests {
             .layout(LayoutStyle::new().direction(FlexDirection::Row));
 
         assert_eq!(
-            component.style_value().and_then(|style| style.display_value()),
+            component
+                .style_value()
+                .and_then(|style| style.display_value()),
             Some(Display::Flex)
         );
         assert_eq!(
@@ -206,7 +208,10 @@ mod tests {
 
         assert_eq!(button.variant(), ButtonVariant::Destructive);
         assert_eq!(
-            button.component().style_value().and_then(|style| style.display_value()),
+            button
+                .component()
+                .style_value()
+                .and_then(|style| style.display_value()),
             Some(Display::Block)
         );
     }
@@ -234,7 +239,10 @@ mod tests {
 
         assert_eq!(input.state(), InputState::Error);
         assert_eq!(
-            input.component().text_value().and_then(|text| text.align_value()),
+            input
+                .component()
+                .text_value()
+                .and_then(|text| text.align_value()),
             Some(TextAlign::Start)
         );
     }
