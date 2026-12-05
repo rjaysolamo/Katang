@@ -5,8 +5,60 @@ use katang_render::{DrawCommand, Pixel, RenderFrame};
 use super::gles_readback::{read_pixels, GlesReadbackError};
 use super::gles_renderer::{GlesRenderer, GlesRendererError};
 use super::render_validation::is_valid_rect;
+use super::render_parity::{compare_to_cpu, standard_parity_cases, ParityError, ParityResult};
+
+/// Errors returned by the on-device CPU/GPU parity suite.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GlesParityError {
+    /// GLES framebuffer readback failed.
+    Readback(GlesReadbackError),
+    /// The CPU reference could not render or compare the frame.
+    Comparison(ParityError),
+}
+
+impl std::fmt::Display for GlesParityError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Readback(error) => std::fmt::Display::fmt(error, formatter),
+            Self::Comparison(error) => std::fmt::Display::fmt(error, formatter),
+        }
+    }
+}
+
+impl std::error::Error for GlesParityError {}
 
 impl GlesRenderer {
+    /// Runs the standard CPU/GPU parity fixtures on this renderer's current target.
+    ///
+    /// This diagnostic suite performs synchronous framebuffer readback for
+    /// every case. Run it from a dedicated validation flow, never from a
+    /// Choreographer callback. A report with mismatched pixels indicates that
+    /// the GPU output exceeded the supplied per-channel tolerance.
+    pub fn run_parity_suite(
+        &mut self,
+        tolerance: u8,
+    ) -> Result<Vec<ParityResult>, GlesParityError> {
+        let cases = standard_parity_cases(self.size());
+        let mut results = Vec::new();
+        results
+            .try_reserve_exact(cases.len())
+            .map_err(|_| GlesParityError::Comparison(ParityError::Reference(
+                katang_render::RenderError::TargetTooLarge,
+            )))?;
+        for case in cases {
+            let gpu_pixels = self
+                .render_frame_with_readback(&case.frame)
+                .map_err(GlesParityError::Readback)?;
+            let report = compare_to_cpu(case.size, &case.frame, &gpu_pixels, tolerance)
+                .map_err(GlesParityError::Comparison)?;
+            results.push(ParityResult {
+                name: case.name,
+                report,
+            });
+        }
+        Ok(results)
+    }
+
     /// Executes one complete renderer-independent frame and presents it once.
     ///
     /// All command geometry is validated before any GLES command is issued, so
