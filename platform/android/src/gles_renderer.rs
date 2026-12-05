@@ -57,7 +57,12 @@ unsafe extern "C" {
     fn glClear(mask: u32);
     fn glGetError() -> u32;
     fn glCreateShader(shader_type: u32) -> u32;
-    fn glShaderSource(shader: u32, count: i32, source: *const *const i8, lengths: *const i32);
+    fn glShaderSource(
+        shader: u32,
+        count: i32,
+        source: *const *const std::ffi::c_char,
+        lengths: *const i32,
+    );
     fn glCompileShader(shader: u32);
     fn glGetShaderiv(shader: u32, name: u32, value: *mut i32);
     fn glDeleteShader(shader: u32);
