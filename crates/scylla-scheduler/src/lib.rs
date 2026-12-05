@@ -506,7 +506,7 @@ mod tests {
 
         let mut progress = None;
         assert_eq!(
-            scheduler.tick(125.0, |_, frame| progress = Some(frame.progress)),
+            scheduler.tick(100.0, |_, frame| progress = Some(frame.progress)),
             1
         );
         assert_eq!(progress, Some(0.0));
