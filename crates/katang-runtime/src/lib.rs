@@ -96,8 +96,9 @@ where
 {
     fn on_frame(&mut self, step: FrameStep) -> bool {
         let timestamp_ms = step.timestamp.as_nanos() as f64 / 1_000_000.0;
-        self.scheduler
-            .tick(timestamp_ms, |handle, frame| (self.on_sample)(handle, frame));
+        self.scheduler.tick(timestamp_ms, |handle, frame| {
+            (self.on_sample)(handle, frame)
+        });
         self.scheduler.needs_frames()
     }
 }
@@ -225,7 +226,7 @@ mod tests {
     use super::{
         FrameCallback, FrameStep, NativeRuntime, RuntimeError, RuntimeState, ScheduledRuntime,
     };
-    use katang_core::{Animation, AnimationConfig};
+    use katang_core::{Animation, AnimationConfig, AnimationFrame};
     use katang_render::FrameTimestamp;
 
     #[derive(Debug, Default)]
@@ -244,7 +245,7 @@ mod tests {
     #[test]
     fn scheduled_runtime_advances_animations_and_stops_when_complete() {
         let samples = std::cell::RefCell::new(Vec::new());
-        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame| {
+        let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame: AnimationFrame| {
             samples.borrow_mut().push(frame.progress);
         }));
         let handle = runtime
@@ -278,9 +279,7 @@ mod tests {
         let handle = runtime
             .callback_mut()
             .scheduler_mut()
-            .add(Animation::new(
-                AnimationConfig::new(100.0).with_delay(25.0),
-            ))
+            .add(Animation::new(AnimationConfig::new(100.0).with_delay(25.0)))
             .expect("animation handle");
         runtime
             .callback_mut()
