@@ -78,7 +78,6 @@ impl Timeline {
 }
 
 #[cfg(test)]
-]
 mod tests {
     use super::Timeline;
     use scylla_core::{Animation, AnimationConfig};
