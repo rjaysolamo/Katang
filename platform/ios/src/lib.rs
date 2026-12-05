@@ -65,7 +65,7 @@ mod ios {
     use katang_render::FrameTimestamp;
     use katang_runtime::{FrameCallback, NativeRuntime, RuntimeState};
     use objc2::rc::Retained;
-    use objc2::{define_class, msg_send, sel, ClassType, DefinedClass};
+    use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass};
     use objc2_foundation::{NSObject, NSRunLoop, NSRunLoopCommonModes, NSThread};
     use objc2_quartz_core::CADisplayLink;
 
