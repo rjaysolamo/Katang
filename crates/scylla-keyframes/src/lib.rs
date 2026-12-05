@@ -141,7 +141,7 @@ impl<T: Interpolate> KeyframeTrack<T> {
     pub fn pause(&mut self, now_ms: f64) {
         if now_ms.is_finite()
             && self.state == AnimationState::Running
-            && self.last_tick_ms.is_none_or(|last| now_ms >= last)
+            && self.last_tick_ms.map_or(true, |last| now_ms >= last)
         {
             self.paused_at_ms = Some(now_ms);
             self.last_tick_ms = Some(now_ms);
@@ -312,6 +312,34 @@ mod tests {
         animation.pause(50.0);
         animation.resume(150.0);
         assert_eq!(animation.tick(200.0).expect("resumed").value, 50.0);
+    }
+
+    #[test]
+    fn integrates_with_the_shared_scheduler() {
+        use scylla_scheduler::Scheduler;
+
+        let mut scheduler: Scheduler<KeyframeTrack<f64>> = Scheduler::new();
+        let handle = scheduler.add(track()).expect("handle");
+        scheduler.play(&handle, 0.0).expect("play");
+        let mut value = None;
+        assert_eq!(
+            scheduler.tick(50.0, |current, frame| {
+                if current == &handle {
+                    value = Some(frame.value);
+                }
+            }),
+            1
+        );
+        assert_eq!(value, Some(25.0));
+    }
+
+    #[test]
+    fn rejects_backwards_timestamps_after_a_sample() {
+        let mut animation = track();
+        animation.play(0.0);
+        assert_eq!(animation.tick(50.0).expect("first").value, 25.0);
+        assert!(animation.tick(40.0).is_none());
+        assert_eq!(animation.tick(100.0).expect("next").value, 100.0);
     }
 
     #[test]
