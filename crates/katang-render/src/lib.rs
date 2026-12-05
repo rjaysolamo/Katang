@@ -272,21 +272,21 @@ impl CpuRenderer {
             return Ok(());
         }
 
-        let left = rect
-            .x
-            .floor()
-            .max(0.0)
-            .min(f64::from(self.output.size.width)) as u32;
-        let top = rect
-            .y
-            .floor()
-            .max(0.0)
-            .min(f64::from(self.output.size.height)) as u32;
-        let right = (rect.x + rect.width)
+        // GLES rasterizes fragments whose pixel centers lie inside the
+        // rectangle. Use the same half-open coverage rule in the CPU oracle.
+        let left = (rect.x - 0.5)
             .ceil()
             .max(0.0)
             .min(f64::from(self.output.size.width)) as u32;
-        let bottom = (rect.y + rect.height)
+        let top = (rect.y - 0.5)
+            .ceil()
+            .max(0.0)
+            .min(f64::from(self.output.size.height)) as u32;
+        let right = (rect.x + rect.width - 0.5)
+            .ceil()
+            .max(0.0)
+            .min(f64::from(self.output.size.width)) as u32;
+        let bottom = (rect.y + rect.height - 0.5)
             .ceil()
             .max(0.0)
             .min(f64::from(self.output.size.height)) as u32;
@@ -387,6 +387,36 @@ mod tests {
         let output = renderer.render(&frame).expect("render succeeds");
         assert_eq!(output.pixel(0, 0).expect("inside").alpha, 255);
         assert_eq!(output.pixel(1, 1).expect("inside").alpha, 0);
+    }
+
+    #[test]
+    fn rasterizes_rectangles_by_pixel_center_coverage() {
+        let mut renderer = CpuRenderer::new(RenderSize::new(2, 1)).expect("valid target");
+        let mut frame = RenderFrame::new();
+        frame.push(DrawCommand::FillRect {
+            rect: Rect::new(0.2, 0.0, 0.2, 1.0),
+            color: Color::WHITE,
+        });
+        frame.push(DrawCommand::FillRect {
+            rect: Rect::new(0.2, 0.0, 0.4, 1.0),
+            color: Color::WHITE,
+        });
+        let output = renderer.render(&frame).expect("render succeeds");
+        assert_eq!(output.pixel(0, 0).expect("inside").alpha, 255);
+        assert_eq!(output.pixel(1, 0).expect("inside").alpha, 0);
+    }
+
+    #[test]
+    fn rectangle_edges_use_half_open_pixel_center_coverage() {
+        let mut renderer = CpuRenderer::new(RenderSize::new(2, 1)).expect("valid target");
+        let mut frame = RenderFrame::new();
+        frame.push(DrawCommand::FillRect {
+            rect: Rect::new(0.5, 0.0, 0.5, 1.0),
+            color: Color::WHITE,
+        });
+        let output = renderer.render(&frame).expect("render succeeds");
+        assert_eq!(output.pixel(0, 0).expect("inside").alpha, 255);
+        assert_eq!(output.pixel(1, 0).expect("inside").alpha, 0);
     }
 
     #[test]
