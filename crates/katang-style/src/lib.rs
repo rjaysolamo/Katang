@@ -396,6 +396,173 @@ impl Style {
     }
 }
 
+/// Font weight values using the conventional 100–900 scale.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FontWeight {
+    /// Thin weight (100).
+    Thin,
+    /// Extra-light weight (200).
+    ExtraLight,
+    /// Light weight (300).
+    Light,
+    /// Normal weight (400).
+    #[default]
+    Normal,
+    /// Medium weight (500).
+    Medium,
+    /// Semi-bold weight (600).
+    SemiBold,
+    /// Bold weight (700).
+    Bold,
+    /// Extra-bold weight (800).
+    ExtraBold,
+    /// Black weight (900).
+    Black,
+}
+
+/// Font slant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FontStyle {
+    /// Upright text.
+    #[default]
+    Normal,
+    /// Italic text.
+    Italic,
+}
+
+/// Horizontal text alignment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum TextAlign {
+    /// Align to the start edge.
+    #[default]
+    Start,
+    /// Center text.
+    Center,
+    /// Align to the end edge.
+    End,
+    /// Distribute text across the available line width.
+    Justify,
+}
+
+/// Renderer-independent text presentation properties.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct TextStyle {
+    font_size: Option<Length>,
+    font_weight: Option<FontWeight>,
+    font_style: Option<FontStyle>,
+    line_height: Option<Length>,
+    letter_spacing: Option<Length>,
+    color: Option<Color>,
+    align: Option<TextAlign>,
+}
+
+impl TextStyle {
+    /// Creates an empty text style.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            font_size: None,
+            font_weight: None,
+            font_style: None,
+            line_height: None,
+            letter_spacing: None,
+            color: None,
+            align: None,
+        }
+    }
+
+    /// Sets font size.
+    #[must_use]
+    pub const fn font_size(mut self, value: Length) -> Self {
+        self.font_size = Some(value);
+        self
+    }
+
+    /// Sets font weight.
+    #[must_use]
+    pub const fn font_weight(mut self, value: FontWeight) -> Self {
+        self.font_weight = Some(value);
+        self
+    }
+
+    /// Sets font style.
+    #[must_use]
+    pub const fn font_style(mut self, value: FontStyle) -> Self {
+        self.font_style = Some(value);
+        self
+    }
+
+    /// Sets line height.
+    #[must_use]
+    pub const fn line_height(mut self, value: Length) -> Self {
+        self.line_height = Some(value);
+        self
+    }
+
+    /// Sets letter spacing.
+    #[must_use]
+    pub const fn letter_spacing(mut self, value: Length) -> Self {
+        self.letter_spacing = Some(value);
+        self
+    }
+
+    /// Sets text color.
+    #[must_use]
+    pub const fn color(mut self, value: Color) -> Self {
+        self.color = Some(value);
+        self
+    }
+
+    /// Sets horizontal alignment.
+    #[must_use]
+    pub const fn align(mut self, value: TextAlign) -> Self {
+        self.align = Some(value);
+        self
+    }
+
+    /// Reads font size.
+    #[must_use]
+    pub const fn font_size_value(&self) -> Option<Length> {
+        self.font_size
+    }
+
+    /// Reads font weight.
+    #[must_use]
+    pub const fn font_weight_value(&self) -> Option<FontWeight> {
+        self.font_weight
+    }
+
+    /// Reads font style.
+    #[must_use]
+    pub const fn font_style_value(&self) -> Option<FontStyle> {
+        self.font_style
+    }
+
+    /// Reads line height.
+    #[must_use]
+    pub const fn line_height_value(&self) -> Option<Length> {
+        self.line_height
+    }
+
+    /// Reads letter spacing.
+    #[must_use]
+    pub const fn letter_spacing_value(&self) -> Option<Length> {
+        self.letter_spacing
+    }
+
+    /// Reads text color.
+    #[must_use]
+    pub const fn color_value(&self) -> Option<Color> {
+        self.color
+    }
+
+    /// Reads horizontal alignment.
+    #[must_use]
+    pub const fn align_value(&self) -> Option<TextAlign> {
+        self.align
+    }
+}
+
 /// Semantic color roles shared by components and renderers.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ColorTokens {
@@ -505,7 +672,10 @@ impl Default for Theme {
 
 #[cfg(test)]
 mod tests {
-    use super::{Border, BorderStyle, Display, Edges, Length, LengthError, LengthUnit, Style};
+    use super::{
+        Border, BorderStyle, Display, Edges, FontStyle, FontWeight, Length, LengthError,
+        LengthUnit, Style, TextAlign, TextStyle,
+    };
     use katang_visual::{Color, Opacity};
 
     #[test]
@@ -563,6 +733,7 @@ mod tests {
         assert_eq!(Style::new(), Style::default());
         assert_eq!(Style::new().width_value(), None);
     }
+
     #[test]
     fn built_in_themes_have_distinct_surface_and_text_colors() {
         let light = super::Theme::light();
@@ -603,5 +774,32 @@ mod tests {
             on_danger: Color::WHITE,
         };
         assert_eq!(super::Theme::new(colors).colors, colors);
+    }
+
+    #[test]
+    fn composes_typed_text_style_values() -> Result<(), LengthError> {
+        let text = TextStyle::new()
+            .font_size(Length::rem(1.25)?)
+            .font_weight(FontWeight::SemiBold)
+            .font_style(FontStyle::Italic)
+            .line_height(Length::rem(1.5)?)
+            .letter_spacing(Length::px(0.2)?)
+            .color(Color::BLACK)
+            .align(TextAlign::Center);
+
+        assert_eq!(text.font_size_value(), Some(Length::rem(1.25)?));
+        assert_eq!(text.font_weight_value(), Some(FontWeight::SemiBold));
+        assert_eq!(text.font_style_value(), Some(FontStyle::Italic));
+        assert_eq!(text.line_height_value(), Some(Length::rem(1.5)?));
+        assert_eq!(text.letter_spacing_value(), Some(Length::px(0.2)?));
+        assert_eq!(text.color_value(), Some(Color::BLACK));
+        assert_eq!(text.align_value(), Some(TextAlign::Center));
+        Ok(())
+    }
+
+    #[test]
+    fn empty_text_style_has_no_overrides() {
+        assert_eq!(TextStyle::new(), TextStyle::default());
+        assert_eq!(TextStyle::new().font_weight_value(), None);
     }
 }
