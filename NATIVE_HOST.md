@@ -30,7 +30,9 @@ A platform adapter must:
 4. Schedule at most one outstanding native frame callback per runtime.
 5. Schedule another callback only when `frame_requested()` or the return
    value from `on_frame()` is `true`.
-6. Cancel any pending callback when the runtime is suspended or stopped.
+6. Cancel any pending callback when the runtime is suspended or stopped. If
+   the platform API cannot physically cancel a posted callback, invalidate its
+   dispatch token so a late callback cannot invoke the runtime.
 7. Call `request_frame()` after adding work while the runtime is running and
    the previous callback had gone idle.
 
@@ -46,9 +48,9 @@ or a different clock domain between callbacks.
 | Frame callback | `on_frame(timestamp)` | Schedule one more frame only when it returns `Ok(true)` |
 | Runtime becomes idle | No operation | Stop scheduling callbacks |
 | New work while running | `request_frame()` | Schedule one frame if requested |
-| App backgrounds | `suspend()` | Cancel any pending callback |
+| App backgrounds | `suspend()` | Cancel or invalidate any pending callback |
 | App foregrounds | `resume()` | Schedule one fresh frame when requested |
-| Permanent teardown | `stop()` | Cancel any pending callback; do not restart |
+| Permanent teardown | `stop()` | Cancel or invalidate any pending callback; do not restart |
 
 Repeated lifecycle calls are safe: starting an already-running runtime,
 suspending a non-running runtime, and resuming a non-suspended runtime do not
@@ -86,6 +88,11 @@ scheduler semantics.
 Platform-specific APIs such as Android frame callbacks or iOS display-link
 callbacks belong in separate adapter crates or application integration code.
 They must not become dependencies of `katang-runtime` or the shared engine.
+
+The Android implementation lives in the separate Cargo workspace at
+[`platform/android`](platform/android/README.md). Android Choreographer does
+not expose cancellation for a posted one-shot callback; that adapter removes
+the callback's dispatch token so late delivery is a no-op.
 
 ## Validation checklist
 
