@@ -21,11 +21,12 @@ Early development. Public APIs may change. WebAssembly support is a foundation; 
 
 | Crate | Purpose |
 | --- | --- |
-| `scylla-core` | Animation lifecycle and deterministic progress |
+| `scylla-core` | Animation lifecycle, deterministic progress, and the AnimationDriver extension point |
 | `scylla-easing` | Easing curves, including modern back, elastic, and bounce motion |
 | `scylla-interpolate` | Typed interpolation primitives |
 | `scylla-tween` | Typed tween composition |
 | `scylla-timeline` | Timeline scheduling |
+| `scylla-scheduler` | Generic multi-animation scheduler with stable handles |
 | `scylla-wasm` | Initial WebAssembly binding |
 
 ## Quick start
@@ -50,9 +51,36 @@ Run the complete example:
 
 ```bash
 cargo run -p scylla-tween --example basic_tween
+cargo run -p scylla-scheduler --example basic_scheduler
 ```
 
 The host supplies timestamps from its monotonic clock. The same tween logic can run under a browser scheduler or a native mobile frame driver.
+
+## Scheduling multiple animations
+
+Use scylla-scheduler when an application needs to drive several animations from one platform frame callback. Each scheduler holds one animation type, assigns stable handles, and samples every entry using the same timestamp.
+
+```rust
+use scylla_core::AnimationConfig;
+use scylla_easing::Ease;
+use scylla_scheduler::Scheduler;
+use scylla_tween::Tween;
+
+let mut scheduler = Scheduler::new();
+let x = scheduler.add(
+    Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0))
+        .with_ease(Ease::OutCubic),
+)?;
+scheduler.play(x, 0.0)?;
+
+scheduler.tick(16.67, |handle, frame| {
+    if handle == x {
+        println!("x = {}", frame.value);
+    }
+});
+```
+
+The callback is where an application updates its renderer. The scheduler does not access browser APIs, UI frameworks, or native view objects. See [USAGE.md](USAGE.md) for the full integration guide.
 
 ## Modern motion
 
@@ -60,7 +88,7 @@ Scylla includes linear, quadratic, cubic, quartic, sinusoidal, exponential, back
 
 ## Architecture
 
-The shared engine owns lifecycle, easing, interpolation, and tween behavior. Platform runtimes own frame scheduling and bindings. Rendering adapters apply sampled values to DOM/CSS, native UI, Canvas, or GPU targets.
+The shared engine owns lifecycle, easing, interpolation, tween behavior, and deterministic scheduling. Platform runtimes own frame clocks and bindings. Rendering adapters apply sampled values to DOM/CSS, native UI, Canvas, or GPU targets.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the platform design and implementation phases. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
@@ -90,6 +118,7 @@ Or use the helper script with Bash:
 ```bash
 bash tools/scylla.sh check
 bash tools/scylla.sh example
+bash tools/scylla.sh scheduler-example
 bash tools/scylla.sh wasm
 ```
 
