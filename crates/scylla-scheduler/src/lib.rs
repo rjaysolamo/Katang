@@ -306,8 +306,14 @@ mod tests {
         scheduler.cancel(&cancelled).expect("cancels");
 
         assert_eq!(scheduler.remove_finished(), 2);
-        assert_eq!(scheduler.state(&completed), Err(SchedulerError::UnknownHandle));
-        assert_eq!(scheduler.state(&cancelled), Err(SchedulerError::UnknownHandle));
+        assert_eq!(
+            scheduler.state(&completed),
+            Err(SchedulerError::UnknownHandle)
+        );
+        assert_eq!(
+            scheduler.state(&cancelled),
+            Err(SchedulerError::UnknownHandle)
+        );
 
         let next = scheduler.add(animation(10.0)).expect("next handle");
         assert_ne!(completed, next);
