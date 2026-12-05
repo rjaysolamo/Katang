@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Katang: Format check",
+      "type": "shell",
+      "command": "cargo fmt --all -- --check",
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "Katang: Check workspace",
+      "type": "shell",
+      "command": "cargo check --workspace --locked",
+      "group": "build",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Katang: Clippy",
+      "type": "shell",
+      "command": "cargo clippy --workspace --all-targets --locked -- -D warnings",
+      "group": "test",
+      "problemMatcher": "$rustc"
+    },
+    {
+      "label": "Katang: Test workspace",
+      "type": "shell",
+      "command": "cargo test --workspace --locked",
+      "group": "test",
+      "problemMatcher": "$rustc"
+    }
+  ]
+}
