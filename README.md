@@ -38,7 +38,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-scheduler` | Multi-animation scheduler with stable handles |
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
-| `katang-wasm` | Initial WebAssembly binding |
+| `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 
 ## Quick start
 
@@ -98,13 +98,32 @@ track.play(0.0);
 let frame = track.tick(125.0);
 ```
 
+## Visual effects
+
+The `katang-visual` crate provides typed Rust values for visual parameters. It keeps effect data independent of a rendering backend and implements the shared interpolation trait for animatable values.
+
+```rust
+use katang_interpolate::Interpolate;
+use katang_visual::{Blur, Color, Glow, Opacity};
+
+let blur = Blur::interpolate(Blur::new(0.0), Blur::new(16.0), 0.5);
+let opacity = Opacity::interpolate(Opacity::new(0.0), Opacity::new(1.0), 0.5);
+let glow = Glow::new(24.0, 0.8, Color::new(0.2, 0.6, 1.0, 1.0));
+
+assert_eq!(blur.radius, 8.0);
+assert_eq!(opacity.value(), 0.5);
+assert_eq!(glow.intensity, 0.8);
+```
+
+Color channels and opacity are normalized. Blur, shadow, and glow dimensions are finite and non-negative. Linear gradients validate their ordered stops.
+
 ## 3D transforms
 
 The `katang-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
 
 ## Architecture and roadmap
 
-The shared engine owns lifecycle, easing, interpolation, tween behavior, spring physics, keyframe playback, and deterministic scheduling. Platform runtimes own frame clocks and bindings. Rendering adapters apply sampled values to DOM/CSS, Canvas, native UI, or GPU targets.
+The shared Rust engine owns lifecycle, easing, interpolation, tween behavior, spring physics, keyframe playback, and deterministic scheduling. Rust rendering adapters apply sampled values to native and GPU targets.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and milestone roadmap. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
 
@@ -113,7 +132,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and m
 Install the stable Rust toolchain and project components:
 
 ```bash
-rustup toolchain install stable --component rustfmt --component clippy --target wasm32-unknown-unknown
+rustup toolchain install stable --component rustfmt --component clippy
 rustup show
 ```
 
@@ -126,7 +145,6 @@ cargo test --workspace --all-targets --all-features
 cargo test --workspace --doc
 cargo check --workspace --all-targets --all-features
 cargo doc --workspace --no-deps
-cargo build -p katang-wasm --target wasm32-unknown-unknown --release
 ```
 
 Use the helper script:
@@ -136,7 +154,6 @@ bash tools/katang.sh check
 bash tools/katang.sh example
 bash tools/katang.sh scheduler-example
 bash tools/katang.sh spring-example
-bash tools/katang.sh wasm
 ```
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.

@@ -37,7 +37,7 @@ impl Interpolate for f32 {
 }
 
 /// A two-dimensional point.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Point2 {
     /// Horizontal coordinate.
     pub x: f64,
@@ -70,6 +70,11 @@ mod tests {
     fn interpolates_midpoint() {
         assert_eq!(lerp_f64(0.0, 10.0, 0.5), 5.0);
         assert_eq!(f32::interpolate(0.0, 10.0, 0.5), 5.0);
+    }
+
+    #[test]
+    fn default_point_is_the_origin() {
+        assert_eq!(Point2::default(), Point2 { x: 0.0, y: 0.0 });
     }
 
     #[test]
