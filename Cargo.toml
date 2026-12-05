@@ -4,6 +4,7 @@ members = [
     "crates/scylla-core",
     "crates/scylla-easing",
     "crates/scylla-interpolate",
+    "crates/scylla-tween",
     "crates/scylla-timeline",
     "bindings/scylla-wasm",
 ]
@@ -11,6 +12,7 @@ default-members = [
     "crates/scylla-core",
     "crates/scylla-easing",
     "crates/scylla-interpolate",
+    "crates/scylla-tween",
     "crates/scylla-timeline",
     "bindings/scylla-wasm",
 ]
