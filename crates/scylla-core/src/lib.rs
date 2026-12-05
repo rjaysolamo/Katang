@@ -34,11 +34,7 @@ impl AnimationConfig {
     #[must_use]
     pub fn new(duration_ms: f64) -> Self {
         Self {
-            duration_ms: if duration_ms.is_finite() {
-                duration_ms.max(0.0)
-            } else {
-                0.0
-            },
+            duration_ms: if duration_ms.is_finite() { duration_ms.max(0.0) } else { 0.0 },
             delay_ms: 0.0,
         }
     }
@@ -46,11 +42,7 @@ impl AnimationConfig {
     /// Sets a non-negative finite delay.
     #[must_use]
     pub fn with_delay(mut self, delay_ms: f64) -> Self {
-        self.delay_ms = if delay_ms.is_finite() {
-            delay_ms.max(0.0)
-        } else {
-            0.0
-        };
+        self.delay_ms = if delay_ms.is_finite() { delay_ms.max(0.0) } else { 0.0 };
         self
     }
 }
@@ -58,7 +50,7 @@ impl AnimationConfig {
 /// A sampled animation frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AnimationFrame {
-    /// Raw normalized progress in the inclusive range `0.0..=1.0`.
+    /// Raw normalized progress in the inclusive range 0.0..=1.0.
     pub progress: f64,
     /// Elapsed active time in milliseconds, excluding delay.
     pub elapsed_ms: f64,
@@ -93,15 +85,11 @@ impl Animation {
 
     /// Returns the current lifecycle state.
     #[must_use]
-    pub fn state(&self) -> AnimationState {
-        self.state
-    }
+    pub fn state(&self) -> AnimationState { self.state }
 
     /// Starts or schedules the animation at a monotonic timestamp.
     pub fn play(&mut self, now_ms: f64) {
-        if !now_ms.is_finite() || self.state == AnimationState::Running {
-            return;
-        }
+        if !now_ms.is_finite() || self.state == AnimationState::Running { return; }
         self.started_at_ms = Some(now_ms);
         self.paused_at_ms = None;
         self.paused_total_ms = 0.0;
@@ -115,12 +103,7 @@ impl Animation {
 
     /// Pauses a running or scheduled animation.
     pub fn pause(&mut self, now_ms: f64) {
-        if now_ms.is_finite()
-            && matches!(
-                self.state,
-                AnimationState::Running | AnimationState::Scheduled
-            )
-        {
+        if now_ms.is_finite() && matches!(self.state, AnimationState::Running | AnimationState::Scheduled) {
             self.paused_at_ms = Some(now_ms);
             self.state = AnimationState::Paused;
         }
@@ -128,9 +111,7 @@ impl Animation {
 
     /// Resumes a paused animation, accounting for paused time.
     pub fn resume(&mut self, now_ms: f64) {
-        if !now_ms.is_finite() || self.state != AnimationState::Paused {
-            return;
-        }
+        if !now_ms.is_finite() || self.state != AnimationState::Paused { return; }
         if let Some(paused_at) = self.paused_at_ms.take() {
             self.paused_total_ms += (now_ms - paused_at).max(0.0);
         }
@@ -154,25 +135,17 @@ impl Animation {
 
     /// Advances the animation using a monotonic timestamp in milliseconds.
     ///
-    /// Returns `None` when the animation is not currently scheduled or running.
+    /// Returns None when the animation is not currently scheduled or running.
     pub fn tick(&mut self, now_ms: f64) -> Option<AnimationFrame> {
-        if !now_ms.is_finite()
-            || !matches!(
-                self.state,
-                AnimationState::Scheduled | AnimationState::Running
-            )
-        {
+        if !now_ms.is_finite() || !matches!(self.state, AnimationState::Scheduled | AnimationState::Running) {
             return None;
         }
-
         let started_at = self.started_at_ms?;
         let elapsed_since_start = (now_ms - started_at - self.paused_total_ms).max(0.0);
-
         if elapsed_since_start < self.config.delay_ms {
             self.state = AnimationState::Scheduled;
             return None;
         }
-
         self.state = AnimationState::Running;
         let elapsed_ms = elapsed_since_start - self.config.delay_ms;
         let progress = if self.config.duration_ms == 0.0 {
@@ -186,19 +159,49 @@ impl Animation {
             elapsed_ms: elapsed_ms.min(self.config.duration_ms),
             completed,
         };
-
         self.last_frame = Some(frame);
-        if completed {
-            self.state = AnimationState::Completed;
-        }
+        if completed { self.state = AnimationState::Completed; }
         Some(frame)
     }
 
     /// Returns the most recently produced frame, if any.
     #[must_use]
-    pub fn last_frame(&self) -> Option<AnimationFrame> {
-        self.last_frame
-    }
+    pub fn last_frame(&self) -> Option<AnimationFrame> { self.last_frame }
+}
+
+/// Operations required by the generic animation scheduler.
+///
+/// Implement this trait for a renderer-independent animation type to make it
+/// schedulable. Frame values are returned by value so hosts can consume samples
+/// without borrowing scheduler internals.
+pub trait AnimationDriver {
+    /// The value produced by one animation tick.
+    type Frame;
+    /// Returns the current lifecycle state.
+    fn state(&self) -> AnimationState;
+    /// Starts the animation at a monotonic timestamp in milliseconds.
+    fn play(&mut self, now_ms: f64);
+    /// Pauses the animation at a monotonic timestamp in milliseconds.
+    fn pause(&mut self, now_ms: f64);
+    /// Resumes the animation at a monotonic timestamp in milliseconds.
+    fn resume(&mut self, now_ms: f64);
+    /// Cancels the animation.
+    fn cancel(&mut self);
+    /// Resets the animation to its initial state.
+    fn reset(&mut self);
+    /// Advances the animation and returns a frame when one is available.
+    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame>;
+}
+
+impl AnimationDriver for Animation {
+    type Frame = AnimationFrame;
+    fn state(&self) -> AnimationState { Animation::state(self) }
+    fn play(&mut self, now_ms: f64) { Animation::play(self, now_ms); }
+    fn pause(&mut self, now_ms: f64) { Animation::pause(self, now_ms); }
+    fn resume(&mut self, now_ms: f64) { Animation::resume(self, now_ms); }
+    fn cancel(&mut self) { Animation::cancel(self); }
+    fn reset(&mut self) { Animation::reset(self); }
+    fn tick(&mut self, now_ms: f64) -> Option<Self::Frame> { Animation::tick(self, now_ms) }
 }
 
 #[cfg(test)]
