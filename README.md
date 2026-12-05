@@ -223,7 +223,7 @@ See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRI
 
 ## Component state transitions
 
-The `katang-style` crate provides deterministic typed transitions for animatable component properties. `StyleTransition<T>` reuses KATANG's shared tween, easing, and interpolation primitives; hosts supply monotonic timestamps for playback and sampling. Transitions can be paused, resumed, cancelled, and retargeted from an explicitly supplied current value when an interaction interrupts an in-flight change. The API does not own clocks, render components, or prescribe platform interaction behavior.
+The `katang-style` crate provides deterministic typed transitions for animatable component properties. `StyleTransition<T>` reuses KATANG's shared tween, easing, and interpolation primitives; hosts supply monotonic timestamps for playback and sampling. Transitions can be paused, resumed, cancelled, and retargeted from the most recently sampled value when an interaction interrupts an in-flight change. The API does not own clocks, render components, or prescribe platform interaction behavior.
 
 ```rust
 use katang_easing::Ease;
