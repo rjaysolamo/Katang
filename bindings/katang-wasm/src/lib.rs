@@ -1,10 +1,17 @@
 #![forbid(unsafe_code)]
-//! Minimal WASM-facing surface. Browser scheduling and DOM batching are future work.
+//! JavaScript-facing bindings for Katang's deterministic animation engine.
+//!
+//! The host supplies monotonic timestamps. This crate does not access browser
+//! clocks, schedule frames, or manipulate DOM elements.
 
-use katang_core::{Animation, AnimationConfig};
+use katang_core::{Animation, AnimationConfig, AnimationState};
+use katang_easing::Ease;
+use katang_tween::Tween;
 use wasm_bindgen::prelude::*;
 
-/// A small WASM-exported animation clock for validating the binding pipeline.
+const INVALID_NUMBER: &str = "animation values and timestamps must be finite";
+
+/// A basic animation clock retained for low-level timing use.
 #[wasm_bindgen]
 pub struct WasmAnimation {
     inner: Animation,
@@ -12,28 +19,175 @@ pub struct WasmAnimation {
 
 #[wasm_bindgen]
 impl WasmAnimation {
-    /// Creates an animation with a duration in milliseconds.
+    /// Creates an animation with a finite, non-negative duration in milliseconds.
     #[wasm_bindgen(constructor)]
-    pub fn new(duration_ms: f64) -> Self {
-        Self {
-            inner: Animation::new(AnimationConfig::new(duration_ms)),
-        }
+    pub fn new(duration_ms: f64) -> Result<WasmAnimation, JsValue> {
+        validate_non_negative(duration_ms, "duration_ms")?;
+        Ok(Self { inner: Animation::new(AnimationConfig::new(duration_ms)) })
     }
 
     /// Starts the animation at a caller-provided monotonic timestamp.
-    pub fn play(&mut self, now_ms: f64) {
+    pub fn play(&mut self, now_ms: f64) -> Result<(), JsValue> {
+        validate_finite(now_ms, "now_ms")?;
         self.inner.play(now_ms);
+        Ok(())
     }
 
-    /// Advances the animation and returns normalized progress.
-    ///
-    /// Returns `-1.0` when no frame is available.
-    pub fn tick(&mut self, now_ms: f64) -> f64 {
-        self.inner.tick(now_ms).map_or(-1.0, |frame| frame.progress)
+    /// Advances the animation and returns normalized progress when a frame exists.
+    pub fn tick(&mut self, now_ms: f64) -> Result<Option<f64>, JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        Ok(self.inner.tick(now_ms).map(|frame| frame.progress))
+    }
+
+    /// Pauses the animation at a monotonic timestamp.
+    pub fn pause(&mut self, now_ms: f64) -> Result<(), JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        self.inner.pause(now_ms);
+        Ok(())
+    }
+
+    /// Resumes the animation at a monotonic timestamp.
+    pub fn resume(&mut self, now_ms: f64) -> Result<(), JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        self.inner.resume(now_ms);
+        Ok(())
     }
 
     /// Cancels the animation.
-    pub fn cancel(&mut self) {
-        self.inner.cancel();
+    pub fn cancel(&mut self) { self.inner.cancel(); }
+
+    /// Resets the animation to its idle state.
+    pub fn reset(&mut self) { self.inner.reset(); }
+
+    /// Returns the lifecycle state as a stable lowercase string.
+    pub fn state(&self) -> String { state_name(self.inner.state()).to_owned() }
+}
+
+/// A scalar tween exposed to JavaScript with Katang's native easing and interpolation.
+#[wasm_bindgen]
+pub struct WasmTween {
+    inner: Tween<f64>,
+}
+
+#[wasm_bindgen]
+impl WasmTween {
+    /// Creates a scalar tween. Durations must be finite and non-negative.
+    /// Easing names use kebab-case, such as "out-cubic".
+    #[wasm_bindgen(constructor)]
+    pub fn new(from: f64, to: f64, duration_ms: f64, delay_ms: f64, easing: &str) -> Result<WasmTween, JsValue> {
+        validate_finite(from, "from")?;
+        validate_finite(to, "to")?;
+        validate_non_negative(duration_ms, "duration_ms")?;
+        validate_non_negative(delay_ms, "delay_ms")?;
+        let ease = parse_ease(easing)?;
+        let config = AnimationConfig::new(duration_ms).with_delay(delay_ms);
+        Ok(Self { inner: Tween::new(from, to, config).with_ease(ease) })
+    }
+
+    /// Starts or restarts this tween at a caller-provided monotonic timestamp.
+    pub fn play(&mut self, now_ms: f64) -> Result<(), JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        self.inner.play(now_ms);
+        Ok(())
+    }
+
+    /// Pauses the tween at a monotonic timestamp.
+    pub fn pause(&mut self, now_ms: f64) -> Result<(), JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        self.inner.pause(now_ms);
+        Ok(())
+    }
+
+    /// Resumes the tween at a monotonic timestamp.
+    pub fn resume(&mut self, now_ms: f64) -> Result<(), JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        self.inner.resume(now_ms);
+        Ok(())
+    }
+
+    /// Samples the interpolated scalar value, or returns None if no frame exists.
+    pub fn tick(&mut self, now_ms: f64) -> Result<Option<f64>, JsValue> {
+        validate_finite(now_ms, "now_ms")?;
+        Ok(self.inner.tick(now_ms).map(|frame| frame.value))
+    }
+
+    /// Cancels the tween.
+    pub fn cancel(&mut self) { self.inner.cancel(); }
+
+    /// Resets the tween to its idle state.
+    pub fn reset(&mut self) { self.inner.reset(); }
+
+    /// Returns the lifecycle state as a stable lowercase string.
+    pub fn state(&self) -> String { state_name(self.inner.state()).to_owned() }
+}
+
+fn validate_finite(value: f64, name: &str) -> Result<(), JsValue> {
+    if value.is_finite() {
+        Ok(())
+    } else {
+        Err(JsValue::from_str(&format!("{name} must be finite; {INVALID_NUMBER}")))
+    }
+}
+
+fn validate_non_negative(value: f64, name: &str) -> Result<(), JsValue> {
+    validate_finite(value, name)?;
+    if value >= 0.0 { Ok(()) } else { Err(JsValue::from_str(&format!("{name} must be non-negative"))) }
+}
+
+fn state_name(state: AnimationState) -> &'static str {
+    match state {
+        AnimationState::Idle => "idle",
+        AnimationState::Scheduled => "scheduled",
+        AnimationState::Running => "running",
+        AnimationState::Paused => "paused",
+        AnimationState::Completed => "completed",
+        AnimationState::Cancelled => "cancelled",
+    }
+}
+
+fn parse_ease(name: &str) -> Result<Ease, JsValue> {
+    let ease = match name {
+        "linear" => Ease::Linear,
+        "in-quad" => Ease::InQuad,
+        "out-quad" => Ease::OutQuad,
+        "in-out-quad" => Ease::InOutQuad,
+        "in-cubic" => Ease::InCubic,
+        "out-cubic" => Ease::OutCubic,
+        "in-out-cubic" => Ease::InOutCubic,
+        "in-quart" => Ease::InQuart,
+        "out-quart" => Ease::OutQuart,
+        "in-out-quart" => Ease::InOutQuart,
+        "out-sine" => Ease::OutSine,
+        "in-out-sine" => Ease::InOutSine,
+        "in-back" => Ease::InBack,
+        "out-back" => Ease::OutBack,
+        "in-out-back" => Ease::InOutBack,
+        "out-expo" => Ease::OutExpo,
+        "out-elastic" => Ease::OutElastic,
+        "out-bounce" => Ease::OutBounce,
+        _ => return Err(JsValue::from_str("unsupported easing name")),
+    };
+    Ok(ease)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{parse_ease, state_name};
+    use katang_core::AnimationState;
+    use katang_easing::Ease;
+
+    #[test]
+    fn maps_public_easing_names() {
+        assert_eq!(parse_ease("linear").expect("linear"), Ease::Linear);
+        assert_eq!(parse_ease("in-out-cubic").expect("cubic"), Ease::InOutCubic);
+        assert_eq!(parse_ease("out-bounce").expect("bounce"), Ease::OutBounce);
+        assert!(parse_ease("unknown").is_err());
+    }
+
+    #[test]
+    fn exposes_stable_lifecycle_names() {
+        assert_eq!(state_name(AnimationState::Idle), "idle");
+        assert_eq!(state_name(AnimationState::Completed), "completed");
+        assert_eq!(state_name(AnimationState::Cancelled), "cancelled");
     }
 }
