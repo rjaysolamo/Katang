@@ -73,6 +73,11 @@ mod tests {
     }
 
     #[test]
+    fn default_point_is_the_origin() {
+        assert_eq!(Point2::default(), Point2 { x: 0.0, y: 0.0 });
+    }
+
+    #[test]
     fn interpolates_points() {
         let point =
             Point2::interpolate(Point2 { x: 0.0, y: 10.0 }, Point2 { x: 10.0, y: 20.0 }, 0.5);
