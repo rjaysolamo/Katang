@@ -255,3 +255,13 @@ Please read the [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 ## License
 
 Licensed under either [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+
+### CPU renderer baseline
+
+A dependency-free benchmark measures the CPU reference renderer at a fixed 640×360 target with 10, 100, and 500 filled rectangles. It reports average nanoseconds per frame and is intended for same-machine comparisons, not portable performance claims or CI thresholds.
+
+Run it with:
+
+```bash
+cargo bench -p katang-render --bench cpu
+```
