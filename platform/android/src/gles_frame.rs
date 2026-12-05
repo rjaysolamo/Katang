@@ -2,9 +2,8 @@
 
 use katang_render::{DrawCommand, RenderFrame};
 
-use super::render_validation::is_valid_rect;
-
 use super::gles_renderer::{GlesRenderer, GlesRendererError};
+use super::render_validation::is_valid_rect;
 
 impl GlesRenderer {
     /// Executes one complete renderer-independent frame and presents it once.
