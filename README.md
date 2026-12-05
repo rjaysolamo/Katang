@@ -73,6 +73,7 @@ cargo run -p katang-tween --example basic_tween
 cargo run -p katang-scheduler --example basic_scheduler
 cargo run -p katang-spring --example basic_spring
 cargo run -p katang-keyframes --example basic_keyframes
+cargo run -p katang-render --example cpu_frame
 ```
 
 ## Modern motion
@@ -180,6 +181,7 @@ bash tools/katang.sh check
 bash tools/katang.sh example
 bash tools/katang.sh scheduler-example
 bash tools/katang.sh spring-example
+bash tools/katang.sh render-example
 ```
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the full Rust tooling guide and [CONTRIBUTING.md](CONTRIBUTING.md) for contribution requirements.
