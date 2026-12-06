@@ -145,9 +145,9 @@ mod ios {
     use katang_render::{CpuRenderer, Pixel, RenderBackend, RenderFrame, RenderSize};
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandBufferStatus, MTLDevice, MTLOrigin,
-        MTLPixelFormat, MTLRegion, MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor,
-        MTLTextureUsage,
+        MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandBufferStatus, MTLCommandEncoder,
+        MTLDevice, MTLOrigin, MTLPixelFormat, MTLRegion, MTLSize, MTLStorageMode, MTLTexture,
+        MTLTextureDescriptor, MTLTextureUsage,
     };
     use objc2_quartz_core::CAMetalDrawable;
     use std::ffi::c_void;
