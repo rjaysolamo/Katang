@@ -188,7 +188,8 @@ mod ios {
     /// buffer, waits synchronously for the copy to complete, then reads and
     /// converts BGRA bytes to the CPU renderer's logical RGBA pixels. It is
     /// intended for validation and must not be called on a production frame
-    /// path. The caller must ensure all prior GPU writes to `source` have
+    /// path. Encode all prior writes to `source` earlier in this same
+    /// uncommitted command buffer, or ensure writes from earlier buffers have
     /// completed before calling this function.
     pub fn readback_bgra8(
         device: &ProtocolObject<dyn MTLDevice>,
