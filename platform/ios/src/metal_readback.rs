@@ -23,12 +23,24 @@ pub enum MetalReadbackError {
 impl fmt::Display for MetalReadbackError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::EmptyTexture => formatter.write_str("Metal readback texture dimensions must be non-zero"),
-            Self::UnsupportedPixelFormat => formatter.write_str("Metal readback requires a BGRA8Unorm texture"),
-            Self::TextureTooLarge => formatter.write_str("Metal readback texture is too large for host memory"),
-            Self::StagingTextureUnavailable => formatter.write_str("Metal could not allocate a shared readback texture"),
-            Self::BlitEncoderUnavailable => formatter.write_str("Metal could not create a readback blit encoder"),
-            Self::BufferUnavailable => formatter.write_str("Metal readback could not allocate its byte buffer"),
+            Self::EmptyTexture => {
+                formatter.write_str("Metal readback texture dimensions must be non-zero")
+            }
+            Self::UnsupportedPixelFormat => {
+                formatter.write_str("Metal readback requires a BGRA8Unorm texture")
+            }
+            Self::TextureTooLarge => {
+                formatter.write_str("Metal readback texture is too large for host memory")
+            }
+            Self::StagingTextureUnavailable => {
+                formatter.write_str("Metal could not allocate a shared readback texture")
+            }
+            Self::BlitEncoderUnavailable => {
+                formatter.write_str("Metal could not create a readback blit encoder")
+            }
+            Self::BufferUnavailable => {
+                formatter.write_str("Metal readback could not allocate its byte buffer")
+            }
         }
     }
 }
@@ -101,8 +113,8 @@ mod ios {
     use katang_render::Pixel;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLBlitCommandEncoder, MTLCommandBuffer, MTLDevice, MTLOrigin, MTLRegion, MTLSize,
-        MTLStorageMode, MTLPixelFormat, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
+        MTLBlitCommandEncoder, MTLCommandBuffer, MTLDevice, MTLOrigin, MTLPixelFormat, MTLRegion,
+        MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
     };
     use std::ffi::c_void;
     use std::ptr::NonNull;
@@ -180,12 +192,7 @@ mod ios {
         // SAFETY: The staging texture is shared and the blit command buffer has completed.
         // The byte vector is writable, has width * height * 4 bytes, and uses width * 4 row stride.
         unsafe {
-            staging.getBytes_bytesPerRow_fromRegion_mipmapLevel(
-                pointer,
-                row_bytes,
-                region,
-                0,
-            );
+            staging.getBytes_bytesPerRow_fromRegion_mipmapLevel(pointer, row_bytes, region, 0);
         }
 
         Ok(bytes
@@ -211,14 +218,39 @@ mod tests {
     #[test]
     fn reports_every_mismatch_with_row_major_coordinates() {
         let expected = [
-            Pixel { red: 1, green: 2, blue: 3, alpha: 4 },
-            Pixel { red: 5, green: 6, blue: 7, alpha: 8 },
-            Pixel { red: 9, green: 10, blue: 11, alpha: 12 },
+            Pixel {
+                red: 1,
+                green: 2,
+                blue: 3,
+                alpha: 4,
+            },
+            Pixel {
+                red: 5,
+                green: 6,
+                blue: 7,
+                alpha: 8,
+            },
+            Pixel {
+                red: 9,
+                green: 10,
+                blue: 11,
+                alpha: 12,
+            },
         ];
         let actual = [
             expected[0],
-            Pixel { red: 50, green: 6, blue: 7, alpha: 8 },
-            Pixel { red: 9, green: 10, blue: 11, alpha: 0 },
+            Pixel {
+                red: 50,
+                green: 6,
+                blue: 7,
+                alpha: 8,
+            },
+            Pixel {
+                red: 9,
+                green: 10,
+                blue: 11,
+                alpha: 0,
+            },
         ];
 
         assert_eq!(
@@ -244,7 +276,15 @@ mod tests {
 
     #[test]
     fn identical_pixels_have_no_mismatches() {
-        let pixels = [Pixel::default(), Pixel { red: 1, green: 2, blue: 3, alpha: 4 }];
+        let pixels = [
+            Pixel::default(),
+            Pixel {
+                red: 1,
+                green: 2,
+                blue: 3,
+                alpha: 4,
+            },
+        ];
         assert_eq!(compare_pixels(2, &pixels, &pixels), Ok(Vec::new()));
     }
 
