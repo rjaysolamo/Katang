@@ -113,12 +113,13 @@ readback bytes into logical RGBA `Pixel` values. The host-testable
 `compare_pixels` helper reports every differing pixel with its row-major
 index and (x, y) coordinate, and rejects mismatched buffer lengths.
 
-For a device validation run, encode a fixture with `encode_composited_frame`,
-then call `readback_bgra8` with the same still-uncommitted command buffer and
-the final `targets.source()`. The readback helper appends its staging blit,
-commits and waits for the command buffer, so the target pair must remain alive
-until it returns. Render the same fixture through `CpuRenderer` and compare
-the two pixel slices with `compare_pixels`.
+For a device validation run, call
+`metal_readback::validate_frame` once per fixture. It prepares the input,
+encodes the compositor, renders the same frame through `CpuRenderer`, appends
+a staging blit, commits and waits for the command buffer, then returns every
+byte-level mismatch with its pixel coordinates. The command buffer must still
+be uncommitted when passed in, and the target pair must remain alive until the
+helper returns.
 
 The new helper is infrastructure only: no Metal shader fixture has been run
 on Apple hardware yet. BGRA channel interpretation, shader arithmetic on
