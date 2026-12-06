@@ -5,8 +5,13 @@
 //! This crate is deliberately outside the shared KATANG workspace. Its NDK
 //! calls and C callback trampoline are the only unsafe boundary.
 
+mod render_parity;
 mod render_validation;
 mod renderer_lifecycle;
+
+pub use render_parity::{
+    compare_to_cpu, standard_parity_cases, ParityCase, ParityError, ParityReport, ParityResult,
+};
 
 pub use renderer_lifecycle::{
     RendererLifecycle, RendererLifecycleError, RendererState, SubmissionId,
@@ -35,6 +40,9 @@ mod gles_readback;
 
 #[cfg(target_os = "android")]
 pub use gles_readback::GlesReadbackError;
+
+#[cfg(target_os = "android")]
+pub use gles_frame::GlesParityError;
 
 #[cfg(target_os = "android")]
 pub use gles_renderer::{GlesRenderer, GlesRendererError};
