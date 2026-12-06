@@ -97,20 +97,20 @@ validation-only GPU readback. It copies a private BGRA8 texture into a shared
 staging texture, waits for GPU completion, and returns row-major
 `katang_render::Pixel` values in logical RGBA channel order.
 
-Use it after encoding the compositor into an uncommitted command buffer:
+Use `metal_readback::validate_frame` to run one fixture through both
+backends. Supply the Metal device, an uncommitted command buffer, pipeline,
+`RenderFrame`, matching `MetalCompositingTargets`, and an acquired drawable.
+The helper prepares and encodes the Metal frame, renders the same input through
+`CpuRenderer`, reads back the final offscreen target, and returns all
+byte-level differences as `PixelMismatch` values with pixel coordinates.
 
-1. Encode the fixture with `encode_composited_frame`.
-2. Keep the command buffer and `MetalCompositingTargets` alive.
-3. Call `readback_bgra8(device, command_buffer, targets.source())`.
-4. Render the same `RenderFrame` with `CpuRenderer`.
-5. Compare the CPU and GPU pixel slices with `metal_readback::compare_pixels`.
-
-The readback call appends a blit to the supplied command buffer, commits it,
+The helper appends a staging blit to the supplied command buffer, commits it,
 and blocks until completion. It is deliberately synchronous and must not be
 used in the normal frame loop. The caller must not commit the command buffer
 before calling it, and must retain the compositing targets until the call
-returns. A real iPhone or iPad is required to execute this path; host tests
-only validate the comparison/reporting logic, not Metal output.
+returns. Call it once for each deterministic fixture. A real iPhone or iPad is
+required to execute this path; host tests only validate comparison/reporting,
+not Metal output.
 
 Issue #69 remains open until the deterministic fixtures have been run and
 byte-for-byte results have been recorded on Apple hardware.
