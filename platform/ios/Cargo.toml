@@ -13,6 +13,9 @@ description = "Rust-native iOS CADisplayLink frame adapter for KATANG"
 katang-render = { path = "../../crates/katang-render" }
 katang-runtime = { path = "../../crates/katang-runtime" }
 
+[dev-dependencies]
+katang-visual = { path = "../../crates/katang-visual" }
+
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = { version = "0.6.4", features = ["std"] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = [
