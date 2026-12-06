@@ -52,6 +52,29 @@ impl fmt::Display for MetalReadbackError {
 
 impl std::error::Error for MetalReadbackError {}
 
+/// Failures while validating one frame against the CPU reference.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MetalParityError {
+    /// The frame could not be prepared for Metal.
+    Prepare(crate::metal::MetalPrepareError),
+    /// The CPU reference renderer rejected the frame.
+    CpuRender(katang_render::RenderError),
+    /// Metal could not encode the composited frame.
+    Encode(crate::metal_encoder::MetalEncoderError),
+    /// GPU texture readback failed.
+    Readback(MetalReadbackError),
+    /// CPU and GPU output dimensions did not match.
+    Compare(PixelComparisonError),
+}
+
+impl fmt::Display for MetalParityError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "Metal parity validation failed: {self:?}")
+    }
+}
+
+impl std::error::Error for MetalParityError {}
+
 /// Invalid input to a CPU/Metal pixel comparison.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PixelComparisonError {
@@ -114,8 +137,12 @@ pub fn compare_pixels(
 
 #[cfg(target_os = "ios")]
 mod ios {
-    use super::MetalReadbackError;
-    use katang_render::Pixel;
+    use super::{compare_pixels, MetalParityError, MetalReadbackError, PixelMismatch};
+    use crate::metal::prepare_frame;
+    use crate::metal_encoder::encode_composited_frame;
+    use crate::metal_pipeline::MetalPipeline;
+    use crate::metal_targets::MetalCompositingTargets;
+    use katang_render::{CpuRenderer, Pixel, RenderBackend, RenderFrame, RenderSize};
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
         MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandBufferStatus, MTLDevice, MTLOrigin,
@@ -123,7 +150,37 @@ mod ios {
         MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
     };
     use std::ffi::c_void;
+    use objc2_quartz_core::CAMetalDrawable;
     use std::ptr::NonNull;
+
+    /// Runs one frame through Metal and compares its readback with CpuRenderer.
+    ///
+    /// The supplied command buffer must be uncommitted. This function encodes
+    /// the frame, appends the readback blit, commits and waits for GPU
+    /// completion, then returns every differing pixel. Keep `targets` alive
+    /// until this function returns. This synchronous path is for device
+    /// validation only, not production rendering.
+    pub fn validate_frame(
+        device: &ProtocolObject<dyn MTLDevice>,
+        command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
+        pipeline: &MetalPipeline,
+        frame: &RenderFrame,
+        targets: &mut MetalCompositingTargets,
+        drawable: &ProtocolObject<dyn CAMetalDrawable>,
+    ) -> Result<Vec<PixelMismatch>, MetalParityError> {
+        let (width, height) = targets.dimensions();
+        let size = RenderSize::new(width, height);
+        let prepared = prepare_frame(size, frame).map_err(MetalParityError::Prepare)?;
+        let mut cpu = CpuRenderer::new(size).map_err(MetalParityError::CpuRender)?;
+        cpu.render(frame).map_err(MetalParityError::CpuRender)?;
+
+        encode_composited_frame(command_buffer, pipeline, &prepared, targets, drawable)
+            .map_err(MetalParityError::Encode)?;
+        let actual = readback_bgra8(device, command_buffer, targets.source())
+            .map_err(MetalParityError::Readback)?;
+        compare_pixels(width, cpu.output().pixels(), &actual)
+            .map_err(MetalParityError::Compare)
+    }
 
     /// Copies a private BGRA8 texture into CPU memory for diagnostics.
     ///
@@ -217,7 +274,7 @@ mod ios {
 }
 
 #[cfg(target_os = "ios")]
-pub use ios::readback_bgra8;
+pub use ios::{readback_bgra8, validate_frame};
 
 #[cfg(test)]
 mod tests {
