@@ -61,7 +61,11 @@ mod ios {
                 0,
             );
         }
-        encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 6);
+        // SAFETY: The vertex bytes bound at index zero contain exactly six
+        // vertices, and the draw count is fixed to that array's length.
+        unsafe {
+            encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 6);
+        }
     }
 
     /// Creates a clear-only render encoder for a caller-owned drawable.
