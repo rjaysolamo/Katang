@@ -20,6 +20,9 @@ pub mod metal_encoder;
 /// Bounded offscreen textures for Metal compositing.
 pub mod metal_targets;
 
+/// Synchronous GPU texture readback and pixel comparison for Metal validation.
+pub mod metal_readback;
+
 /// Host-owned CAMetalLayer attachment for the iOS Metal backend.
 pub mod metal_surface;
 

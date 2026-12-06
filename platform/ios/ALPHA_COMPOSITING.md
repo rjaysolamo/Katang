@@ -106,11 +106,25 @@ ping-pong targets before blitting the final source texture to the drawable.
 The encoder avoids sampling from the texture currently bound as the render
 target.
 
-This is an implementation milestone, not a parity claim. The current host-side
-tests exercise the CPU oracle and its deterministic reference fixtures; they
-do not execute the Metal shader. BGRA channel interpretation, shader arithmetic
-on device, pixel-center coverage at fractional edges, drawable format/size
-compatibility, and physical-device readback still require Apple-device
-validation. Keep Issue #69 open until byte-for-byte readback comparisons pass.
+This is an implementation milestone, not a parity claim. The iOS-only
+`metal_readback::readback_bgra8` helper now copies a private BGRA8 texture to a
+shared staging texture, waits for the copy command buffer, and converts the
+readback bytes into logical RGBA `Pixel` values. The host-testable
+`compare_pixels` helper reports every differing pixel with its row-major
+index and (x, y) coordinate, and rejects mismatched buffer lengths.
+
+For a device validation run, call
+`metal_readback::validate_frame` once per fixture. It prepares the input,
+encodes the compositor, renders the same frame through `CpuRenderer`, appends
+a staging blit, commits and waits for the command buffer, then returns every
+byte-level mismatch with its pixel coordinates. The command buffer must still
+be uncommitted when passed in, and the target pair must remain alive until the
+helper returns.
+
+The new helper is infrastructure only: no Metal shader fixture has been run
+on Apple hardware yet. BGRA channel interpretation, shader arithmetic on
+device, pixel-center coverage at fractional edges, drawable format/size
+compatibility, and physical-device parity still require a real device run.
+Keep Issue #69 open until byte-for-byte readback comparisons pass.
 
 Implementation tracking: [#69](https://github.com/rjaysolamo/Katang/issues/69).
