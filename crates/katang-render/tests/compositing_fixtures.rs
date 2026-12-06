@@ -13,8 +13,7 @@ fn to_color(pixel: Pixel) -> Color {
 }
 
 fn render_one_pixel(commands: &[DrawCommand]) -> Pixel {
-    let mut renderer =
-        CpuRenderer::new(RenderSize::new(1, 1)).expect("one-pixel target is valid");
+    let mut renderer = CpuRenderer::new(RenderSize::new(1, 1)).expect("one-pixel target is valid");
     let mut frame = RenderFrame::new();
     for command in commands {
         frame.push(*command);
