@@ -27,7 +27,7 @@ impl fmt::Display for MetalPrepareError {
 impl std::error::Error for MetalPrepareError {}
 
 /// One validated operation, retaining its position in the source frame.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PreparedCommand {
     /// Replace the complete target with an 8-bit straight-alpha color.
     Clear(Pixel),
@@ -41,7 +41,7 @@ pub enum PreparedCommand {
 }
 
 /// A validated frame ready for backend-specific encoding.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct PreparedFrame {
     size: RenderSize,
     commands: Vec<PreparedCommand>,
