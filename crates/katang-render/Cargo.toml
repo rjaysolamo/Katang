@@ -4,6 +4,11 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/katang-render"
 description = "Backend-independent rendering contracts and deterministic CPU renderer for Katang"
 
 [[bench]]
