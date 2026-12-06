@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-transform"
+readme = "README.md"
 description = "Renderer-independent 2D and 3D transform primitives for Katang"
 
 [dependencies]
