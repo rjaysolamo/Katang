@@ -1,12 +1,4 @@
-<p align="center">
-  <a href="assets/katang-demo.mp4">
-    <img
-      src="assets/katang-preview.jpg"
-      alt="Watch the Katang animation engine demo"
-      width="100%"
-    >
-  </a>
-</p>
+https://github.com/user-attachments/assets/24cd9a15-86c7-4ed7-97ce-59949f9eaf19
 
 # KATANG
 
