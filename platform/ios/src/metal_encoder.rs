@@ -45,7 +45,8 @@ mod ios {
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLClearColor, MTLCommandBuffer, MTLCommandEncoder, MTLLoadAction, MTLPrimitiveType,
+        MTLClearColor, MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandEncoder, MTLLoadAction,
+        MTLPrimitiveType,
         MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLStoreAction, MTLTexture,
     };
     use objc2_quartz_core::CAMetalDrawable;
@@ -161,7 +162,7 @@ mod ios {
     /// Encodes ordered Clear and FillRect commands through two offscreen textures.
     ///
     /// The source target is reset to transparent each frame. Clear uses a
-    /// /// render-pass replacement clear. FillRect copies the previous image to
+    /// render-pass replacement clear. FillRect copies the previous image to
     /// the destination, then samples the source while drawing only the rectangle
     /// into the destination. The final image is blitted to the drawable. Keep
     /// targets alive until GPU completion.
