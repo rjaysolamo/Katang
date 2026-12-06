@@ -66,11 +66,7 @@ impl MetalRectVertices {
     /// The target uses physical pixels and a top-left origin. Rectangle edges
     /// map directly to clip-space edges; rasterization remains responsible for
     /// pixel-center coverage.
-    pub fn new(
-        rect: Rect,
-        color: Pixel,
-        size: RenderSize,
-    ) -> Result<Self, MetalPrepareError> {
+    pub fn new(rect: Rect, color: Pixel, size: RenderSize) -> Result<Self, MetalPrepareError> {
         if size.width == 0 || size.height == 0 {
             return Err(MetalPrepareError::EmptyTarget);
         }
@@ -182,9 +178,7 @@ fn valid_rect(rect: Rect) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        prepare_frame, MetalPrepareError, MetalRectVertices, PreparedCommand,
-    };
+    use super::{prepare_frame, MetalPrepareError, MetalRectVertices, PreparedCommand};
     use katang_render::{DrawCommand, Pixel, Rect, RenderFrame, RenderSize};
     use katang_visual::Color;
 
@@ -281,7 +275,10 @@ mod tests {
         assert_eq!(vertices.vertices[1].position, [0.0, 1.0]);
         assert_eq!(vertices.vertices[2].position, [-1.0, 0.0]);
         assert_eq!(vertices.vertices[5].position, [0.0, 0.0]);
-        assert_eq!(vertices.vertices[0].color, [1.0, 128.0 / 255.0, 0.0, 64.0 / 255.0]);
+        assert_eq!(
+            vertices.vertices[0].color,
+            [1.0, 128.0 / 255.0, 0.0, 64.0 / 255.0]
+        );
     }
 
     #[test]
