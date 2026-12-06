@@ -37,6 +37,9 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 rust-version = "1.80"
 repository = "https://github.com/rjaysolamo/Katang"
+homepage = "https://github.com/rjaysolamo/Katang"
+keywords = ["animation", "tweening", "interpolation", "graphics", "motion"]
+categories = ["graphics", "game-development"]
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

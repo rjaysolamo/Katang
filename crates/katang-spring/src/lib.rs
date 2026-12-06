@@ -287,13 +287,14 @@ impl<T: SpringValue> Spring<T> {
 
     /// Samples and pauses the spring.
     pub fn pause(&mut self, now_ms: f64) {
-        if self.state == AnimationState::Running
-            && self.advance(now_ms)
-            && self.state == AnimationState::Running
-        {
-            self.state = AnimationState::Paused;
-            self.last_tick_ms = None;
+        if self.state != AnimationState::Running || !self.advance(now_ms) {
+            return;
         }
+        if self.state != AnimationState::Running {
+            return;
+        }
+        self.state = AnimationState::Paused;
+        self.last_tick_ms = None;
     }
 
     /// Resumes a paused spring from a monotonic timestamp.
