@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-style"
+readme = "README.md"
 description = "Typed, renderer-independent styling primitives for Katang"
 [dependencies]
 katang-core = { version = "0.1.0", path = "../katang-core" }
