@@ -11,6 +11,9 @@ pub mod metal;
 /// Native Metal device and command-queue ownership for iOS.
 pub mod metal_context;
 
+/// Host-owned CAMetalLayer attachment for the iOS Metal backend.
+pub mod metal_surface;
+
 use std::fmt;
 
 /// Errors returned by the iOS display-link adapter.
