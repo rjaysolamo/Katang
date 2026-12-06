@@ -1,3 +1,5 @@
+//! Deterministic CPU reference fixtures for straight-alpha compositing.
+
 use katang_render::{
     CpuRenderer, DrawCommand, Pixel, Rect, RenderBackend, RenderFrame, RenderSize,
 };
