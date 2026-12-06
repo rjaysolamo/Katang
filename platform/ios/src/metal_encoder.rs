@@ -64,6 +64,34 @@ mod ios {
         }
     }
 
+    /// Encodes every prepared command in its original frame order.
+    ///
+    /// Clear commands are represented as full-target rectangle draws. Blending
+    /// remains disabled by the current pipeline, so translucent fill parity
+    /// with the CPU renderer is not yet provided.
+    pub fn encode_prepared_frame(
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        pipeline: &MetalPipeline,
+        frame: &crate::metal::PreparedFrame,
+    ) -> Result<(), crate::metal::MetalPrepareError> {
+        use crate::metal::PreparedCommand;
+        use katang_render::{Pixel, Rect};
+
+        let size = frame.size();
+        let full_target = Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height));
+
+        for command in frame.commands() {
+            let (rect, color) = match *command {
+                PreparedCommand::Clear(color) => (full_target, color),
+                PreparedCommand::FillRect { rect, color } => (rect, color),
+            };
+            let geometry = MetalRectVertices::new(rect, color, size)?;
+            encode_rectangle(encoder, pipeline, &geometry);
+        }
+
+        Ok(())
+    }
+
     /// Creates a clear-only render encoder for a caller-owned drawable.
     ///
     /// The supplied command buffer and drawable remain owned by the caller.
@@ -102,7 +130,7 @@ mod ios {
 }
 
 #[cfg(target_os = "ios")]
-pub use ios::{create_clear_encoder, encode_rectangle};
+pub use ios::{create_clear_encoder, encode_prepared_frame, encode_rectangle};
 
 #[cfg(test)]
 mod tests {
