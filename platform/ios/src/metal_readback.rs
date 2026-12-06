@@ -86,7 +86,6 @@ pub fn compare_pixels(width: u32, expected: &[Pixel], actual: &[Pixel]) -> Vec<P
 mod ios {
     use super::MetalReadbackError;
     use katang_render::Pixel;
-    use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
         MTLBlitCommandEncoder, MTLCommandBuffer, MTLDevice, MTLOrigin, MTLRegion, MTLSize,
@@ -185,12 +184,6 @@ mod ios {
                 alpha: bgra[3],
             })
             .collect())
-    }
-
-    /// Returns a retained staging texture to make its lifetime explicit.
-    #[allow(dead_code)]
-    fn _retain_staging_texture(texture: Retained<ProtocolObject<dyn MTLTexture>>) -> Retained<ProtocolObject<dyn MTLTexture>> {
-        texture
     }
 }
 
