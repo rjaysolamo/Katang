@@ -38,6 +38,15 @@ impl fmt::Display for MetalReadbackError {
 
 impl std::error::Error for MetalReadbackError {}
 
+/// Invalid input to a CPU/Metal pixel comparison.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PixelComparisonError {
+    /// A row-major comparison requires a non-zero width.
+    EmptyWidth,
+    /// CPU and Metal output must contain the same number of pixels.
+    PixelCountMismatch,
+}
+
 /// One byte-for-byte difference between CPU and Metal output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PixelMismatch {
@@ -55,11 +64,18 @@ pub struct PixelMismatch {
 
 /// Compares row-major CPU and Metal pixels and returns every mismatch.
 #[must_use]
-pub fn compare_pixels(width: u32, expected: &[Pixel], actual: &[Pixel]) -> Vec<PixelMismatch> {
-    let mut mismatches = Vec::new();
-    if width == 0 || expected.len() != actual.len() {
-        return mismatches;
+pub fn compare_pixels(
+    width: u32,
+    expected: &[Pixel],
+    actual: &[Pixel],
+) -> Result<Vec<PixelMismatch>, PixelComparisonError> {
+    if width == 0 {
+        return Err(PixelComparisonError::EmptyWidth);
     }
+    if expected.len() != actual.len() {
+        return Err(PixelComparisonError::PixelCountMismatch);
+    }
+    let mut mismatches = Vec::new();
 
     for (index, (expected, actual)) in expected.iter().zip(actual).enumerate() {
         if expected != actual {
@@ -79,7 +95,7 @@ pub fn compare_pixels(width: u32, expected: &[Pixel], actual: &[Pixel]) -> Vec<P
         }
     }
 
-    mismatches
+    Ok(mismatches)
 }
 
 #[cfg(target_os = "ios")]
@@ -192,7 +208,7 @@ pub use ios::readback_bgra8;
 
 #[cfg(test)]
 mod tests {
-    use super::{compare_pixels, PixelMismatch};
+    use super::{compare_pixels, PixelComparisonError, PixelMismatch};
     use katang_render::Pixel;
 
     #[test]
@@ -226,19 +242,25 @@ mod tests {
                     actual: actual[2],
                 },
             ]
-        );
+        ).map_err(|error| error);
     }
 
     #[test]
     fn identical_pixels_have_no_mismatches() {
         let pixels = [Pixel::default(), Pixel { red: 1, green: 2, blue: 3, alpha: 4 }];
-        assert!(compare_pixels(2, &pixels, &pixels).is_empty());
+        assert_eq!(compare_pixels(2, &pixels, &pixels), Ok(Vec::new()));
     }
 
     #[test]
     fn invalid_width_or_different_lengths_do_not_report_mismatches() {
         let pixels = [Pixel::default()];
-        assert!(compare_pixels(0, &pixels, &pixels).is_empty());
-        assert!(compare_pixels(1, &pixels, &[]).is_empty());
+        assert_eq!(
+            compare_pixels(0, &pixels, &pixels),
+            Err(PixelComparisonError::EmptyWidth)
+        );
+        assert_eq!(
+            compare_pixels(1, &pixels, &[]),
+            Err(PixelComparisonError::PixelCountMismatch)
+        );
     }
 }
