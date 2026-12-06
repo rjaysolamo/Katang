@@ -45,7 +45,6 @@ objc2-metal = { version = "0.3.2", default-features = false, features = [
     "MTLRenderPipeline",
     "MTLResource",
     "MTLTexture",
-    "MTLTextureDescriptor",
     "MTLPixelFormat",
     "MTLTypes",
 ] }
