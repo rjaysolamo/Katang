@@ -95,12 +95,8 @@ mod ios {
                 .ok_or(MetalPipelineError::FragmentFunctionUnavailable)?;
 
             let descriptor = MTLRenderPipelineDescriptor::new();
-            // SAFETY: Both functions are compiled from the embedded shader
-            // source above and use the matching vertex/fragment stage ABI.
-            unsafe {
-                descriptor.setVertexFunction(Some(&vertex));
-                descriptor.setFragmentFunction(Some(&fragment));
-            }
+            descriptor.setVertexFunction(Some(&vertex));
+            descriptor.setFragmentFunction(Some(&fragment));
 
             let attachments = descriptor.colorAttachments();
             // SAFETY: Metal render pipeline descriptors provide a fixed
