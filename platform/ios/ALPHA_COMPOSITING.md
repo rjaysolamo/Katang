@@ -98,11 +98,19 @@ validation.
 
 ## Current status
 
-The current Metal pipeline intentionally has blending disabled. A bounded pair
-of private BGRA8 offscreen textures is now allocated for the forthcoming
-ping-pong path, but command encoding does not consume those targets yet. The
-renderer still uses ordered drawable-backed rectangle draws: clear replacement
-works, while translucent fills overwrite instead of source-over compositing.
-This is an explicit limitation, not a parity claim.
+The Metal pipeline keeps fixed-function blending disabled and provides
+a separate fragment pipeline for the CPU reference's integer straight-alpha
+operation. `MetalCompositingTargets` allocates two private BGRA8 textures,
+and `encode_composited_frame` records ordered commands through those
+ping-pong targets before blitting the final source texture to the drawable.
+The encoder avoids sampling from the texture currently bound as the render
+target.
+
+This is an implementation milestone, not a parity claim. The current host-side
+tests exercise the CPU oracle and its deterministic reference fixtures; they
+do not execute the Metal shader. BGRA channel interpretation, shader arithmetic
+on device, pixel-center coverage at fractional edges, drawable format/size
+compatibility, and physical-device readback still require Apple-device
+validation. Keep Issue #69 open until byte-for-byte readback comparisons pass.
 
 Implementation tracking: [#69](https://github.com/rjaysolamo/Katang/issues/69).
