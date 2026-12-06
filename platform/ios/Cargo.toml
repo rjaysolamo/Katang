@@ -12,8 +12,6 @@ description = "Rust-native iOS CADisplayLink frame adapter for KATANG"
 [dependencies]
 katang-render = { path = "../../crates/katang-render" }
 katang-runtime = { path = "../../crates/katang-runtime" }
-
-[dev-dependencies]
 katang-visual = { path = "../../crates/katang-visual" }
 
 [target.'cfg(target_os = "ios")'.dependencies]
