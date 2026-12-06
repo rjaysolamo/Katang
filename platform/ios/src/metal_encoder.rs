@@ -24,18 +24,18 @@ impl std::error::Error for MetalEncoderError {}
 #[cfg(target_os = "ios")]
 mod ios {
     use super::MetalEncoderError;
-    use objc2::rc::Retained;
-    use objc2::runtime::ProtocolObject;
     use crate::metal::{MetalRectVertices, MetalVertex};
     use crate::metal_pipeline::MetalPipeline;
+    use objc2::rc::Retained;
+    use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLCommandBuffer, MTLClearColor, MTLLoadAction, MTLPrimitiveType,
-        MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLStoreAction,
+        MTLClearColor, MTLCommandBuffer, MTLLoadAction, MTLPrimitiveType, MTLRenderCommandEncoder,
+        MTLRenderPassDescriptor, MTLStoreAction,
     };
+    use objc2_quartz_core::CAMetalDrawable;
     use std::ffi::c_void;
     use std::mem::size_of_val;
     use std::ptr::NonNull;
-    use objc2_quartz_core::CAMetalDrawable;
 
     /// Encodes one prepared rectangle using the supplied pipeline.
     ///
@@ -55,11 +55,7 @@ mod ios {
         // remains alive for the duration of this call. setVertexBytes copies
         // the bytes before returning; the payload is below Metal's 4 KiB limit.
         unsafe {
-            encoder.setVertexBytes_length_atIndex(
-                bytes,
-                size_of_val(vertices),
-                0,
-            );
+            encoder.setVertexBytes_length_atIndex(bytes, size_of_val(vertices), 0);
         }
         // SAFETY: The vertex bytes bound at index zero contain exactly six
         // vertices, and the draw count is fixed to that array's length.
