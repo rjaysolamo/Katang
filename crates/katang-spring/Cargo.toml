@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-spring"
+readme = "README.md"
 description = "Deterministic analytical spring physics for Katang"
 
 [dependencies]
