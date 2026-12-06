@@ -18,10 +18,18 @@ pub enum MetalPipelineError {
 impl fmt::Display for MetalPipelineError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::ShaderLibraryUnavailable => formatter.write_str("Metal could not compile the embedded shader library"),
-            Self::VertexFunctionUnavailable => formatter.write_str("the Metal shader library has no vertex_main function"),
-            Self::FragmentFunctionUnavailable => formatter.write_str("the Metal shader library has no fragment_main function"),
-            Self::PipelineUnavailable => formatter.write_str("Metal could not create the render pipeline state"),
+            Self::ShaderLibraryUnavailable => {
+                formatter.write_str("Metal could not compile the embedded shader library")
+            }
+            Self::VertexFunctionUnavailable => {
+                formatter.write_str("the Metal shader library has no vertex_main function")
+            }
+            Self::FragmentFunctionUnavailable => {
+                formatter.write_str("the Metal shader library has no fragment_main function")
+            }
+            Self::PipelineUnavailable => {
+                formatter.write_str("Metal could not create the render pipeline state")
+            }
         }
     }
 }
@@ -34,10 +42,7 @@ mod ios {
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_foundation::ns_string;
-    use objc2_metal::{
-        MTLDevice, MTLPixelFormat, MTLRenderPipelineDescriptor,
-        MTLRenderPipelineState,
-    };
+    use objc2_metal::{MTLDevice, MTLPixelFormat, MTLRenderPipelineDescriptor, MTLRenderPipelineState};
 
     const SHADER_SOURCE: &str = r#"
         #include <metal_stdlib>
