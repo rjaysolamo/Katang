@@ -1,0 +1,106 @@
+# iOS Metal alpha-compositing contract
+
+This document records the correctness contract required before the iOS Metal
+backend enables translucent `FillRect` commands. The CPU renderer remains the
+source of truth.
+
+## Pixel representation
+
+Katang's CPU renderer stores **straight-alpha RGBA8** pixels. RGB channels are
+not premultiplied by alpha. The iOS drawable currently uses
+`MTLPixelFormatBGRA8Unorm`; channel ordering at the texture boundary does not
+change the logical straight-alpha contract.
+
+Prepared vertex colors are quantized to 8-bit channels by
+`Pixel::from_color`, then normalized for the vertex payload. Metal output
+must reproduce the CPU renderer's 8-bit result, not merely look similar over
+an opaque background.
+
+## CPU source-over reference
+
+For source pixel `S` and destination pixel `D`, the CPU implementation in
+`katang-render::composite` uses integer arithmetic:
+
+```text
+As = S.alpha
+Ad = D.alpha
+inverse = 255 - As
+Aout = As + floor((Ad * inverse + 127) / 255)
+
+if Aout == 0:
+    output = (0, 0, 0, 0)
+
+for each RGB channel:
+    source_premultiplied = S.channel * As
+    destination_premultiplied =
+        floor((D.channel * Ad * inverse + 127) / 255)
+    output_premultiplied =
+        source_premultiplied + destination_premultiplied
+    output.channel =
+        min(255, floor((output_premultiplied + floor(Aout / 2)) / Aout))
+
+output.alpha = min(255, Aout)
+```
+
+The exact integer rounding above is part of the rendering contract. Replacing
+it with an approximate floating-point blend is not CPU/GPU parity.
+
+## Why fixed-function blending is not enough
+
+Ordinary fixed-function source-over blending combines RGB into a premultiplied
+accumulation. Katang's CPU renderer stores straight-alpha RGB, which requires
+dividing the accumulated premultiplied channel by the resulting alpha. The
+fixed-function blend unit does not perform that per-pixel division.
+
+Consequently, setting the usual source-alpha / one-minus-source-alpha blend
+factors is not a correct implementation of this contract. It can appear
+correct over opaque destinations while producing different RGB values when
+the destination is translucent or transparent.
+
+Do not enable fixed-function blending and describe it as CPU parity.
+
+## Required GPU architecture
+
+The exact implementation needs to read the previous command result while
+writing a different render target:
+
+1. Maintain two bounded, size-matched offscreen textures (ping-pong targets).
+2. Initialize the current target from the frame's clear value. A `Clear`
+   command replaces all four channels and must not be source-over composited.
+3. For each `FillRect`, sample the previous target and composite the prepared
+   source color using the integer reference algorithm above.
+4. Write the result to the other target, then swap the read/write roles.
+5. Copy or render the final result into the drawable for presentation.
+6. Never sample a texture while it is simultaneously bound as the render
+   attachment. Retain textures and command resources until GPU completion.
+
+The resource design must remain bounded (initially one in-flight frame), handle
+drawable resize without releasing in-flight resources, and preserve command
+submission order.
+
+## Required parity fixtures
+
+Compare GPU readback byte-for-byte with `CpuRenderer` for at least:
+
+- transparent source over transparent destination;
+- translucent source over transparent destination;
+- translucent source over translucent destination;
+- opaque source over translucent destination;
+- repeated overlapping translucent fills;
+- clear between two fills, proving clear replacement semantics;
+- zero-alpha output, proving RGB is reset to zero;
+- channel values around integer rounding boundaries.
+
+A host-side test of the reference arithmetic is useful, but it does not prove
+Metal shader output. Apple-target compilation is also not physical-device
+parity. Record device, OS, build, and per-fixture byte differences for hardware
+validation.
+
+## Current status
+
+The current Metal pipeline intentionally has blending disabled. It supports
+ordered command encoding and clear replacement through a full-target draw, but
+translucent fills still overwrite instead of source-over compositing. This is
+an explicit limitation, not a parity claim.
+
+Implementation tracking: [#69](https://github.com/rjaysolamo/Katang/issues/69).
