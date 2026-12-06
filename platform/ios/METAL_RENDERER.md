@@ -14,6 +14,20 @@ the renderer's owning thread.
 - No Metal renderer or `CAMetalLayer` integration exists yet.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
+## Metal binding configuration
+
+The device-initialization slice uses `objc2-metal = 0.3.2` with default
+features disabled and only `std`, `MTLDevice`, and `MTLCommandQueue`
+enabled. This avoids enabling the binding crate's broad default API surface.
+`objc2-core-graphics = 0.3.2` is included to provide the CoreGraphics
+framework linkage required by `MTLCreateSystemDefaultDevice`.
+
+The `MetalContext` in `metal_context.rs` owns retained references to the
+system default `MTLDevice` and its `MTLCommandQueue`. Initialization returns
+a typed error if either object is unavailable. The context is only compiled
+for iOS targets; it does not yet create or submit command buffers. Future
+renderer operations must use a documented serialized execution context.
+
 ## Ownership
 
 The iOS host owns the `UIView`, its `CAMetalLayer`, view lifecycle, layout,
