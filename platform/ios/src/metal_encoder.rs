@@ -64,15 +64,44 @@ mod ios {
         }
     }
 
-    /// Creates a clear-only render encoder for a caller-owned drawable.
+    /// Encodes every prepared command in its original frame order.
+    ///
+    /// Clear commands are represented as full-target rectangle draws. Blending
+    /// remains disabled by the current pipeline, so translucent fill parity
+    /// with the CPU renderer is not yet provided.
+    pub fn encode_prepared_frame(
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        pipeline: &MetalPipeline,
+        frame: &crate::metal::PreparedFrame,
+    ) -> Result<(), crate::metal::MetalPrepareError> {
+        use crate::metal::PreparedCommand;
+        use katang_render::Rect;
+
+        let size = frame.size();
+        let full_target = Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height));
+
+        for command in frame.commands() {
+            let (rect, color) = match *command {
+                PreparedCommand::Clear(color) => (full_target, color),
+                PreparedCommand::FillRect { rect, color } => (rect, color),
+            };
+            let geometry = MetalRectVertices::new(rect, color, size)?;
+            encode_rectangle(encoder, pipeline, &geometry);
+        }
+
+        Ok(())
+    }
+
+    /// Creates a render encoder with an initial clear for a caller-owned drawable.
     ///
     /// The supplied command buffer and drawable remain owned by the caller.
     /// The returned encoder is retained and must be ended by a later renderer
     /// operation before the command buffer can be committed.
     ///
     /// The color attachment is cleared to opaque black and stored to the
-    /// drawable texture. This function does not encode draw calls, end
-    /// encoding, commit the command buffer, or present the drawable.
+    /// drawable texture. The returned encoder can accept subsequent draw
+    /// calls. This function does not end encoding, commit the command buffer,
+    /// or present the drawable.
     pub fn create_clear_encoder(
         command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
         drawable: &ProtocolObject<dyn CAMetalDrawable>,
@@ -102,7 +131,7 @@ mod ios {
 }
 
 #[cfg(target_os = "ios")]
-pub use ios::{create_clear_encoder, encode_rectangle};
+pub use ios::{create_clear_encoder, encode_prepared_frame, encode_rectangle};
 
 #[cfg(test)]
 mod tests {
