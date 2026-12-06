@@ -161,7 +161,7 @@ pub fn compare_to_cpu(
             cpu.blue.abs_diff(gpu.blue),
             cpu.alpha.abs_diff(gpu.alpha),
         ];
-        let pixel_delta = delta.into_iter().max().map_or(0, |value| value);
+        let pixel_delta = delta.into_iter().max().unwrap_or(0);
         report.max_channel_delta = report.max_channel_delta.max(pixel_delta);
         if pixel_delta > tolerance {
             report.mismatched_pixels += 1;
