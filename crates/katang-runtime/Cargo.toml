@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-runtime"
+readme = "README.md"
 description = "Platform-neutral native runtime lifecycle for Katang"
 
 [dependencies]
