@@ -40,6 +40,7 @@ objc2-metal = { version = "0.3.2", default-features = false, features = [
     "MTLCommandEncoder",
     "MTLCommandQueue",
     "MTLDevice",
+    "MTLDrawable",
     "MTLRenderCommandEncoder",
     "MTLRenderPass",
     "MTLResource",
