@@ -4,8 +4,9 @@
 mod ios {
     use crate::metal_context::MetalContext;
     use objc2::rc::Retained;
+    use objc2::runtime::ProtocolObject;
     use objc2_metal::MTLPixelFormat;
-    use objc2_quartz_core::CAMetalLayer;
+    use objc2_quartz_core::{CAMetalDrawable, CAMetalLayer};
 
     /// Retains a host-provided Metal layer configured for KATANG rendering.
     ///
@@ -25,6 +26,7 @@ mod ios {
             layer.setDevice(Some(context.device()));
             layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
             layer.setFramebufferOnly(true);
+            layer.setAllowsNextDrawableTimeout(true);
 
             Self { layer }
         }
@@ -33,6 +35,18 @@ mod ios {
         #[must_use]
         pub fn layer(&self) -> &CAMetalLayer {
             &self.layer
+        }
+
+        /// Attempts to acquire the next drawable without waiting indefinitely.
+        ///
+        /// Returns `None` when the layer cannot currently provide a drawable,
+        /// including when its drawable size is zero or its drawable pool is
+        /// temporarily exhausted. Call only when ready to render a frame, and
+        /// release the returned drawable as soon as its GPU work is complete.
+        /// The caller must serialize this operation with other surface access.
+        #[must_use]
+        pub fn acquire_drawable(&self) -> Option<Retained<ProtocolObject<dyn CAMetalDrawable>>> {
+            self.layer.nextDrawable()
         }
     }
 }

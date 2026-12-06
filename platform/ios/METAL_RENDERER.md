@@ -53,9 +53,13 @@ render-target-only path.
 
 The host remains responsible for setting and updating `drawableSize` in
 physical pixels as layout and display scale change. A zero-sized layer is not
-treated as an attachment failure; the renderer must wait for a valid size
-before any future drawable acquisition. This slice does not acquire a
-`CAMetalDrawable`, create a pipeline, or submit work.
+treated as an attachment failure. `MetalSurface::acquire_drawable` attempts to
+obtain the next retained `CAMetalDrawable` and returns `None` when the layer
+cannot currently provide one. Attachment enables
+`allowsNextDrawableTimeout` so acquisition is bounded rather than waiting
+indefinitely. Call it only when ready to render, avoid retry loops, and release
+the drawable promptly after its GPU work completes. This slice does not
+create a pipeline, encode commands, present a drawable, or submit work.
 
 ## Initial supported commands
 
