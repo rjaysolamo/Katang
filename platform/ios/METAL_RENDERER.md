@@ -103,6 +103,22 @@ required GPU lifetime.
 `endEncoding`, `presentDrawable:`, and `commit` do not return allocation
 results, so the submission API deliberately has no fabricated error variants.
 
+## Initial shader library and render pipeline
+
+`metal_pipeline.rs` compiles a small Metal Shading Language source string at
+runtime and creates a retained render pipeline state for
+`MTLPixelFormatBGRA8Unorm`. It reports typed errors for shader compilation,
+missing vertex/fragment functions, and pipeline creation failure.
+
+The initial vertex function generates a full-screen triangle using
+`vertex_id`, so no vertex buffer or vertex descriptor is required for this
+bootstrap pipeline. The fragment function outputs opaque red and blending is
+explicitly disabled. This is a pipeline bring-up fixture, not the final
+`FillRect` implementation or CPU-renderer parity path. The pipeline state is
+owned by `MetalPipeline` and can be borrowed when configuring a render
+encoder. The library and function objects need not be retained after pipeline
+creation succeeds.
+
 ## Initial supported commands
 
 The first backend slice supports only the commands already defined by

@@ -11,6 +11,9 @@ pub mod metal;
 /// Native Metal device and command-queue ownership for iOS.
 pub mod metal_context;
 
+/// Runtime-compiled Metal shader library and render pipeline for iOS.
+pub mod metal_pipeline;
+
 /// Drawable-backed Metal render-pass and encoder creation.
 pub mod metal_encoder;
 
