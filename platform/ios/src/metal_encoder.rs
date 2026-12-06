@@ -11,6 +11,10 @@ pub enum MetalEncoderError {
     BlitEncoderUnavailable,
     /// The frame and offscreen target dimensions differ.
     TargetSizeMismatch,
+    /// The drawable and offscreen target dimensions differ.
+    DrawableSizeMismatch,
+    /// The drawable does not use BGRA8Unorm.
+    UnsupportedDrawablePixelFormat,
     /// Prepared rectangle geometry could not be encoded.
     InvalidGeometry,
 }
@@ -26,6 +30,12 @@ impl fmt::Display for MetalEncoderError {
             }
             Self::TargetSizeMismatch => {
                 formatter.write_str("the Metal frame and compositing target dimensions differ")
+            }
+            Self::DrawableSizeMismatch => {
+                formatter.write_str("the Metal drawable and compositing target dimensions differ")
+            }
+            Self::UnsupportedDrawablePixelFormat => {
+                formatter.write_str("the Metal drawable must use BGRA8Unorm")
             }
             Self::InvalidGeometry => {
                 formatter.write_str("the prepared Metal rectangle geometry is invalid")
@@ -47,7 +57,7 @@ mod ios {
     use objc2_metal::{
         MTLBlitCommandEncoder, MTLClearColor, MTLCommandBuffer, MTLCommandEncoder, MTLLoadAction,
         MTLPrimitiveType, MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLStoreAction,
-        MTLTexture,
+        MTLPixelFormat, MTLTexture,
     };
     use objc2_quartz_core::CAMetalDrawable;
     use std::ffi::c_void;
@@ -178,6 +188,13 @@ mod ios {
         if targets.dimensions() != (size.width, size.height) {
             return Err(MetalEncoderError::TargetSizeMismatch);
         }
+        let output = drawable.texture();
+        if output.width() != size.width as usize || output.height() != size.height as usize {
+            return Err(MetalEncoderError::DrawableSizeMismatch);
+        }
+        if output.pixelFormat() != MTLPixelFormat::BGRA8Unorm {
+            return Err(MetalEncoderError::UnsupportedDrawablePixelFormat);
+        }
         let transparent = MTLClearColor {
             red: 0.0,
             green: 0.0,
@@ -277,10 +294,18 @@ mod tests {
     use super::MetalEncoderError;
 
     #[test]
-    fn encoder_error_has_an_actionable_message() {
+    fn encoder_errors_have_actionable_messages() {
         assert_eq!(
             MetalEncoderError::EncoderUnavailable.to_string(),
             "the Metal command buffer could not create a render encoder"
+        );
+        assert_eq!(
+            MetalEncoderError::DrawableSizeMismatch.to_string(),
+            "the Metal drawable and compositing target dimensions differ"
+        );
+        assert_eq!(
+            MetalEncoderError::UnsupportedDrawablePixelFormat.to_string(),
+            "the Metal drawable must use BGRA8Unorm"
         );
     }
 }
