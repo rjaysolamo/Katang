@@ -161,6 +161,29 @@ rather than source-over composite. A subsequent slice must define blend
 factors and verify CPU-reference pixel parity before the renderer can claim
 full command support.
 
+## Ping-pong compositing encoder
+
+`encode_composited_frame` records the ordered straight-alpha path using
+`MetalCompositingTargets`. It clears the source texture to transparent at
+the beginning of each frame. A `Clear` command clears the other texture to the
+quantized command color and swaps target roles. A `FillRect` command first
+blits the full source image into the destination, then opens a load-preserving
+render pass. Its fragment shader samples only the source texture while the
+destination texture is bound for rendering. The roles swap only after the
+render pass has ended.
+
+After the final command, the current source texture is blitted to the drawable.
+For this operation, `MetalSurface` configures `CAMetalLayer.framebufferOnly`
+to `false`. The drawable and both offscreen textures must remain alive until
+the command buffer completes. Keep only one such frame in flight until a
+completion-controlled resource owner is introduced.
+
+This encoder establishes command ordering and avoids a texture feedback
+loop, but it is not proof of CPU/GPU output parity. BGRA read/write channel
+semantics, Metal raster coverage at fractional rectangle edges, and device
+shader behavior still require deterministic readback tests on Apple hardware.
+Do not close Issue #69 based on compilation alone.
+
 ## Coordinate and pixel contract
 
 - Target dimensions are physical pixels.

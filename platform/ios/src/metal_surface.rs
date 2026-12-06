@@ -25,7 +25,8 @@ mod ios {
         pub fn attach(layer: Retained<CAMetalLayer>, context: &MetalContext) -> Self {
             layer.setDevice(Some(context.device()));
             layer.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-            layer.setFramebufferOnly(true);
+            // The compositing path blits its completed offscreen texture to the drawable.
+            layer.setFramebufferOnly(false);
             layer.setAllowsNextDrawableTimeout(true);
 
             Self { layer }
