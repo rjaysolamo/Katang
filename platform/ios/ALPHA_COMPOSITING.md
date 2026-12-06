@@ -128,3 +128,10 @@ compatibility, and physical-device parity still require a real device run.
 Keep Issue #69 open until byte-for-byte readback comparisons pass.
 
 Implementation tracking: [#69](https://github.com/rjaysolamo/Katang/issues/69).
+
+
+Before encoding a composited frame, the iOS encoder also checks that the
+drawable texture dimensions exactly match the offscreen target pair and that
+the drawable pixel format is `BGRA8Unorm`. This prevents an incompatible
+drawable from reaching the final texture blit. The check is compile-tested;
+device-specific drawable behavior still requires a physical-device run.

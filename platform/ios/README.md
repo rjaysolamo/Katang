@@ -114,3 +114,9 @@ not Metal output.
 
 Issue #69 remains open until the deterministic fixtures have been run and
 byte-for-byte results have been recorded on Apple hardware.
+
+
+The composited-frame encoder validates the acquired drawable before encoding:
+its texture must match the offscreen target dimensions and use
+`MTLPixelFormat::BGRA8Unorm`. A mismatch is returned as a typed
+`MetalEncoderError` before any frame commands are encoded.
