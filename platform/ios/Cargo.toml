@@ -6,7 +6,7 @@ rust-version = "1.85"
 license = "MIT OR Apache-2.0"
 description = "Rust-native iOS CADisplayLink frame adapter for KATANG"
 
-# Keep the Apple platform adapter outside the platform-neutral root workspace.
+# Keep the Apple platform adapter outside the root workspace.
 [workspace]
 
 [dependencies]
@@ -32,11 +32,17 @@ objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
     "objc2-core-foundation",
     "objc2-metal",
 ] }
-objc2-core-graphics = { version = "0.3.2", default-features = false }
 objc2-metal = { version = "0.3.2", default-features = false, features = [
     "std",
-    "MTLDevice",
-    "MTLCommandQueue",
+    "MTLAllocation",
     "MTLCommandBuffer",
+    "MTLCommandEncoder",
+    "MTLCommandQueue",
+    "MTLDevice",
+    "MTLDrawable",
+    "MTLRenderCommandEncoder",
+    "MTLRenderPass",
+    "MTLResource",
+    "MTLTexture",
     "MTLPixelFormat",
 ] }

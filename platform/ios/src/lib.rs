@@ -11,6 +11,9 @@ pub mod metal;
 /// Native Metal device and command-queue ownership for iOS.
 pub mod metal_context;
 
+/// Drawable-backed Metal render-pass and encoder creation.
+pub mod metal_encoder;
+
 /// Host-owned CAMetalLayer attachment for the iOS Metal backend.
 pub mod metal_surface;
 
