@@ -1,4 +1,6 @@
-use katang_render::{CpuRenderer, DrawCommand, Pixel, Rect, RenderBackend, RenderFrame, RenderSize};
+use katang_render::{
+    CpuRenderer, DrawCommand, Pixel, Rect, RenderBackend, RenderFrame, RenderSize,
+};
 use katang_visual::Color;
 
 fn to_color(pixel: Pixel) -> Color {
@@ -35,10 +37,20 @@ fn fill(pixel: Pixel) -> DrawCommand {
 fn translucent_source_over_transparent_destination() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(to_to_color(Pixel::default())),
-            fill(Pixel { red: 200, green: 40, blue: 10, alpha: 128 }),
+            DrawCommand::Clear(to_color(Pixel::default())),
+            fill(Pixel {
+                red: 200,
+                green: 40,
+                blue: 10,
+                alpha: 128,
+            }),
         ]),
-        Pixel { red: 200, green: 40, blue: 10, alpha: 128 }
+        Pixel {
+            red: 200,
+            green: 40,
+            blue: 10,
+            alpha: 128,
+        }
     );
 }
 
@@ -46,10 +58,25 @@ fn translucent_source_over_transparent_destination() {
 fn translucent_source_over_translucent_destination() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(to_to_color(Pixel { red: 20, green: 100, blue: 240, alpha: 128 })),
-            fill(Pixel { red: 200, green: 40, blue: 10, alpha: 128 }),
+            DrawCommand::Clear(to_color(Pixel {
+                red: 20,
+                green: 100,
+                blue: 240,
+                alpha: 128,
+            })),
+            fill(Pixel {
+                red: 200,
+                green: 40,
+                blue: 10,
+                alpha: 128,
+            }),
         ]),
-        Pixel { red: 140, green: 60, blue: 86, alpha: 192 }
+        Pixel {
+            red: 140,
+            green: 60,
+            blue: 86,
+            alpha: 192,
+        }
     );
 }
 
@@ -57,10 +84,25 @@ fn translucent_source_over_translucent_destination() {
 fn opaque_source_replaces_translucent_destination() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(to_color(Pixel { red: 20, green: 100, blue: 240, alpha: 128 })),
-            fill(Pixel { red: 200, green: 40, blue: 10, alpha: 255 }),
+            DrawCommand::Clear(to_color(Pixel {
+                red: 20,
+                green: 100,
+                blue: 240,
+                alpha: 128,
+            })),
+            fill(Pixel {
+                red: 200,
+                green: 40,
+                blue: 10,
+                alpha: 255,
+            }),
         ]),
-        Pixel { red: 200, green: 40, blue: 10, alpha: 255 }
+        Pixel {
+            red: 200,
+            green: 40,
+            blue: 10,
+            alpha: 255,
+        }
     );
 }
 
@@ -68,11 +110,31 @@ fn opaque_source_replaces_translucent_destination() {
 fn repeated_overlapping_translucent_fills_preserve_integer_rounding() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(to_color(Pixel { red: 17, green: 99, blue: 201, alpha: 73 })),
-            fill(Pixel { red: 220, green: 30, blue: 80, alpha: 96 }),
-            fill(Pixel { red: 12, green: 210, blue: 150, alpha: 144 }),
+            DrawCommand::Clear(to_color(Pixel {
+                red: 17,
+                green: 99,
+                blue: 201,
+                alpha: 73,
+            })),
+            fill(Pixel {
+                red: 220,
+                green: 30,
+                blue: 80,
+                alpha: 96,
+            }),
+            fill(Pixel {
+                red: 12,
+                green: 210,
+                blue: 150,
+                alpha: 144,
+            }),
         ]),
-        Pixel { red: 55, green: 162, blue: 141, alpha: 206 }
+        Pixel {
+            red: 55,
+            green: 162,
+            blue: 141,
+            alpha: 206,
+        }
     );
 }
 
@@ -80,11 +142,31 @@ fn repeated_overlapping_translucent_fills_preserve_integer_rounding() {
 fn clear_between_fills_replaces_the_previous_image() {
     assert_eq!(
         render_one_pixel(&[
-            fill(Pixel { red: 255, green: 0, blue: 0, alpha: 128 }),
-            DrawCommand::Clear(to_color(Pixel { red: 0, green: 0, blue: 255, alpha: 64 })),
-            fill(Pixel { red: 0, green: 255, blue: 0, alpha: 128 }),
+            fill(Pixel {
+                red: 255,
+                green: 0,
+                blue: 0,
+                alpha: 128,
+            }),
+            DrawCommand::Clear(to_color(Pixel {
+                red: 0,
+                green: 0,
+                blue: 255,
+                alpha: 64,
+            })),
+            fill(Pixel {
+                red: 0,
+                green: 255,
+                blue: 0,
+                alpha: 128,
+            }),
         ]),
-        Pixel { red: 0, green: 204, blue: 51, alpha: 160 }
+        Pixel {
+            red: 0,
+            green: 204,
+            blue: 51,
+            alpha: 160,
+        }
     );
 }
 
@@ -93,7 +175,12 @@ fn zero_alpha_output_resets_rgb_to_zero() {
     assert_eq!(
         render_one_pixel(&[
             DrawCommand::Clear(to_color(Pixel::default())),
-            fill(Pixel { red: 255, green: 128, blue: 64, alpha: 0 }),
+            fill(Pixel {
+                red: 255,
+                green: 128,
+                blue: 64,
+                alpha: 0,
+            }),
         ]),
         Pixel::default()
     );
@@ -103,9 +190,24 @@ fn zero_alpha_output_resets_rgb_to_zero() {
 fn low_alpha_rounding_boundary_matches_reference() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(to_color(Pixel { red: 4, green: 5, blue: 6, alpha: 127 })),
-            fill(Pixel { red: 1, green: 2, blue: 3, alpha: 1 }),
+            DrawCommand::Clear(to_color(Pixel {
+                red: 4,
+                green: 5,
+                blue: 6,
+                alpha: 127,
+            })),
+            fill(Pixel {
+                red: 1,
+                green: 2,
+                blue: 3,
+                alpha: 1,
+            }),
         ]),
-        Pixel { red: 4, green: 5, blue: 6, alpha: 128 }
+        Pixel {
+            red: 4,
+            green: 5,
+            blue: 6,
+            alpha: 128,
+        }
     );
 }
