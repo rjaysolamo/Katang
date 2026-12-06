@@ -30,7 +30,10 @@ pub enum MetalFixtureRunnerError {
 
 impl fmt::Display for MetalFixtureRunnerError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "Metal compositing fixture runner failed: {self:?}")
+        write!(
+            formatter,
+            "Metal compositing fixture runner failed: {self:?}"
+        )
     }
 }
 
@@ -80,12 +83,8 @@ pub fn run_compositing_fixtures(
         let drawable = surface
             .acquire_drawable()
             .ok_or(MetalFixtureRunnerError::DrawableUnavailable)?;
-        let mut targets = MetalCompositingTargets::new(
-            context.device(),
-            size.width,
-            size.height,
-        )
-        .map_err(MetalFixtureRunnerError::Targets)?;
+        let mut targets = MetalCompositingTargets::new(context.device(), size.width, size.height)
+            .map_err(MetalFixtureRunnerError::Targets)?;
         let command_buffer = context
             .create_command_buffer()
             .map_err(MetalFixtureRunnerError::Context)?;
@@ -130,10 +129,7 @@ fn fixture_frames(size: RenderSize) -> Vec<(&'static str, RenderFrame)> {
         ),
         (
             "translucent-over-transparent",
-            frame(&[
-                DrawCommand::Clear(color(transparent)),
-                fill(size, source),
-            ]),
+            frame(&[DrawCommand::Clear(color(transparent)), fill(size, source)]),
         ),
         (
             "translucent-over-translucent",
