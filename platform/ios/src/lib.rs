@@ -17,6 +17,9 @@ pub mod metal_encoder;
 /// Host-owned CAMetalLayer attachment for the iOS Metal backend.
 pub mod metal_surface;
 
+/// Metal render-encoder completion and drawable submission for iOS.
+pub mod metal_submission;
+
 use std::fmt;
 
 /// Errors returned by the iOS display-link adapter.
