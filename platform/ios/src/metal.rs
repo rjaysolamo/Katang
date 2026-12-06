@@ -76,10 +76,10 @@ impl MetalRectVertices {
 
         let width = size.width as f64;
         let height = size.height as f64;
-        let left = (rect.x / width * 2.0 - 1.0) as f32;
-        let right = ((rect.x + rect.width) / width * 2.0 - 1.0) as f32;
-        let top = (1.0 - rect.y / height * 2.0) as f32;
-        let bottom = (1.0 - (rect.y + rect.height) / height * 2.0) as f32;
+        let left = (rect.x.clamp(0.0, width) / width * 2.0 - 1.0) as f32;
+        let right = ((rect.x + rect.width).clamp(0.0, width) / width * 2.0 - 1.0) as f32;
+        let top = (1.0 - rect.y.clamp(0.0, height) / height * 2.0) as f32;
+        let bottom = (1.0 - (rect.y + rect.height).clamp(0.0, height) / height * 2.0) as f32;
         let rgba = [
             f32::from(color.red) / 255.0,
             f32::from(color.green) / 255.0,
@@ -279,6 +279,18 @@ mod tests {
             vertices.vertices[0].color,
             [1.0, 128.0 / 255.0, 0.0, 64.0 / 255.0]
         );
+    }
+
+    #[test]
+    fn clips_off_target_rectangles_before_float_conversion() {
+        let vertices = MetalRectVertices::new(
+            Rect::new(-f64::MAX, -f64::MAX, f64::MAX, f64::MAX),
+            Pixel::default(),
+            RenderSize::new(100, 50),
+        )
+        .expect("finite geometry");
+        assert_eq!(vertices.vertices[0].position, [-1.0, 1.0]);
+        assert_eq!(vertices.vertices[5].position, [1.0, -1.0]);
     }
 
     #[test]
