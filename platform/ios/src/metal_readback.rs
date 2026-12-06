@@ -100,7 +100,6 @@ pub struct PixelMismatch {
 }
 
 /// Compares row-major CPU and Metal pixels and returns every mismatch.
-#[must_use]
 pub fn compare_pixels(
     width: u32,
     expected: &[Pixel],
