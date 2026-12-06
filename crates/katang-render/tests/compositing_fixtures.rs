@@ -1,7 +1,7 @@
 use katang_render::{CpuRenderer, DrawCommand, Pixel, Rect, RenderBackend, RenderFrame, RenderSize};
 use katang_visual::Color;
 
-fn color(pixel: Pixel) -> Color {
+fn to_color(pixel: Pixel) -> Color {
     Color::new(
         f64::from(pixel.red) / 255.0,
         f64::from(pixel.green) / 255.0,
@@ -24,10 +24,10 @@ fn render_one_pixel(commands: &[DrawCommand]) -> Pixel {
         .expect("one pixel is inside the target")
 }
 
-fn fill(color: Pixel) -> DrawCommand {
+fn fill(pixel: Pixel) -> DrawCommand {
     DrawCommand::FillRect {
         rect: Rect::new(0.0, 0.0, 1.0, 1.0),
-        color: color(color),
+        color: to_color(pixel),
     }
 }
 
@@ -35,7 +35,7 @@ fn fill(color: Pixel) -> DrawCommand {
 fn translucent_source_over_transparent_destination() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(color(Pixel::default())),
+            DrawCommand::Clear(to_color(Pixel::default())),
             fill(Pixel { red: 200, green: 40, blue: 10, alpha: 128 }),
         ]),
         Pixel { red: 200, green: 40, blue: 10, alpha: 128 }
@@ -46,7 +46,7 @@ fn translucent_source_over_transparent_destination() {
 fn translucent_source_over_translucent_destination() {
     assert_eq!(
         render_one_pixel(&[
-            DrawCommand::Clear(color(Pixel { red: 20, green: 100, blue: 240, alpha: 128 })),
+            DrawCommand::Clear(to_color(Pixel { red: 20, green: 100, blue: 240, alpha: 128 })),
             fill(Pixel { red: 200, green: 40, blue: 10, alpha: 128 }),
         ]),
         Pixel { red: 140, green: 60, blue: 86, alpha: 192 }
@@ -84,7 +84,7 @@ fn clear_between_fills_replaces_the_previous_image() {
             DrawCommand::Clear(color(Pixel { red: 0, green: 0, blue: 255, alpha: 64 })),
             fill(Pixel { red: 0, green: 255, blue: 0, alpha: 128 }),
         ]),
-        Pixel { red: 0, green: 170, blue: 85, alpha: 160 }
+        Pixel { red: 0, green: 204, blue: 51, alpha: 160 }
     );
 }
 
