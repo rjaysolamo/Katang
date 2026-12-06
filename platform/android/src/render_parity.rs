@@ -66,7 +66,10 @@ impl std::fmt::Display for ParityError {
             Self::Reference(error) => std::fmt::Display::fmt(error, formatter),
             Self::AllocationFailed => formatter.write_str("parity result allocation failed"),
             Self::PixelCountMismatch { expected, actual } => {
-                write!(formatter, "pixel count mismatch: expected {expected}, got {actual}")
+                write!(
+                    formatter,
+                    "pixel count mismatch: expected {expected}, got {actual}"
+                )
             }
         }
     }
@@ -106,10 +109,26 @@ pub fn standard_parity_cases(size: RenderSize) -> Vec<ParityCase> {
     });
 
     vec![
-        ParityCase { name: "fractional-rectangle", size, frame: fractional },
-        ParityCase { name: "alpha-blending", size, frame: alpha },
-        ParityCase { name: "target-clipping", size, frame: clipped },
-        ParityCase { name: "pixel-edge-coverage", size, frame: edges },
+        ParityCase {
+            name: "fractional-rectangle",
+            size,
+            frame: fractional,
+        },
+        ParityCase {
+            name: "alpha-blending",
+            size,
+            frame: alpha,
+        },
+        ParityCase {
+            name: "target-clipping",
+            size,
+            frame: clipped,
+        },
+        ParityCase {
+            name: "pixel-edge-coverage",
+            size,
+            frame: edges,
+        },
     ]
 }
 
@@ -175,18 +194,26 @@ mod tests {
     fn accepts_identical_cpu_reference_pixels() {
         let case = &standard_parity_cases(RenderSize::new(8, 8))[0];
         let mut cpu = CpuRenderer::new(case.size).expect("valid target");
-        let pixels = cpu.render(&case.frame).expect("CPU render").pixels().to_vec();
-        let report = compare_to_cpu(case.size, &case.frame, &pixels, 0)
-            .expect("matching pixel count");
+        let pixels = cpu
+            .render(&case.frame)
+            .expect("CPU render")
+            .pixels()
+            .to_vec();
+        let report =
+            compare_to_cpu(case.size, &case.frame, &pixels, 0).expect("matching pixel count");
         assert!(report.matches());
     }
 
     #[test]
     fn applies_channel_tolerance_and_reports_maximum_delta() {
         let case = &standard_parity_cases(RenderSize::new(1, 1))[1];
-        let gpu = [Pixel { red: 128, green: 0, blue: 127, alpha: 255 }];
-        let report = compare_to_cpu(case.size, &case.frame, &gpu, 1)
-            .expect("matching pixel count");
+        let gpu = [Pixel {
+            red: 128,
+            green: 0,
+            blue: 127,
+            alpha: 255,
+        }];
+        let report = compare_to_cpu(case.size, &case.frame, &gpu, 1).expect("matching pixel count");
         assert!(report.matches());
         assert_eq!(report.max_channel_delta, 1);
     }
@@ -196,7 +223,10 @@ mod tests {
         let case = &standard_parity_cases(RenderSize::new(1, 1))[0];
         assert_eq!(
             compare_to_cpu(case.size, &case.frame, &[], 0),
-            Err(ParityError::PixelCountMismatch { expected: 1, actual: 0 })
+            Err(ParityError::PixelCountMismatch {
+                expected: 1,
+                actual: 0
+            })
         );
     }
 }
