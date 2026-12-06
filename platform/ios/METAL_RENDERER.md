@@ -43,6 +43,20 @@ documented serialized execution context. Metal objects may be reference-counted
 by the platform, but that does not remove the need to serialize backend state
 transitions.
 
+## Host layer attachment
+
+The host creates and installs the `CAMetalLayer` in its view hierarchy, then
+passes a retained layer to `MetalSurface::attach`. The Rust surface binds the
+layer to the context's retained `MTLDevice`, selects
+`MTLPixelFormatBGRA8Unorm`, and enables `framebufferOnly` for the initial
+render-target-only path.
+
+The host remains responsible for setting and updating `drawableSize` in
+physical pixels as layout and display scale change. A zero-sized layer is not
+treated as an attachment failure; the renderer must wait for a valid size
+before any future drawable acquisition. This slice does not acquire a
+`CAMetalDrawable`, create a pipeline, or submit work.
+
 ## Initial supported commands
 
 The first backend slice supports only the commands already defined by
