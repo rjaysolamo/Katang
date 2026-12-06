@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-render"
+readme = "README.md"
 description = "Backend-independent rendering contracts and deterministic CPU renderer for Katang"
 
 [[bench]]
