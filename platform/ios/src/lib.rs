@@ -23,6 +23,10 @@ pub mod metal_targets;
 /// Synchronous GPU texture readback and pixel comparison for Metal validation.
 pub mod metal_readback;
 
+/// Reusable on-device fixtures for Metal/CPU compositing parity validation.
+#[cfg(target_os = "ios")]
+pub mod metal_fixture_runner;
+
 /// Host-owned CAMetalLayer attachment for the iOS Metal backend.
 pub mod metal_surface;
 
