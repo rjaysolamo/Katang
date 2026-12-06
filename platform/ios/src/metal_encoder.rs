@@ -27,7 +27,7 @@ mod ios {
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLClearColor, MTLCommandBuffer, MTLDrawable, MTLLoadAction, MTLRenderCommandEncoder,
+        MTLClearColor, MTLCommandBuffer, MTLLoadAction, MTLRenderCommandEncoder,
         MTLRenderPassDescriptor, MTLStoreAction,
     };
     use objc2_quartz_core::CAMetalDrawable;
