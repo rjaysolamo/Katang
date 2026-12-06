@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-visual"
+readme = "README.md"
 description = "Renderer-independent visual effect values for Katang"
 
 [dependencies]
