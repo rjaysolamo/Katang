@@ -150,3 +150,18 @@ Cross-compilation and host tests are not physical-device Metal validation.
 - Keep `IosFrameAdapter` and the renderer as separate responsibilities.
 - Do not introduce a generic asynchronous GPU abstraction into the shared API
   until a concrete second backend demonstrates the need.
+
+## Drawable-backed render encoder
+
+`metal_encoder.rs` creates a render-pass descriptor for a caller-supplied
+`CAMetalDrawable` and a caller-supplied `MTLCommandBuffer`. Color attachment
+zero targets the drawable's texture. The pass explicitly uses
+`MTLLoadActionClear` and `MTLStoreActionStore`, with an opaque-black clear
+color (0, 0, 0, 1).
+
+`create_clear_encoder` returns a retained `MTLRenderCommandEncoder` or a
+typed `MetalEncoderError::EncoderUnavailable`. The command buffer and drawable
+remain owned by the caller. The caller must end the returned encoder before
+committing the command buffer and must keep the drawable alive through
+submission and presentation. This API does not encode draw calls, end the
+encoder, commit the command buffer, or present the drawable.
