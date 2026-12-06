@@ -127,6 +127,35 @@ device, pixel-center coverage at fractional edges, drawable format/size
 compatibility, and physical-device parity still require a real device run.
 Keep Issue #69 open until byte-for-byte readback comparisons pass.
 
+
+## Reusable device fixture runner
+
+The iOS crate exposes `metal_fixture_runner::run_compositing_fixtures` for
+repeatable hardware validation. The caller creates the existing
+`MetalContext`, `MetalPipeline`, and host-owned `MetalSurface`, configures
+the layer's drawable size to the requested physical-pixel `RenderSize`, and
+passes those values to the runner.
+
+The runner executes eight named cases: transparent over transparent,
+translucent over transparent, translucent over translucent, opaque over
+translucent, repeated translucent fills, clear between fills, zero-alpha
+output, and a low-alpha rounding boundary. It uses the same ordered
+`RenderFrame` commands for `validate_frame` and `CpuRenderer`. Each case
+gets its own drawable, ping-pong target pair, and command buffer. The
+validation path commits and waits synchronously before moving to the next
+case, so this remains a diagnostic tool rather than a production frame loop.
+
+A successful call returns one `MetalFixtureResult` per fixture. Inspect
+`result.passed()` and `result.mismatches`; a non-empty mismatch list is a
+completed parity failure, while `MetalFixtureRunnerError` means the fixture
+could not be executed. Record the device model, OS version, build revision,
+fixture name, and mismatch coordinates when reporting hardware results.
+
+The runner does not create or configure the host view/layer, and it does not
+claim parity until all eight cases pass on a physical Apple device. The host
+must serialize access to the context and surface and must not invoke this
+synchronous validation path from its production frame loop.
+
 Implementation tracking: [#69](https://github.com/rjaysolamo/Katang/issues/69).
 
 
