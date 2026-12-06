@@ -17,8 +17,10 @@ the renderer's owning thread.
 - `metal.rs` validates commands, preserves their order, quantizes colors
   using the CPU renderer's conversion, and prepares host-testable rectangle
   vertices in Metal clip space.
-- The red shader remains a pipeline bring-up fixture. Rectangle vertex
-  preparation is not yet GPU draw encoding or CPU/GPU parity.
+- The Metal shader pipeline accepts packed rectangle vertices, and
+  `encode_rectangle` binds the prepared vertices and records a triangle draw.
+- Alpha blending, full ordered-frame encoding, and CPU/GPU parity are not
+  implemented by this slice.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
 ## Metal binding configuration
@@ -115,11 +117,11 @@ runtime and creates a retained render pipeline state for
 `MTLPixelFormatBGRA8Unorm`. It reports typed errors for shader compilation,
 missing vertex/fragment functions, and pipeline creation failure.
 
-The initial vertex function generates a full-screen triangle using
-`vertex_id`, so no vertex buffer or vertex descriptor is required for this
-bootstrap pipeline. The fragment function outputs opaque red and blending is
-explicitly disabled. This is a pipeline bring-up fixture, not the final
-`FillRect` implementation or CPU-renderer parity path. The pipeline state is
+The vertex function reads packed position/color records from vertex buffer
+index zero. The Rust `MetalVertex` record uses a C-compatible layout matching
+the shader's packed float fields. The fragment function returns the interpolated
+vertex color. Blending remains disabled in this slice; source-over behavior
+must be implemented and validated separately. The pipeline state is
 owned by `MetalPipeline` and can be borrowed when configuring a render
 encoder. The library and function objects need not be retained after pipeline
 creation succeeds.
@@ -135,10 +137,25 @@ physical-pixel coordinates to Metal clip space. X maps from `[0, width]` to
 `[-1, 1]`; Y maps from `[0, height]` to `[1, -1]`. The rectangle is emitted
 as six triangle-list vertices, each carrying normalized straight-alpha RGBA.
 
-This is geometry preparation only. The current renderer does not yet bind
-these vertices to a Metal encoder, issue draw calls, or implement source-over
-blending. Metal rasterization edge rules and alpha behavior still require
-explicit implementation and comparison against the CPU reference.
+`encode_rectangle` binds one six-vertex prepared rectangle and records a
+triangle-list draw call. This is a low-level encoding primitive, not yet a
+complete ordered-frame renderer: clear commands between rectangles, source-over
+blending, and CPU/GPU parity still require implementation and comparison
+against the CPU reference.
+
+## Rectangle draw encoding
+
+`metal_encoder.rs` exposes `encode_rectangle`, which sets the rectangle
+pipeline, copies the six packed vertices with Metal's small-data
+`setVertexBytes:length:atIndex:` path, and records one triangle-list draw.
+The vertex payload is copied by Metal during the call and is smaller than
+4 KiB. The caller still owns the encoder and must end it before submission.
+
+This primitive does not yet translate every `PreparedCommand` in sequence.
+The render pass still starts with a clear attachment action, and blending is
+disabled. A subsequent slice must define repeated clear semantics, source-over
+blend factors, and CPU-reference parity before the renderer can claim full
+command support.
 
 ## Coordinate and pixel contract
 

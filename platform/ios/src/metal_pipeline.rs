@@ -50,39 +50,41 @@ mod ios {
         #include <metal_stdlib>
         using namespace metal;
 
-        struct KatangVertex {
-            float4 position [[position]];
+        struct KatangVertexInput {
+            packed_float2 position;
+            packed_float4 color;
         };
 
-        vertex KatangVertex vertex_main(uint vertex_id [[vertex_id]]) {
-            constexpr float2 positions[3] = {
-                float2(-1.0, -1.0),
-                float2( 3.0, -1.0),
-                float2(-1.0,  3.0)
-            };
-            KatangVertex output;
-            output.position = float4(positions[vertex_id], 0.0, 1.0);
+        struct KatangVertexOutput {
+            float4 position [[position]];
+            float4 color;
+        };
+
+        vertex KatangVertexOutput vertex_main(
+            const device KatangVertexInput *vertices [[buffer(0)]],
+            uint vertex_id [[vertex_id]]
+        ) {
+            KatangVertexOutput output;
+            output.position = float4(vertices[vertex_id].position, 0.0, 1.0);
+            output.color = vertices[vertex_id].color;
             return output;
         }
 
-        fragment float4 fragment_main(KatangVertex input [[stage_in]]) {
-            return float4(1.0, 0.0, 0.0, 1.0);
+        fragment float4 fragment_main(KatangVertexOutput input [[stage_in]]) {
+            return input.color;
         }
     "#;
 
     /// Owns the compiled initial Metal render pipeline state.
     ///
-    /// The initial vertex shader generates a full-screen triangle from
-    /// `vertex_id`, so it requires no vertex buffer or vertex descriptor.
-    /// The fragment shader outputs opaque red. This intentionally small
-    /// pipeline validates shader compilation and drawable-format compatibility;
-    /// command encoding and geometry translation are separate operations.
+    /// The vertex shader reads packed position/color records from vertex
+    /// buffer index zero. Rust-side `MetalVertex` uses the matching C layout.
     pub struct MetalPipeline {
         state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     }
 
     impl MetalPipeline {
-        /// Compiles the embedded shaders and creates a BGRA8Unorm pipeline.
+        /// Compiles the rectangle shaders and creates a BGRA8Unorm pipeline.
         pub fn new(device: &ProtocolObject<dyn MTLDevice>) -> Result<Self, MetalPipelineError> {
             let library = device
                 .newLibraryWithSource_options_error(ns_string!(SHADER_SOURCE), None)

@@ -24,13 +24,45 @@ impl std::error::Error for MetalEncoderError {}
 #[cfg(target_os = "ios")]
 mod ios {
     use super::MetalEncoderError;
+    use crate::metal::{MetalRectVertices, MetalVertex};
+    use crate::metal_pipeline::MetalPipeline;
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLClearColor, MTLCommandBuffer, MTLLoadAction, MTLRenderCommandEncoder,
+        MTLClearColor, MTLCommandBuffer, MTLLoadAction, MTLPrimitiveType, MTLRenderCommandEncoder,
         MTLRenderPassDescriptor, MTLStoreAction,
     };
     use objc2_quartz_core::CAMetalDrawable;
+    use std::ffi::c_void;
+    use std::mem::size_of_val;
+    use std::ptr::NonNull;
+
+    /// Encodes one prepared rectangle using the supplied pipeline.
+    ///
+    /// Metal copies the small vertex array into encoder-managed storage before
+    /// this function returns, so the caller may release the prepared geometry.
+    pub fn encode_rectangle(
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        pipeline: &MetalPipeline,
+        rectangle: &MetalRectVertices,
+    ) {
+        let vertices: &[MetalVertex; 6] = &rectangle.vertices;
+        let bytes = NonNull::from(&vertices[0]).cast::<c_void>();
+        encoder.setRenderPipelineState(pipeline.state());
+
+        // SAFETY: MetalVertex is repr(C) and matches the shader's packed_float
+        // fields (2 + 4 f32 values). The six-element array is contiguous and
+        // remains alive for the duration of this call. setVertexBytes copies
+        // the bytes before returning; the payload is below Metal's 4 KiB limit.
+        unsafe {
+            encoder.setVertexBytes_length_atIndex(bytes, size_of_val(vertices), 0);
+        }
+        // SAFETY: The vertex bytes bound at index zero contain exactly six
+        // vertices, and the draw count is fixed to that array's length.
+        unsafe {
+            encoder.drawPrimitives_vertexStart_vertexCount(MTLPrimitiveType::Triangle, 0, 6);
+        }
+    }
 
     /// Creates a clear-only render encoder for a caller-owned drawable.
     ///
@@ -70,7 +102,7 @@ mod ios {
 }
 
 #[cfg(target_os = "ios")]
-pub use ios::create_clear_encoder;
+pub use ios::{create_clear_encoder, encode_rectangle};
 
 #[cfg(test)]
 mod tests {
