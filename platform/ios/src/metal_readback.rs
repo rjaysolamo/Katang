@@ -18,6 +18,8 @@ pub enum MetalReadbackError {
     BlitEncoderUnavailable,
     /// Metal did not return a valid byte-buffer pointer.
     BufferUnavailable,
+    /// The GPU failed while executing the compositor or readback commands.
+    CommandExecutionFailed,
 }
 
 impl fmt::Display for MetalReadbackError {
@@ -40,6 +42,9 @@ impl fmt::Display for MetalReadbackError {
             }
             Self::BufferUnavailable => {
                 formatter.write_str("Metal readback could not allocate its byte buffer")
+            }
+            Self::CommandExecutionFailed => {
+                formatter.write_str("Metal command buffer failed during GPU execution")
             }
         }
     }
@@ -113,7 +118,8 @@ mod ios {
     use katang_render::Pixel;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLBlitCommandEncoder, MTLCommandBuffer, MTLDevice, MTLOrigin, MTLPixelFormat, MTLRegion,
+        MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandBufferStatus, MTLDevice, MTLOrigin,
+        MTLPixelFormat, MTLRegion,
         MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
     };
     use std::ffi::c_void;
@@ -173,6 +179,9 @@ mod ios {
         blit.endEncoding();
         command_buffer.commit();
         command_buffer.waitUntilCompleted();
+        if command_buffer.status() != MTLCommandBufferStatus::Completed {
+            return Err(MetalReadbackError::CommandExecutionFailed);
+        }
 
         let mut bytes = Vec::new();
         bytes
