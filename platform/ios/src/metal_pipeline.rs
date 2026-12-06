@@ -148,34 +148,37 @@ mod ios {
                 .newFunctionWithName(ns_string!("composite_fragment_main"))
                 .ok_or(MetalPipelineError::CompositeFragmentFunctionUnavailable)?;
 
-            let state = Self::create_pipeline(device, &vertex, &fragment)?;
-            let composite_state = Self::create_pipeline(device, &vertex, &composite_fragment)?;
+            let state_descriptor = MTLRenderPipelineDescriptor::new();
+            state_descriptor.setVertexFunction(Some(&vertex));
+            state_descriptor.setFragmentFunction(Some(&fragment));
+            let state_attachments = state_descriptor.colorAttachments();
+            // SAFETY: Metal render pipeline descriptors provide a fixed
+            // color-attachment array; attachment zero is always valid.
+            let state_attachment = unsafe { state_attachments.objectAtIndexedSubscript(0) };
+            state_attachment.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
+            state_attachment.setBlendingEnabled(false);
+            let state = device
+                .newRenderPipelineStateWithDescriptor_error(&state_descriptor)
+                .map_err(|_| MetalPipelineError::PipelineUnavailable)?;
+
+            let composite_descriptor = MTLRenderPipelineDescriptor::new();
+            composite_descriptor.setVertexFunction(Some(&vertex));
+            composite_descriptor.setFragmentFunction(Some(&composite_fragment));
+            let composite_attachments = composite_descriptor.colorAttachments();
+            // SAFETY: Metal render pipeline descriptors provide a fixed
+            // color-attachment array; attachment zero is always valid.
+            let composite_attachment =
+                unsafe { composite_attachments.objectAtIndexedSubscript(0) };
+            composite_attachment.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
+            composite_attachment.setBlendingEnabled(false);
+            let composite_state = device
+                .newRenderPipelineStateWithDescriptor_error(&composite_descriptor)
+                .map_err(|_| MetalPipelineError::PipelineUnavailable)?;
 
             Ok(Self {
                 state,
                 composite_state,
             })
-        }
-
-        fn create_pipeline(
-            device: &ProtocolObject<dyn MTLDevice>,
-            vertex: &ProtocolObject<dyn objc2_metal::MTLFunction>,
-            fragment: &ProtocolObject<dyn objc2_metal::MTLFunction>,
-        ) -> Result<Retained<ProtocolObject<dyn MTLRenderPipelineState>>, MetalPipelineError> {
-            let descriptor = MTLRenderPipelineDescriptor::new();
-            descriptor.setVertexFunction(Some(vertex));
-            descriptor.setFragmentFunction(Some(fragment));
-
-            let attachments = descriptor.colorAttachments();
-            // SAFETY: Metal render pipeline descriptors provide a fixed
-            // color-attachment array; attachment zero is always valid.
-            let color_attachment = unsafe { attachments.objectAtIndexedSubscript(0) };
-            color_attachment.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
-            color_attachment.setBlendingEnabled(false);
-
-            device
-                .newRenderPipelineStateWithDescriptor_error(&descriptor)
-                .map_err(|_| MetalPipelineError::PipelineUnavailable)
         }
 
         /// Returns the replacement pipeline used by Clear and initial fills.
