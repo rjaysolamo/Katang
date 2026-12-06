@@ -17,11 +17,14 @@ the renderer's owning thread.
 - `metal.rs` validates commands, preserves their order, quantizes colors
   using the CPU renderer's conversion, and prepares host-testable rectangle
   vertices in Metal clip space.
-- The Metal shader pipeline accepts packed rectangle vertices, and
-  `encode_rectangle` binds the prepared vertices and records a triangle draw.
-- `encode_prepared_frame` walks prepared commands in source order. Clear
-  commands are encoded as full-target rectangle draws.
-- Source-over blending and CPU/GPU parity are not implemented by this slice.
+- The Metal shader pipeline provides replacement and straight-alpha
+  compositing fragment paths. `encode_rectangle` binds packed rectangle
+  vertices and records a triangle draw.
+- `encode_prepared_frame` walks prepared commands in source order using the
+  replacement path. `encode_composited_frame` uses two offscreen textures to
+  preserve ordered source-over operations without a texture feedback loop.
+- CPU/GPU pixel parity is not yet verified; Apple-device readback fixtures
+  remain required.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
 ## Metal binding configuration
@@ -61,8 +64,8 @@ transitions.
 The host creates and installs the `CAMetalLayer` in its view hierarchy, then
 passes a retained layer to `MetalSurface::attach`. The Rust surface binds the
 layer to the context's retained `MTLDevice`, selects
-`MTLPixelFormatBGRA8Unorm`, and enables `framebufferOnly` for the initial
-render-target-only path.
+`MTLPixelFormatBGRA8Unorm`, and disables `framebufferOnly` because the composited frame path blits the final
+texture into the drawable.
 
 The host remains responsible for setting and updating `drawableSize` in
 physical pixels as layout and display scale change. A zero-sized layer is not
@@ -120,12 +123,12 @@ missing vertex/fragment functions, and pipeline creation failure.
 
 The vertex function reads packed position/color records from vertex buffer
 index zero. The Rust `MetalVertex` record uses a C-compatible layout matching
-the shader's packed float fields. The fragment function returns the interpolated
-vertex color. Blending remains disabled in this slice; source-over behavior
-must be implemented and validated separately. The pipeline state is
-owned by `MetalPipeline` and can be borrowed when configuring a render
-encoder. The library and function objects need not be retained after pipeline
-creation succeeds.
+the shader's packed float fields. The replacement fragment function returns
+the interpolated vertex color. A second fragment function reads the previous
+BGRA8 target and applies the CPU renderer's integer straight-alpha arithmetic.
+Both pipelines disable fixed-function blending. `MetalPipeline` owns both
+pipeline states; the library and function objects need not be retained after
+pipeline creation succeeds.
 
 ## Prepared commands and rectangle geometry
 
@@ -152,14 +155,11 @@ pipeline, copies the six packed vertices with Metal's small-data
 The vertex payload is copied by Metal during the call and is smaller than
 4 KiB. The caller still owns the encoder and must end it before submission.
 
-`encode_prepared_frame` translates every `PreparedCommand` in order.
-A `Clear` becomes a full-target rectangle draw, so clears between fill
-commands replace the prior target contents rather than being silently ignored.
-The drawable render pass still begins with its configured attachment clear.
-Blending is disabled in the current pipeline, so translucent fills overwrite
-rather than source-over composite. A subsequent slice must define blend
-factors and verify CPU-reference pixel parity before the renderer can claim
-full command support.
+`encode_prepared_frame` translates every `PreparedCommand` in order using the
+replacement pipeline. A `Clear` becomes a full-target rectangle draw, so
+clears between fill commands replace the prior target contents. This lower-
+level path does not source-over composite translucent fills. Callers requiring
+the straight-alpha path must use `encode_composited_frame`.
 
 ## Ping-pong compositing encoder
 
