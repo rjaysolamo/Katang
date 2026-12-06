@@ -17,9 +17,13 @@ pub enum MetalPrepareError {
 impl fmt::Display for MetalPrepareError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::EmptyTarget => formatter.write_str("Metal render target dimensions must be non-zero"),
+            Self::EmptyTarget => {
+                formatter.write_str("Metal render target dimensions must be non-zero")
+            }
             Self::TargetTooLarge => formatter.write_str("Metal render target area is too large"),
-            Self::InvalidGeometry => formatter.write_str("Metal frame contains invalid rectangle geometry"),
+            Self::InvalidGeometry => {
+                formatter.write_str("Metal frame contains invalid rectangle geometry")
+            }
         }
     }
 }
