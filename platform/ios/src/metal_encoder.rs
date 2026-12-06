@@ -75,7 +75,7 @@ mod ios {
         frame: &crate::metal::PreparedFrame,
     ) -> Result<(), crate::metal::MetalPrepareError> {
         use crate::metal::PreparedCommand;
-        use katang_render::{Pixel, Rect};
+        use katang_render::Rect;
 
         let size = frame.size();
         let full_target = Rect::new(0.0, 0.0, f64::from(size.width), f64::from(size.height));
