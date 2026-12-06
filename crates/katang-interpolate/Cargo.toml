@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-interpolate"
+readme = "README.md"
 description = "Typed interpolation primitives for Katang"
 
 [lints]
