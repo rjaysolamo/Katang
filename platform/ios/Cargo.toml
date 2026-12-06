@@ -29,3 +29,9 @@ objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
     "CADisplayLink",
     "objc2-core-foundation",
 ] }
+objc2-core-graphics = { version = "0.3.2", default-features = false }
+objc2-metal = { version = "0.3.2", default-features = false, features = [
+    "std",
+    "MTLDevice",
+    "MTLCommandQueue",
+] }

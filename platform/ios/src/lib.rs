@@ -8,6 +8,9 @@
 /// Validated render-command preparation for the iOS Metal backend.
 pub mod metal;
 
+/// Native Metal device and command-queue ownership for iOS.
+pub mod metal_context;
+
 use std::fmt;
 
 /// Errors returned by the iOS display-link adapter.
