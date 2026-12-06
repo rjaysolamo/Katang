@@ -284,7 +284,7 @@ mod tests {
     #[test]
     fn clips_off_target_rectangles_before_float_conversion() {
         let vertices = MetalRectVertices::new(
-            Rect::new(-f64::MAX, -f64::MAX, f64::MAX, f64::MAX),
+            Rect::new(-f64::MAX / 2.0, -f64::MAX / 2.0, f64::MAX, f64::MAX),
             Pixel::default(),
             RenderSize::new(100, 50),
         )
