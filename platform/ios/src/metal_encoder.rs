@@ -45,9 +45,9 @@ mod ios {
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
-        MTLClearColor, MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandEncoder, MTLLoadAction,
-        MTLPrimitiveType,
-        MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLStoreAction, MTLTexture,
+        MTLBlitCommandEncoder, MTLClearColor, MTLCommandBuffer, MTLCommandEncoder, MTLLoadAction,
+        MTLPrimitiveType, MTLRenderCommandEncoder, MTLRenderPassDescriptor, MTLStoreAction,
+        MTLTexture,
     };
     use objc2_quartz_core::CAMetalDrawable;
     use std::ffi::c_void;
