@@ -1,5 +1,11 @@
 <p align="center">
-  <img src="assets/katang-banner.jpg" alt="KATANG — A Modern Animation Engine in Rust" width="100%">
+  <a href="assets/katang-demo.mp4">
+    <img
+      src="assets/katang-preview.jpg"
+      alt="Watch the Katang animation engine demo"
+      width="100%"
+    >
+  </a>
 </p>
 
 # KATANG
@@ -27,21 +33,21 @@ Early development. Public APIs may change. The shared Rust core and foundational
 
 ## Workspace
 
-| Crate | Purpose |
-| --- | --- |
-| `katang-core` | Animation lifecycle, deterministic progress, and the AnimationDriver extension point |
-| `katang-easing` | Easing curves, including back, elastic, and bounce motion |
-| `katang-interpolate` | Typed interpolation primitives |
-| `katang-transform` | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation |
-| `katang-tween` | Typed tween composition |
-| `katang-timeline` | Timeline scheduling |
-| `katang-scheduler` | Multi-animation scheduler with stable handles |
-| `katang-spring` | Analytical damped springs for scalar and 2D values |
-| `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
-| `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
-| `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
-| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
-| `katang-style` | Typed styling primitives, semantic themes, and typography |
+| Crate                | Purpose                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------------------- |
+| `katang-core`        | Animation lifecycle, deterministic progress, and the AnimationDriver extension point            |
+| `katang-easing`      | Easing curves, including back, elastic, and bounce motion                                       |
+| `katang-interpolate` | Typed interpolation primitives                                                                  |
+| `katang-transform`   | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation              |
+| `katang-tween`       | Typed tween composition                                                                         |
+| `katang-timeline`    | Timeline scheduling                                                                             |
+| `katang-scheduler`   | Multi-animation scheduler with stable handles                                                   |
+| `katang-spring`      | Analytical damped springs for scalar and 2D values                                              |
+| `katang-keyframes`   | Typed keyframe tracks with per-segment easing, repeat, and reverse playback                     |
+| `katang-visual`      | Renderer-independent colors, gradients, opacity, blur, shadows, and glow                        |
+| `katang-render`      | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer     |
+| `katang-runtime`     | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
+| `katang-style`       | Typed styling primitives, semantic themes, and typography                                       |
 
 ## Quick start
 
@@ -207,7 +213,6 @@ cargo bench -p katang-scheduler --bench tick
 ```
 
 Compare results only on the same machine, Rust toolchain, build profile, and power conditions. Benchmark results are not correctness tests.
-
 
 ### CPU renderer baseline
 
