@@ -1,17 +1,19 @@
-//! Minimal runtime-compiled Metal shader library and render pipeline.
+//! Runtime-compiled Metal shaders and render pipelines.
 
 use std::fmt;
 
-/// Failures while compiling the initial Metal shader or creating its pipeline.
+/// Failures while compiling Metal shaders or creating their pipelines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MetalPipelineError {
     /// Metal could not compile the embedded shader source.
     ShaderLibraryUnavailable,
     /// The embedded library did not contain the required vertex function.
     VertexFunctionUnavailable,
-    /// The embedded library did not contain the required fragment function.
+    /// The embedded library did not contain the required rectangle fragment function.
     FragmentFunctionUnavailable,
-    /// Metal could not create the render pipeline state.
+    /// The embedded library did not contain the exact-compositing fragment function.
+    CompositeFragmentFunctionUnavailable,
+    /// Metal could not create a render pipeline state.
     PipelineUnavailable,
 }
 
@@ -26,6 +28,9 @@ impl fmt::Display for MetalPipelineError {
             }
             Self::FragmentFunctionUnavailable => {
                 formatter.write_str("the Metal shader library has no fragment_main function")
+            }
+            Self::CompositeFragmentFunctionUnavailable => {
+                formatter.write_str("the Metal shader library has no composite_fragment_main function")
             }
             Self::PipelineUnavailable => {
                 formatter.write_str("Metal could not create the render pipeline state")
@@ -73,18 +78,62 @@ mod ios {
         fragment float4 fragment_main(KatangVertexOutput input [[stage_in]]) {
             return input.color;
         }
+
+        uint divide_round_nearest_255(uint value) {
+            return (value + 127u) / 255u;
+        }
+
+        uint composite_channel(uint source, uint source_alpha,
+                               uint destination, uint destination_alpha,
+                               uint inverse_source_alpha, uint output_alpha) {
+            uint source_premultiplied = source * source_alpha;
+            uint destination_premultiplied = divide_round_nearest_255(
+                destination * destination_alpha * inverse_source_alpha
+            );
+            uint output_premultiplied =
+                source_premultiplied + destination_premultiplied;
+            return min(255u, (output_premultiplied + output_alpha / 2u) / output_alpha);
+        }
+
+        fragment float4 composite_fragment_main(
+            KatangVertexOutput input [[stage_in]],
+            texture2d<float, access::read> previous [[texture(0)]]
+        ) {
+            uint2 pixel = uint2(input.position.xy);
+            uint4 destination = uint4(round(previous.read(pixel) * 255.0));
+            uint4 source = uint4(round(input.color * 255.0));
+            uint inverse_source_alpha = 255u - source.a;
+            uint output_alpha = source.a
+                + divide_round_nearest_255(destination.a * inverse_source_alpha);
+
+            if (output_alpha == 0u) {
+                return float4(0.0);
+            }
+
+            uint4 output;
+            output.r = composite_channel(source.r, source.a,
+                destination.r, destination.a, inverse_source_alpha, output_alpha);
+            output.g = composite_channel(source.g, source.a,
+                destination.g, destination.a, inverse_source_alpha, output_alpha);
+            output.b = composite_channel(source.b, source.a,
+                destination.b, destination.a, inverse_source_alpha, output_alpha);
+            output.a = min(255u, output_alpha);
+            return float4(output) / 255.0;
+        }
     "#;
 
-    /// Owns the compiled initial Metal render pipeline state.
+    /// Owns the replacement and exact straight-alpha compositing pipelines.
     ///
-    /// The vertex shader reads packed position/color records from vertex
-    /// buffer index zero. Rust-side `MetalVertex` uses the matching C layout.
+    /// Both pipelines disable fixed-function blending. The compositing
+    /// fragment shader reads the previous RGBA8 result from texture index zero
+    /// and applies Katang's integer CPU reference arithmetic.
     pub struct MetalPipeline {
         state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
+        composite_state: Retained<ProtocolObject<dyn MTLRenderPipelineState>>,
     }
 
     impl MetalPipeline {
-        /// Compiles the rectangle shaders and creates a BGRA8Unorm pipeline.
+        /// Compiles both rectangle pipelines for BGRA8Unorm render targets.
         pub fn new(device: &ProtocolObject<dyn MTLDevice>) -> Result<Self, MetalPipelineError> {
             let library = device
                 .newLibraryWithSource_options_error(ns_string!(SHADER_SOURCE), None)
@@ -95,10 +144,27 @@ mod ios {
             let fragment = library
                 .newFunctionWithName(ns_string!("fragment_main"))
                 .ok_or(MetalPipelineError::FragmentFunctionUnavailable)?;
+            let composite_fragment = library
+                .newFunctionWithName(ns_string!("composite_fragment_main"))
+                .ok_or(MetalPipelineError::CompositeFragmentFunctionUnavailable)?;
 
+            let state = Self::create_pipeline(device, &vertex, &fragment)?;
+            let composite_state = Self::create_pipeline(device, &vertex, &composite_fragment)?;
+
+            Ok(Self {
+                state,
+                composite_state,
+            })
+        }
+
+        fn create_pipeline(
+            device: &ProtocolObject<dyn MTLDevice>,
+            vertex: &ProtocolObject<dyn objc2_metal::MTLFunction>,
+            fragment: &ProtocolObject<dyn objc2_metal::MTLFunction>,
+        ) -> Result<Retained<ProtocolObject<dyn MTLRenderPipelineState>>, MetalPipelineError> {
             let descriptor = MTLRenderPipelineDescriptor::new();
-            descriptor.setVertexFunction(Some(&vertex));
-            descriptor.setFragmentFunction(Some(&fragment));
+            descriptor.setVertexFunction(Some(vertex));
+            descriptor.setFragmentFunction(Some(fragment));
 
             let attachments = descriptor.colorAttachments();
             // SAFETY: Metal render pipeline descriptors provide a fixed
@@ -107,17 +173,21 @@ mod ios {
             color_attachment.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
             color_attachment.setBlendingEnabled(false);
 
-            let state = device
+            device
                 .newRenderPipelineStateWithDescriptor_error(&descriptor)
-                .map_err(|_| MetalPipelineError::PipelineUnavailable)?;
-
-            Ok(Self { state })
+                .map_err(|_| MetalPipelineError::PipelineUnavailable)
         }
 
-        /// Returns the retained pipeline state as a borrowed protocol object.
+        /// Returns the replacement pipeline used by Clear and initial fills.
         #[must_use]
         pub fn state(&self) -> &ProtocolObject<dyn MTLRenderPipelineState> {
             &self.state
+        }
+
+        /// Returns the source-over pipeline that samples the previous target.
+        #[must_use]
+        pub fn composite_state(&self) -> &ProtocolObject<dyn MTLRenderPipelineState> {
+            &self.composite_state
         }
     }
 }
@@ -142,6 +212,10 @@ mod tests {
         assert_eq!(
             MetalPipelineError::FragmentFunctionUnavailable.to_string(),
             "the Metal shader library has no fragment_main function"
+        );
+        assert_eq!(
+            MetalPipelineError::CompositeFragmentFunctionUnavailable.to_string(),
+            "the Metal shader library has no composite_fragment_main function"
         );
         assert_eq!(
             MetalPipelineError::PipelineUnavailable.to_string(),
