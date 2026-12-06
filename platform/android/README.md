@@ -171,3 +171,11 @@ fixture construction and comparison logic; they do not claim that a physical
 GPU has passed parity. Record the device model, Android version, GLES vendor
 and renderer strings, target dimensions, tolerance, and every case report
 when performing device validation.
+
+## Physical-device validation
+
+For the step-by-step USB debugging, ADB connection, Android NDK setup,
+host-app integration, and CPU/GPU parity procedure, see
+[`DEVICE_VALIDATION.md`](DEVICE_VALIDATION.md). The guide also documents
+the current limitation: this module is a library and does not yet provide a
+standalone APK or device-test launcher.
