@@ -29,9 +29,8 @@ impl fmt::Display for MetalPipelineError {
             Self::FragmentFunctionUnavailable => {
                 formatter.write_str("the Metal shader library has no fragment_main function")
             }
-            Self::CompositeFragmentFunctionUnavailable => {
-                formatter.write_str("the Metal shader library has no composite_fragment_main function")
-            }
+            Self::CompositeFragmentFunctionUnavailable => formatter
+                .write_str("the Metal shader library has no composite_fragment_main function"),
             Self::PipelineUnavailable => {
                 formatter.write_str("Metal could not create the render pipeline state")
             }
@@ -167,8 +166,7 @@ mod ios {
             let composite_attachments = composite_descriptor.colorAttachments();
             // SAFETY: Metal render pipeline descriptors provide a fixed
             // color-attachment array; attachment zero is always valid.
-            let composite_attachment =
-                unsafe { composite_attachments.objectAtIndexedSubscript(0) };
+            let composite_attachment = unsafe { composite_attachments.objectAtIndexedSubscript(0) };
             composite_attachment.setPixelFormat(MTLPixelFormat::BGRA8Unorm);
             composite_attachment.setBlendingEnabled(false);
             let composite_state = device
