@@ -18,12 +18,13 @@ the renderer's owning thread.
 
 ## Metal binding configuration
 
-The Metal backend uses `objc2-metal = 0.3.2` with default features disabled
-and only `std`, `MTLDevice`, `MTLCommandQueue`, `MTLCommandBuffer`, and
-`MTLPixelFormat` enabled. This avoids enabling the binding crate's broad
-default API surface. `objc2-core-graphics = 0.3.2` is included to provide
-the CoreGraphics framework linkage required by
-`MTLCreateSystemDefaultDevice`.
+The Metal backend uses `objc2-metal = 0.3.2` with default features disabled.
+The selected features include `std`, `MTLDevice`, `MTLCommandQueue`,
+`MTLCommandBuffer`, `MTLCommandEncoder`, `MTLDrawable`,
+`MTLRenderCommandEncoder`, `MTLRenderPass`, `MTLResource`,
+`MTLTexture`, `MTLPixelFormat`, and `MTLAllocation`. This keeps the
+binding crate's broad default API surface disabled while enabling the
+specific interfaces used by the current backend.
 
 The `MetalContext` in `metal_context.rs` owns retained references to the
 system default `MTLDevice` and its `MTLCommandQueue`. Initialization returns
@@ -68,9 +69,10 @@ the drawable promptly after its GPU work completes.
 
 `MetalContext::create_command_buffer` requests a retained command buffer from
 the context's command queue. It returns a typed error if Metal cannot allocate
-one. The returned buffer is not committed, encoded, or submitted by this API.
-Do not retain unused uncommitted buffers across frames; the later encoding
-slice will define how a drawable and command buffer are paired and submitted.
+one. The returned buffer is not committed or submitted by this API. The encoder
+and submission APIs described below define how a drawable and command buffer
+are paired and submitted. Do not retain unused uncommitted buffers across
+frames.
 
 ## Encoder completion and frame submission
 
