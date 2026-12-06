@@ -44,6 +44,70 @@ pub enum PreparedCommand {
     },
 }
 
+/// One Metal vertex containing clip-space position and normalized RGBA color.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MetalVertex {
+    /// Position in Metal clip space.
+    pub position: [f32; 2],
+    /// Straight-alpha color normalized to the range 0 through 1.
+    pub color: [f32; 4],
+}
+
+/// Six vertices forming two triangles for a filled rectangle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MetalRectVertices {
+    /// Triangle-list vertices in top-left, top-right, bottom-left order.
+    pub vertices: [MetalVertex; 6],
+}
+
+impl MetalRectVertices {
+    /// Converts a validated pixel-space rectangle into Metal clip-space vertices.
+    ///
+    /// The target uses physical pixels and a top-left origin. Rectangle edges
+    /// map directly to clip-space edges; rasterization remains responsible for
+    /// pixel-center coverage.
+    pub fn new(
+        rect: Rect,
+        color: Pixel,
+        size: RenderSize,
+    ) -> Result<Self, MetalPrepareError> {
+        if size.width == 0 || size.height == 0 {
+            return Err(MetalPrepareError::EmptyTarget);
+        }
+        if !valid_rect(rect) {
+            return Err(MetalPrepareError::InvalidGeometry);
+        }
+
+        let width = size.width as f64;
+        let height = size.height as f64;
+        let left = (rect.x / width * 2.0 - 1.0) as f32;
+        let right = ((rect.x + rect.width) / width * 2.0 - 1.0) as f32;
+        let top = (1.0 - rect.y / height * 2.0) as f32;
+        let bottom = (1.0 - (rect.y + rect.height) / height * 2.0) as f32;
+        let rgba = [
+            f32::from(color.red) / 255.0,
+            f32::from(color.green) / 255.0,
+            f32::from(color.blue) / 255.0,
+            f32::from(color.alpha) / 255.0,
+        ];
+        let vertex = |position| MetalVertex {
+            position,
+            color: rgba,
+        };
+
+        Ok(Self {
+            vertices: [
+                vertex([left, top]),
+                vertex([right, top]),
+                vertex([left, bottom]),
+                vertex([left, bottom]),
+                vertex([right, top]),
+                vertex([right, bottom]),
+            ],
+        })
+    }
+}
+
 /// A validated frame ready for backend-specific encoding.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PreparedFrame {
@@ -118,8 +182,10 @@ fn valid_rect(rect: Rect) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{prepare_frame, MetalPrepareError, PreparedCommand};
-    use katang_render::{DrawCommand, Rect, RenderFrame, RenderSize};
+    use super::{
+        prepare_frame, MetalPrepareError, MetalRectVertices, PreparedCommand,
+    };
+    use katang_render::{DrawCommand, Pixel, Rect, RenderFrame, RenderSize};
     use katang_visual::Color;
 
     #[test]
@@ -178,7 +244,7 @@ mod tests {
         assert_eq!(
             prepared.commands(),
             &[
-                PreparedCommand::Clear(katang_render::Pixel {
+                PreparedCommand::Clear(Pixel {
                     red: 128,
                     green: 0,
                     blue: 255,
@@ -186,7 +252,7 @@ mod tests {
                 }),
                 PreparedCommand::FillRect {
                     rect: Rect::new(1.0, 2.0, 3.0, 4.0),
-                    color: katang_render::Pixel {
+                    color: Pixel {
                         red: 255,
                         green: 0,
                         blue: 0,
@@ -194,6 +260,48 @@ mod tests {
                     },
                 },
             ]
+        );
+    }
+
+    #[test]
+    fn converts_top_left_pixel_coordinates_to_clip_space() {
+        let vertices = MetalRectVertices::new(
+            Rect::new(0.0, 0.0, 50.0, 25.0),
+            Pixel {
+                red: 255,
+                green: 128,
+                blue: 0,
+                alpha: 64,
+            },
+            RenderSize::new(100, 50),
+        )
+        .expect("valid rectangle");
+
+        assert_eq!(vertices.vertices[0].position, [-1.0, 1.0]);
+        assert_eq!(vertices.vertices[1].position, [0.0, 1.0]);
+        assert_eq!(vertices.vertices[2].position, [-1.0, 0.0]);
+        assert_eq!(vertices.vertices[5].position, [0.0, 0.0]);
+        assert_eq!(vertices.vertices[0].color, [1.0, 128.0 / 255.0, 0.0, 64.0 / 255.0]);
+    }
+
+    #[test]
+    fn converts_bottom_right_edges_and_rejects_invalid_rectangles() {
+        let vertices = MetalRectVertices::new(
+            Rect::new(50.0, 25.0, 50.0, 25.0),
+            Pixel::default(),
+            RenderSize::new(100, 50),
+        )
+        .expect("valid rectangle");
+        assert_eq!(vertices.vertices[0].position, [0.0, 0.0]);
+        assert_eq!(vertices.vertices[5].position, [1.0, -1.0]);
+        assert_eq!(
+            MetalRectVertices::new(
+                Rect::new(0.0, 0.0, -1.0, 1.0),
+                Pixel::default(),
+                RenderSize::new(100, 50),
+            )
+            .err(),
+            Some(MetalPrepareError::InvalidGeometry)
         );
     }
 }
