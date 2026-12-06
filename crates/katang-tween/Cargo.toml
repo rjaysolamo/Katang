@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-tween"
+readme = "README.md"
 description = "Typed, renderer-independent tweens for Katang"
 
 [[bench]]
