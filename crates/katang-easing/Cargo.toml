@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-easing"
+readme = "README.md"
 description = "Easing functions for the Katang animation engine"
 
 [lints]
