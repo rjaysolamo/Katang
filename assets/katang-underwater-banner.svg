@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="620" viewBox="0 0 1600 620" role="img" aria-labelledby="title desc">
+  <title id="title">Katang — A modern animation engine in Rust</title>
+  <desc id="desc">An orange crab above a dark ocean rock beneath blue sunbeams, with the Katang wordmark and tagline.</desc>
+  <defs>
+    <linearGradient id="water" x2="0" y2="1"><stop stop-color="#087e9f"/><stop offset=".42" stop-color="#075477"/><stop offset="1" stop-color="#031b35"/></linearGradient>
+    <radialGradient id="glow"><stop stop-color="#74e7f4" stop-opacity=".5"/><stop offset="1" stop-color="#2bc2dc" stop-opacity="0"/></radialGradient>
+    <linearGradient id="rock" x2=".2" y2="1"><stop stop-color="#164c68"/><stop offset=".5" stop-color="#092e4c"/><stop offset="1" stop-color="#04172e"/></linearGradient>
+    <linearGradient id="shell" x2=".15" y2="1"><stop stop-color="#ff9a48"/><stop offset=".48" stop-color="#f45a26"/><stop offset="1" stop-color="#a92d20"/></linearGradient>
+    <linearGradient id="claw" x2="0" y2="1"><stop stop-color="#ffb45b"/><stop offset=".55" stop-color="#f56b2d"/><stop offset="1" stop-color="#b93622"/></linearGradient>
+    <linearGradient id="type" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#cceaf4"/></linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="24"/></filter>
+    <filter id="shadow"><feGaussianBlur stdDeviation="9"/></filter>
+  </defs>
+  <rect width="1600" height="620" fill="url(#water)"/>
+  <ellipse cx="800" cy="85" rx="620" ry="210" fill="url(#glow)" filter="url(#soft)"/>
+  <g opacity=".2" fill="#b7f7ff">
+    <path d="M390 0h55L590 365h-72z"/><path d="M660 0h42l54 360h-56z"/><path d="M920 0h48L900 355h-58z"/><path d="M1190 0h52L1080 350h-66z"/>
+  </g>
+  <path d="M0 0H1600V26Q1350 58 1110 24T600 30T0 18Z" fill="#9df4f6" opacity=".42"/>
+  <g fill="none" stroke="#b5f6ff" stroke-width="3" opacity=".45">
+    <path d="M0 50q100-22 200 0t200 0t200 0t200 0t200 0t200 0t200 0t200 0t200 0"/>
+    <path d="M40 75q90-14 180 0t180 0t180 0t180 0t180 0t180 0t180 0t180 0"/>
+  </g>
+  <g fill="#05243e" opacity=".7">
+    <path d="M145 165q55-35 110 0l28 20-28 4-18 20-14-22q-48 14-78-22z"/>
+    <path d="M1280 190q44-29 90-2l24 15-22 5-20 17-13-20q-40 12-59-15z"/>
+    <path d="M310 250q32-21 65-1l18 12-16 4-15 13-10-14q-28 9-42-14z"/>
+    <path d="M1190 290q27-18 55-1l15 10-14 3-12 11-9-12q-24 7-35-11z"/>
+  </g>
+  <g fill="none" stroke="#5bd3d8" stroke-width="2" opacity=".65">
+    <circle cx="360" cy="185" r="8"/><circle cx="390" cy="145" r="4"/><circle cx="1210" cy="155" r="7"/><circle cx="1240" cy="215" r="4"/><circle cx="1080" cy="325" r="5"/>
+  </g>
+  <g fill="none" stroke="#1c8290" stroke-width="12" stroke-linecap="round" opacity=".8">
+    <path d="M45 520q-12-90 12-160m-12 112q-55-42-45-95m54 65q48-42 48-90m-35 120q-40-20-58-5"/>
+    <path d="M1515 540q20-90 0-160m5 125q58-36 65-90m-70 58q-46-50-42-96m33 128q43-24 75-12"/>
+  </g>
+  <g fill="#37a5a0" opacity=".55">
+    <circle cx="95" cy="420" r="13"/><circle cx="1450" cy="405" r="17"/><circle cx="1490" cy="445" r="10"/>
+  </g>
+  <ellipse cx="800" cy="435" rx="410" ry="35" fill="#00172c" opacity=".55" filter="url(#shadow)"/>
+  <path d="M245 488l70-72 90-20 65-58 115-12 65-45 115 12 85-34 112 28 76 57 102 13 95 70 64 61-80 54H325z" fill="url(#rock)" stroke="#26718a" stroke-width="5"/>
+  <path d="M315 420l92-32 55-48 104-13 67-38 104 15 75-25 93 30 72 46 110 20" fill="none" stroke="#3b8da0" stroke-width="5" opacity=".48"/>
+  <g stroke="#092c47" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M650 305l-95 35-55 72M685 315l-60 55-15 62M920 305l95 35 55 72M885 315l60 55 15 62"/>
+  </g>
+  <g stroke="url(#shell)" stroke-width="14" stroke-linecap="round" fill="none">
+    <path d="M650 305l-95 35-55 72M685 315l-60 55-15 62M920 305l95 35 55 72M885 315l60 55 15 62"/>
+  </g>
+  <g fill="url(#shell)" stroke="#a83a24" stroke-width="5">
+    <path d="M530 342q-68-30-105 15l-31 48 39 12 56-31 62-8z"/>
+    <path d="M1070 342q68-30 105 15l31 48-39 12-56-31-62-8z"/>
+    <path d="M585 302q-60-35-90 5l-25 40 43 5 55-22 42 3z"/>
+    <path d="M1015 302q60-35 90 5l25 40-43 5-55-22-42 3z"/>
+  </g>
+  <path d="M645 280q-10-75 65-91l90-13 90 13q75 16 65 91l-25 54q-95 48-260 0z" fill="url(#shell)" stroke="#8d321f" stroke-width="7"/>
+  <path d="M665 254q135-44 270 0M680 281q120 34 240 0" fill="none" stroke="#ffbf79" stroke-width="7" opacity=".55"/>
+  <path d="M685 327q115 62 230 0l-22 45q-93 43-186 0z" fill="#08243a"/>
+  <g stroke="#a93622" stroke-width="7" fill="url(#claw)">
+    <path d="M650 285q-68-53-117-35-47 18-42 65 4 38 51 44l80 10q42-8 48-48z"/>
+    <path d="M950 285q68-53 117-35 47 18 42 65-4 38-51 44l-80 10q-42-8-48-48z"/>
+    <path d="M600 344q40 28 75 18l-25 30q-44 7-65-22z"/>
+    <path d="M1000 344q-40 28-75 18l25 30q44 7 65-22z"/>
+  </g>
+  <g fill="#ffcb85" opacity=".55"><path d="M548 264l48 12-31 15z"/><path d="M1052 264l-48 12 31 15z"/></g>
+  <g stroke="#b63a25" stroke-width="10" stroke-linecap="round" fill="none">
+    <path d="M700 210q-12-48-30-62"/><path d="M900 210q12-48 30-62"/>
+  </g>
+  <g fill="#f36c32" stroke="#8c2b20" stroke-width="5">
+    <ellipse cx="670" cy="146" rx="17" ry="22"/><ellipse cx="930" cy="146" rx="17" ry="22"/>
+  </g>
+  <g fill="#071a2a"><circle cx="673" cy="142" r="9"/><circle cx="927" cy="142" r="9"/></g>
+  <g fill="#fff"><circle cx="676" cy="138" r="4"/><circle cx="930" cy="138" r="4"/></g>
+  <g opacity=".18" fill="#ffcf9a"><circle cx="610" cy="300" r="8"/><circle cx="990" cy="300" r="8"/><circle cx="750" cy="230" r="5"/><circle cx="850" cy="230" r="5"/></g>
+  <path d="M0 570q180-55 350 0t350 0t350 0t350 0t200 0v50H0z" fill="#03172c" opacity=".8"/>
+  <g transform="translate(0 0)">
+    <path d="M310 500l52-54h47l-54 55 61 62h-49l-57-58z" fill="#ff5b2d"/>
+    <path d="M363 500l54-54h47l-56 55 63 62h-50l-58-58z" fill="#ff7a36"/>
+    <text x="500" y="545" font-family="Inter, Arial, sans-serif" font-size="108" font-weight="750" letter-spacing="-4" fill="url(#type)">Katang</text>
+    <text x="505" y="590" font-family="Inter, Arial, sans-serif" font-size="31" font-weight="400" letter-spacing=".4" fill="#d5edf5">A modern animation engine in <tspan fill="#ff7438" font-weight="700">Rust</tspan></text>
+  </g>
+</svg>
