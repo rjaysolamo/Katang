@@ -45,6 +45,7 @@ pub enum PreparedCommand {
 }
 
 /// One Metal vertex containing clip-space position and normalized RGBA color.
+#[repr(C)]
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MetalVertex {
     /// Position in Metal clip space.
