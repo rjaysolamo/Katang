@@ -77,9 +77,11 @@ impl MetalRectVertices {
         let width = size.width as f64;
         let height = size.height as f64;
         let left = (rect.x.clamp(0.0, width) / width * 2.0 - 1.0) as f32;
-        let right = ((rect.x + rect.width).clamp(0.0, width) / width * 2.0 - 1.0) as f32;
+        let right =
+            ((rect.x + rect.width).clamp(0.0, width) / width * 2.0 - 1.0) as f32;
         let top = (1.0 - rect.y.clamp(0.0, height) / height * 2.0) as f32;
-        let bottom = (1.0 - (rect.y + rect.height).clamp(0.0, height) / height * 2.0) as f32;
+        let bottom =
+            (1.0 - (rect.y + rect.height).clamp(0.0, height) / height * 2.0) as f32;
         let rgba = [
             f32::from(color.red) / 255.0,
             f32::from(color.green) / 255.0,
