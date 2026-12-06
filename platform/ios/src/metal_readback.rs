@@ -146,11 +146,11 @@ mod ios {
     use objc2::runtime::ProtocolObject;
     use objc2_metal::{
         MTLBlitCommandEncoder, MTLCommandBuffer, MTLCommandBufferStatus, MTLDevice, MTLOrigin,
-        MTLPixelFormat, MTLRegion,
-        MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor, MTLTextureUsage,
+        MTLPixelFormat, MTLRegion, MTLSize, MTLStorageMode, MTLTexture, MTLTextureDescriptor,
+        MTLTextureUsage,
     };
-    use std::ffi::c_void;
     use objc2_quartz_core::CAMetalDrawable;
+    use std::ffi::c_void;
     use std::ptr::NonNull;
 
     /// Runs one frame through Metal and compares its readback with CpuRenderer.
@@ -178,8 +178,7 @@ mod ios {
             .map_err(MetalParityError::Encode)?;
         let actual = readback_bgra8(device, command_buffer, targets.source())
             .map_err(MetalParityError::Readback)?;
-        compare_pixels(width, cpu.output().pixels(), &actual)
-            .map_err(MetalParityError::Compare)
+        compare_pixels(width, cpu.output().pixels(), &actual).map_err(MetalParityError::Compare)
     }
 
     /// Copies a private BGRA8 texture into CPU memory for diagnostics.
