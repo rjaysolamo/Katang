@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-timeline"
+readme = "README.md"
 description = "Deterministic timeline primitives for Katang"
 
 [dependencies]
