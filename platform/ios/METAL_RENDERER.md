@@ -19,8 +19,9 @@ the renderer's owning thread.
   vertices in Metal clip space.
 - The Metal shader pipeline accepts packed rectangle vertices, and
   `encode_rectangle` binds the prepared vertices and records a triangle draw.
-- Alpha blending, full ordered-frame encoding, and CPU/GPU parity are not
-  implemented by this slice.
+- `encode_prepared_frame` walks prepared commands in source order. Clear
+  commands are encoded as full-target rectangle draws.
+- Source-over blending and CPU/GPU parity are not implemented by this slice.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
 ## Metal binding configuration
@@ -138,10 +139,10 @@ physical-pixel coordinates to Metal clip space. X maps from `[0, width]` to
 as six triangle-list vertices, each carrying normalized straight-alpha RGBA.
 
 `encode_rectangle` binds one six-vertex prepared rectangle and records a
-triangle-list draw call. This is a low-level encoding primitive, not yet a
-complete ordered-frame renderer: clear commands between rectangles, source-over
-blending, and CPU/GPU parity still require implementation and comparison
-against the CPU reference.
+triangle-list draw call. This is a low-level encoding primitive. `encode_prepared_frame` now walks
+all prepared commands in source order and uses a full-target rectangle draw
+for each clear command. Source-over blending and CPU/GPU parity still require
+implementation and comparison against the CPU reference.
 
 ## Rectangle draw encoding
 
@@ -151,11 +152,14 @@ pipeline, copies the six packed vertices with Metal's small-data
 The vertex payload is copied by Metal during the call and is smaller than
 4 KiB. The caller still owns the encoder and must end it before submission.
 
-This primitive does not yet translate every `PreparedCommand` in sequence.
-The render pass still starts with a clear attachment action, and blending is
-disabled. A subsequent slice must define repeated clear semantics, source-over
-blend factors, and CPU-reference parity before the renderer can claim full
-command support.
+`encode_prepared_frame` translates every `PreparedCommand` in order.
+A `Clear` becomes a full-target rectangle draw, so clears between fill
+commands replace the prior target contents rather than being silently ignored.
+The drawable render pass still begins with its configured attachment clear.
+Blending is disabled in the current pipeline, so translucent fills overwrite
+rather than source-over composite. A subsequent slice must define blend
+factors and verify CPU-reference pixel parity before the renderer can claim
+full command support.
 
 ## Coordinate and pixel contract
 
