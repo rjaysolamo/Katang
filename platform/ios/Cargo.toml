@@ -35,8 +35,14 @@ objc2-quartz-core = { version = "0.3.2", default-features = false, features = [
 objc2-core-graphics = { version = "0.3.2", default-features = false }
 objc2-metal = { version = "0.3.2", default-features = false, features = [
     "std",
-    "MTLDevice",
-    "MTLCommandQueue",
+    "MTLAllocation",
     "MTLCommandBuffer",
+    "MTLCommandEncoder",
+    "MTLCommandQueue",
+    "MTLDevice",
+    "MTLRenderCommandEncoder",
+    "MTLRenderPass",
+    "MTLResource",
+    "MTLTexture",
     "MTLPixelFormat",
 ] }
