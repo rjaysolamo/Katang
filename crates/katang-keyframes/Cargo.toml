@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-keyframes"
+readme = "README.md"
 description = "Typed keyframe tracks and repeat/reverse playback for Katang"
 
 [dependencies]
