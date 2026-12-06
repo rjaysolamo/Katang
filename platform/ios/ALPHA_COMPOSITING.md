@@ -98,9 +98,11 @@ validation.
 
 ## Current status
 
-The current Metal pipeline intentionally has blending disabled. It supports
-ordered command encoding and clear replacement through a full-target draw, but
-translucent fills still overwrite instead of source-over compositing. This is
-an explicit limitation, not a parity claim.
+The current Metal pipeline intentionally has blending disabled. A bounded pair
+of private BGRA8 offscreen textures is now allocated for the forthcoming
+ping-pong path, but command encoding does not consume those targets yet. The
+renderer still uses ordered drawable-backed rectangle draws: clear replacement
+works, while translucent fills overwrite instead of source-over compositing.
+This is an explicit limitation, not a parity claim.
 
 Implementation tracking: [#69](https://github.com/rjaysolamo/Katang/issues/69).

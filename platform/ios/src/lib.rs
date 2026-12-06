@@ -17,6 +17,9 @@ pub mod metal_pipeline;
 /// Drawable-backed Metal render-pass and encoder creation.
 pub mod metal_encoder;
 
+/// Bounded offscreen textures for Metal compositing.
+pub mod metal_targets;
+
 /// Host-owned CAMetalLayer attachment for the iOS Metal backend.
 pub mod metal_surface;
 
