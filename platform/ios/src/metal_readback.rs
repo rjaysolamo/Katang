@@ -14,8 +14,6 @@ pub enum MetalReadbackError {
     TextureTooLarge,
     /// Metal could not allocate the CPU-readable staging texture.
     StagingTextureUnavailable,
-    /// Metal could not allocate the readback command buffer.
-    CommandBufferUnavailable,
     /// Metal could not create a blit encoder.
     BlitEncoderUnavailable,
     /// Metal did not return a valid byte-buffer pointer.
@@ -29,7 +27,6 @@ impl fmt::Display for MetalReadbackError {
             Self::UnsupportedPixelFormat => formatter.write_str("Metal readback requires a BGRA8Unorm texture"),
             Self::TextureTooLarge => formatter.write_str("Metal readback texture is too large for host memory"),
             Self::StagingTextureUnavailable => formatter.write_str("Metal could not allocate a shared readback texture"),
-            Self::CommandBufferUnavailable => formatter.write_str("Metal could not allocate a readback command buffer"),
             Self::BlitEncoderUnavailable => formatter.write_str("Metal could not create a readback blit encoder"),
             Self::BufferUnavailable => formatter.write_str("Metal readback could not allocate its byte buffer"),
         }
@@ -226,7 +223,7 @@ mod tests {
 
         assert_eq!(
             compare_pixels(2, &expected, &actual),
-            vec![
+            Ok(vec![
                 PixelMismatch {
                     index: 1,
                     x: 1,
@@ -241,8 +238,8 @@ mod tests {
                     expected: expected[2],
                     actual: actual[2],
                 },
-            ]
-        ).map_err(|error| error);
+            ])
+        );
     }
 
     #[test]
