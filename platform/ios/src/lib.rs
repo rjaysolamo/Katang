@@ -6,7 +6,10 @@
 //! bindings. All platform-specific unsafe code remains confined to this crate.
 
 /// Validated render-command preparation for the iOS Metal backend.
-pub mod metal;\n\n/// Native Metal device and command-queue ownership for iOS.\npub mod metal_context;
+pub mod metal;
+
+/// Native Metal device and command-queue ownership for iOS.
+pub mod metal_context;
 
 use std::fmt;
 
