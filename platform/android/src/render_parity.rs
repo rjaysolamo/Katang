@@ -207,15 +207,28 @@ mod tests {
     #[test]
     fn applies_channel_tolerance_and_reports_maximum_delta() {
         let case = &standard_parity_cases(RenderSize::new(1, 1))[1];
-        let gpu = [Pixel {
-            red: 128,
-            green: 0,
-            blue: 127,
-            alpha: 255,
-        }];
-        let report = compare_to_cpu(case.size, &case.frame, &gpu, 1).expect("matching pixel count");
-        assert!(report.matches());
-        assert_eq!(report.max_channel_delta, 1);
+        let mut cpu = CpuRenderer::new(case.size).expect("valid target");
+        let mut gpu_pixels = cpu
+            .render(&case.frame)
+            .expect("CPU render")
+            .pixels()
+            .to_vec();
+        let pixel = gpu_pixels.first_mut().expect("one-pixel target");
+        pixel.red = if pixel.red < u8::MAX {
+            pixel.red + 1
+        } else {
+            pixel.red - 1
+        };
+
+        let within_tolerance =
+            compare_to_cpu(case.size, &case.frame, &gpu_pixels, 1).expect("matching pixel count");
+        assert!(within_tolerance.matches());
+        assert_eq!(within_tolerance.max_channel_delta, 1);
+
+        let outside_tolerance =
+            compare_to_cpu(case.size, &case.frame, &gpu_pixels, 0).expect("matching pixel count");
+        assert!(!outside_tolerance.matches());
+        assert_eq!(outside_tolerance.mismatched_pixels, 1);
     }
 
     #[test]
