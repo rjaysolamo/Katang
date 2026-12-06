@@ -1,0 +1,109 @@
+# iOS Metal renderer contract
+
+This document defines the first Metal backend boundary for KATANG. The
+existing `IosFrameAdapter` remains responsible only for host-driven animation
+timestamps. Rendering is a separate operation and must not be called from
+inside the CADisplayLink callback unless the host explicitly schedules it on
+the renderer's owning thread.
+
+## Current state
+
+- `platform/ios` currently provides a Rust `CADisplayLink` adapter.
+- `katang-render` provides ordered `RenderFrame` commands and a deterministic
+  CPU reference renderer.
+- No Metal renderer or `CAMetalLayer` integration exists yet.
+- The shared workspace remains platform-independent and forbids unsafe code.
+
+## Ownership
+
+The iOS host owns the `UIView`, its `CAMetalLayer`, view lifecycle, layout,
+display scale, and decisions to attach or detach the renderer.
+
+The Metal backend owns the retained Metal device, command queue, compiled
+render pipeline, and any buffers or other resources it creates. It may retain
+the supplied layer for the duration of attachment, but it must not own or
+manipulate UIKit view lifecycle.
+
+The backend must be created, used, resized, detached, and dropped on a
+documented serialized execution context. Metal objects may be reference-counted
+by the platform, but that does not remove the need to serialize backend state
+transitions.
+
+## Initial supported commands
+
+The first backend slice supports only the commands already defined by
+`katang-render`:
+
+- `Clear(Color)`
+- `FillRect { rect, color }`
+
+Commands are encoded in their original order. Unsupported commands must
+produce an explicit error rather than being silently ignored.
+
+## Coordinate and pixel contract
+
+- Target dimensions are physical pixels.
+- Geometry uses a top-left origin with positive X to the right and positive Y
+  downward, matching the CPU reference renderer.
+- Rectangle coverage follows the CPU renderer's pixel-center, half-open rule.
+- The initial target format is 8-bit RGBA with an explicitly documented alpha
+  convention.
+- Color conversion and blending behavior must be compared with the CPU
+  reference renderer; do not assume that Metal's render-target blend behavior
+  automatically matches the CPU oracle.
+
+The implementation must choose and document the precise Metal pixel format,
+color-space behavior, and blend factors before claiming parity.
+
+## Drawable lifecycle and backpressure
+
+The host supplies a valid, non-zero-sized `CAMetalLayer`. The backend must
+handle an unavailable drawable as recoverable backpressure, not as a fatal
+animation-runtime error.
+
+- Acquire a drawable only when ready to encode and submit a frame.
+- Never build an unbounded queue of stale frames.
+- Keep the initial in-flight submission limit at one until a different limit
+  is measured and justified.
+- Retain command resources until the command buffer completes.
+- Do not resize or release resources still referenced by in-flight work.
+- On detach, stop new submissions and safely release backend-owned resources.
+- A failed or skipped render must not alter host-supplied animation timestamps.
+
+## Error boundary
+
+The public backend API should distinguish at least:
+
+- Invalid or detached layer.
+- Zero-sized drawable target.
+- Metal device or command queue unavailable.
+- Pipeline or resource creation failure.
+- Drawable unavailable/backpressure.
+- Command encoding failure.
+- Command submission failure.
+
+Use typed errors. Do not panic, unwrap, or silently report a frame as presented
+when it was not submitted.
+
+## Validation sequence
+
+1. Host-side tests for command validation, coordinate conversion, and geometry
+   preparation.
+2. Apple-target compilation and Clippy checks.
+3. Simulator/device smoke tests for layer attachment, clear, rectangle drawing,
+   resize, background/foreground, and teardown.
+4. Compare supported output against `CpuRenderer` using deterministic fixtures
+   for fractional coverage, alpha blending, clipping, and pixel-edge coverage.
+5. Record device/OS/build context and measured per-case differences.
+
+Cross-compilation and host tests are not physical-device Metal validation.
+
+## Implementation boundaries
+
+- Keep Metal and Objective-C runtime bindings inside `platform/ios`.
+- Do not add Metal dependencies to `katang-core`, `katang-runtime`, or
+  `katang-render`.
+- Do not add Swift, Objective-C, C, or C++ source files or native shims.
+- Keep `IosFrameAdapter` and the renderer as separate responsibilities.
+- Do not introduce a generic asynchronous GPU abstraction into the shared API
+  until a concrete second backend demonstrates the need.
