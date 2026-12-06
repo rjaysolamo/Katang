@@ -36,9 +36,7 @@ mod ios {
     use super::MetalContextError;
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
-    use objc2_metal::{
-        MTLCommandBuffer, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice,
-    };
+    use objc2_metal::{MTLCommandBuffer, MTLCommandQueue, MTLCreateSystemDefaultDevice, MTLDevice};
 
     /// Owns the retained system Metal device and its command queue.
     ///
