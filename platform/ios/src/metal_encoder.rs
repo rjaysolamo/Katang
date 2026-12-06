@@ -18,10 +18,18 @@ pub enum MetalEncoderError {
 impl fmt::Display for MetalEncoderError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::EncoderUnavailable => formatter.write_str("the Metal command buffer could not create a render encoder"),
-            Self::BlitEncoderUnavailable => formatter.write_str("the Metal command buffer could not create a blit encoder"),
-            Self::TargetSizeMismatch => formatter.write_str("the Metal frame and compositing target dimensions differ"),
-            Self::InvalidGeometry => formatter.write_str("the prepared Metal rectangle geometry is invalid"),
+            Self::EncoderUnavailable => {
+                formatter.write_str("the Metal command buffer could not create a render encoder")
+            }
+            Self::BlitEncoderUnavailable => {
+                formatter.write_str("the Metal command buffer could not create a blit encoder")
+            }
+            Self::TargetSizeMismatch => {
+                formatter.write_str("the Metal frame and compositing target dimensions differ")
+            }
+            Self::InvalidGeometry => {
+                formatter.write_str("the prepared Metal rectangle geometry is invalid")
+            }
         }
     }
 }
@@ -100,7 +108,12 @@ mod ios {
         Ok(())
     }
 
-    fn texture_encoder(command_buffer: &ProtocolObject<dyn MTLCommandBuffer>, texture: &ProtocolObject<dyn MTLTexture>, action: MTLLoadAction, clear: MTLClearColor) -> Result<Retained<ProtocolObject<dyn MTLRenderCommandEncoder>>, MetalEncoderError> {
+    fn texture_encoder(
+        command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
+        texture: &ProtocolObject<dyn MTLTexture>,
+        action: MTLLoadAction,
+        clear: MTLClearColor,
+    ) -> Result<Retained<ProtocolObject<dyn MTLRenderCommandEncoder>>, MetalEncoderError> {
         let descriptor = MTLRenderPassDescriptor::renderPassDescriptor();
         let attachments = descriptor.colorAttachments();
         // SAFETY: Metal exposes a fixed color-attachment array with index zero.
@@ -109,18 +122,31 @@ mod ios {
         attachment.setLoadAction(action);
         attachment.setStoreAction(MTLStoreAction::Store);
         attachment.setClearColor(clear);
-        command_buffer.renderCommandEncoderWithDescriptor(&descriptor).ok_or(MetalEncoderError::EncoderUnavailable)
+        command_buffer
+            .renderCommandEncoderWithDescriptor(&descriptor)
+            .ok_or(MetalEncoderError::EncoderUnavailable)
     }
 
-    fn copy_texture(command_buffer: &ProtocolObject<dyn MTLCommandBuffer>, source: &ProtocolObject<dyn MTLTexture>, destination: &ProtocolObject<dyn MTLTexture>) -> Result<(), MetalEncoderError> {
-        let blit = command_buffer.blitCommandEncoder().ok_or(MetalEncoderError::BlitEncoderUnavailable)?;
+    fn copy_texture(
+        command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
+        source: &ProtocolObject<dyn MTLTexture>,
+        destination: &ProtocolObject<dyn MTLTexture>,
+    ) -> Result<(), MetalEncoderError> {
+        let blit = command_buffer
+            .blitCommandEncoder()
+            .ok_or(MetalEncoderError::BlitEncoderUnavailable)?;
         // SAFETY: Source and destination are distinct retained BGRA8 textures with matching dimensions and formats; both remain alive through command completion.
         unsafe { blit.copyFromTexture_toTexture(source, destination) };
         blit.endEncoding();
         Ok(())
     }
 
-    fn composite_rectangle(encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>, pipeline: &MetalPipeline, previous: &ProtocolObject<dyn MTLTexture>, rectangle: &MetalRectVertices) {
+    fn composite_rectangle(
+        encoder: &ProtocolObject<dyn MTLRenderCommandEncoder>,
+        pipeline: &MetalPipeline,
+        previous: &ProtocolObject<dyn MTLTexture>,
+        rectangle: &MetalRectVertices,
+    ) {
         let vertices: &[MetalVertex; 6] = &rectangle.vertices;
         let bytes = NonNull::from(&vertices[0]).cast::<c_void>();
         encoder.setRenderPipelineState(pipeline.composite_state());
@@ -134,29 +160,64 @@ mod ios {
 
     /// Encodes ordered Clear and FillRect commands through two offscreen textures.
     ///
-    /// The source target is reset to transparent each frame. Clear uses a render-pass
-    /// replacement clear. FillRect copies the previous image to the destination,
-    /// then samples the source while drawing only the rectangle into the destination.
-    /// The final image is blitted to the drawable. Keep targets alive until GPU completion.
-    pub fn encode_composited_frame(command_buffer: &ProtocolObject<dyn MTLCommandBuffer>, pipeline: &MetalPipeline, frame: &crate::metal::PreparedFrame, targets: &mut MetalCompositingTargets, drawable: &ProtocolObject<dyn CAMetalDrawable>) -> Result<(), MetalEncoderError> {
+    /// The source target is reset to transparent each frame. Clear uses a
+    /// /// render-pass replacement clear. FillRect copies the previous image to
+    /// the destination, then samples the source while drawing only the rectangle
+    /// into the destination. The final image is blitted to the drawable. Keep
+    /// targets alive until GPU completion.
+    pub fn encode_composited_frame(
+        command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
+        pipeline: &MetalPipeline,
+        frame: &crate::metal::PreparedFrame,
+        targets: &mut MetalCompositingTargets,
+        drawable: &ProtocolObject<dyn CAMetalDrawable>,
+    ) -> Result<(), MetalEncoderError> {
         use crate::metal::PreparedCommand;
         let size = frame.size();
-        if targets.dimensions() != (size.width, size.height) { return Err(MetalEncoderError::TargetSizeMismatch); }
-        let transparent = MTLClearColor { red: 0.0, green: 0.0, blue: 0.0, alpha: 0.0 };
-        let initial = texture_encoder(command_buffer, targets.source(), MTLLoadAction::Clear, transparent)?;
+        if targets.dimensions() != (size.width, size.height) {
+            return Err(MetalEncoderError::TargetSizeMismatch);
+        }
+        let transparent = MTLClearColor {
+            red: 0.0,
+            green: 0.0,
+            blue: 0.0,
+            alpha: 0.0,
+        };
+        let initial = texture_encoder(
+            command_buffer,
+            targets.source(),
+            MTLLoadAction::Clear,
+            transparent,
+        )?;
         initial.endEncoding();
         for command in frame.commands() {
             match *command {
                 PreparedCommand::Clear(color) => {
-                    let clear = MTLClearColor { red: f64::from(color.red) / 255.0, green: f64::from(color.green) / 255.0, blue: f64::from(color.blue) / 255.0, alpha: f64::from(color.alpha) / 255.0 };
-                    let encoder = texture_encoder(command_buffer, targets.destination(), MTLLoadAction::Clear, clear)?;
+                    let clear = MTLClearColor {
+                        red: f64::from(color.red) / 255.0,
+                        green: f64::from(color.green) / 255.0,
+                        blue: f64::from(color.blue) / 255.0,
+                        alpha: f64::from(color.alpha) / 255.0,
+                    };
+                    let encoder = texture_encoder(
+                        command_buffer,
+                        targets.destination(),
+                        MTLLoadAction::Clear,
+                        clear,
+                    )?;
                     encoder.endEncoding();
                     targets.swap();
                 }
                 PreparedCommand::FillRect { rect, color } => {
                     copy_texture(command_buffer, targets.source(), targets.destination())?;
-                    let encoder = texture_encoder(command_buffer, targets.destination(), MTLLoadAction::Load, transparent)?;
-                    let geometry = MetalRectVertices::new(rect, color, size).map_err(|_| MetalEncoderError::InvalidGeometry)?;
+                    let encoder = texture_encoder(
+                        command_buffer,
+                        targets.destination(),
+                        MTLLoadAction::Load,
+                        transparent,
+                    )?;
+                    let geometry = MetalRectVertices::new(rect, color, size)
+                        .map_err(|_| MetalEncoderError::InvalidGeometry)?;
                     composite_rectangle(&encoder, pipeline, targets.source(), &geometry);
                     encoder.endEncoding();
                     targets.swap();
@@ -206,7 +267,9 @@ mod ios {
 }
 
 #[cfg(target_os = "ios")]
-pub use ios::{create_clear_encoder, encode_composited_frame, encode_prepared_frame, encode_rectangle};
+pub use ios::{
+    create_clear_encoder, encode_composited_frame, encode_prepared_frame, encode_rectangle,
+};
 
 #[cfg(test)]
 mod tests {
