@@ -12,7 +12,8 @@ the renderer's owning thread.
 - `katang-render` provides ordered `RenderFrame` commands and a deterministic
   CPU reference renderer.
 - The iOS Metal context owns a device and command queue, the surface attaches
-  a host-owned `CAMetalLayer`, and drawable acquisition is available.
+  a host-owned `CAMetalLayer`, drawable acquisition is available, and a
+  clear-only drawable can be ended, presented, and submitted.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
 ## Metal binding configuration
@@ -70,6 +71,35 @@ the context's command queue. It returns a typed error if Metal cannot allocate
 one. The returned buffer is not committed, encoded, or submitted by this API.
 Do not retain unused uncommitted buffers across frames; the later encoding
 slice will define how a drawable and command buffer are paired and submitted.
+
+## Encoder completion and frame submission
+
+`metal_submission.rs` provides the final operations for the initial
+clear-only frame path:
+
+1. Pass the retained render encoder to `end_render_encoding`. This calls
+   Metal's infallible `endEncoding` operation and consumes that retained
+   handle.
+2. Pass the retained command buffer and drawable to
+   `present_and_commit`. It registers `presentDrawable:` on the command
+   buffer and then calls `commit`.
+
+The submission function consumes both retained handles. This makes the
+intended path single-use when callers keep one ownership token; callers must
+not submit the same command buffer through a separately cloned retained
+handle. All encoders for a command buffer must be ended before presentation
+and commit. Do not call `commit` a second time.
+
+These APIs do not wait for GPU completion and do not claim that the frame has
+already appeared on screen when `commit` returns. Metal execution failures
+occur asynchronously and require a later completion/status-observation slice.
+The drawable is passed to Metal's presentation request before the command
+buffer is committed. The host must continue to serialize renderer operations
+and retain any other resources referenced by encoded commands for their
+required GPU lifetime.
+
+`endEncoding`, `presentDrawable:`, and `commit` do not return allocation
+results, so the submission API deliberately has no fabricated error variants.
 
 ## Initial supported commands
 
