@@ -9,6 +9,7 @@ homepage.workspace = true
 keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/katang-core"
+readme = "README.md"
 description = "Browser-independent animation lifecycle and time progression for Katang"
 
 [lib]
