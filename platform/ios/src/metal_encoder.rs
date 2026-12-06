@@ -92,15 +92,16 @@ mod ios {
         Ok(())
     }
 
-    /// Creates a clear-only render encoder for a caller-owned drawable.
+    /// Creates a render encoder with an initial clear for a caller-owned drawable.
     ///
     /// The supplied command buffer and drawable remain owned by the caller.
     /// The returned encoder is retained and must be ended by a later renderer
     /// operation before the command buffer can be committed.
     ///
     /// The color attachment is cleared to opaque black and stored to the
-    /// drawable texture. This function does not encode draw calls, end
-    /// encoding, commit the command buffer, or present the drawable.
+    /// drawable texture. The returned encoder can accept subsequent draw
+    /// calls. This function does not end encoding, commit the command buffer,
+    /// or present the drawable.
     pub fn create_clear_encoder(
         command_buffer: &ProtocolObject<dyn MTLCommandBuffer>,
         drawable: &ProtocolObject<dyn CAMetalDrawable>,
