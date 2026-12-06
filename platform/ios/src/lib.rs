@@ -5,6 +5,9 @@
 //! Objective-C runtime interaction is implemented in Rust through the objc2
 //! bindings. All platform-specific unsafe code remains confined to this crate.
 
+/// Validated render-command preparation for the iOS Metal backend.
+pub mod metal;
+
 use std::fmt;
 
 /// Errors returned by the iOS display-link adapter.
