@@ -4,8 +4,8 @@
 mod ios {
     use crate::metal_context::MetalContext;
     use objc2::rc::Retained;
-    use objc2_quartz_core::CAMetalLayer;
     use objc2_metal::MTLPixelFormat;
+    use objc2_quartz_core::CAMetalLayer;
 
     /// Retains a host-provided Metal layer configured for KATANG rendering.
     ///
