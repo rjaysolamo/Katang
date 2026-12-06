@@ -14,6 +14,11 @@ the renderer's owning thread.
 - The iOS Metal context owns a device and command queue, the surface attaches
   a host-owned `CAMetalLayer`, drawable acquisition is available, and a
   clear-only drawable can be ended, presented, and submitted.
+- `metal.rs` validates commands, preserves their order, quantizes colors
+  using the CPU renderer's conversion, and prepares host-testable rectangle
+  vertices in Metal clip space.
+- The red shader remains a pipeline bring-up fixture. Rectangle vertex
+  preparation is not yet GPU draw encoding or CPU/GPU parity.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
 ## Metal binding configuration
@@ -58,9 +63,9 @@ render-target-only path.
 
 The host remains responsible for setting and updating `drawableSize` in
 physical pixels as layout and display scale change. A zero-sized layer is not
-treated as an attachment failure. `MetalSurface::acquire_drawable` attempts to
-obtain the next retained `CAMetalDrawable` and returns `None` when the layer
-cannot currently provide one. Attachment enables
+treated as an attachment failure. `MetalSurface::acquire_drawable` attempts
+to obtain the next retained `CAMetalDrawable` and returns `None` when the
+layer cannot currently provide one. Attachment enables
 `allowsNextDrawableTimeout` so acquisition is bounded rather than waiting
 indefinitely. Call it only when ready to render, avoid retry loops, and release
 the drawable promptly after its GPU work completes.
@@ -119,16 +124,21 @@ owned by `MetalPipeline` and can be borrowed when configuring a render
 encoder. The library and function objects need not be retained after pipeline
 creation succeeds.
 
-## Initial supported commands
+## Prepared commands and rectangle geometry
 
-The first backend slice supports only the commands already defined by
-`katang-render`:
+`metal.rs` validates the complete frame before preparing any commands. It
+preserves the original `Clear` / `FillRect` sequence and quantizes each color
+through `Pixel::from_color`, matching the CPU renderer's 8-bit conversion.
 
-- `Clear(Color)`
-- `FillRect { rect, color }`
+`MetalRectVertices::new` converts a validated rectangle from top-left-origin
+physical-pixel coordinates to Metal clip space. X maps from `[0, width]` to
+`[-1, 1]`; Y maps from `[0, height]` to `[1, -1]`. The rectangle is emitted
+as six triangle-list vertices, each carrying normalized straight-alpha RGBA.
 
-Commands are encoded in their original order. Unsupported commands must
-produce an explicit error rather than being silently ignored.
+This is geometry preparation only. The current renderer does not yet bind
+these vertices to a Metal encoder, issue draw calls, or implement source-over
+blending. Metal rasterization edge rules and alpha behavior still require
+explicit implementation and comparison against the CPU reference.
 
 ## Coordinate and pixel contract
 
