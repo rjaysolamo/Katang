@@ -14,8 +14,12 @@ pub enum MetalTargetsError {
 impl fmt::Display for MetalTargetsError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::EmptyTarget => formatter.write_str("Metal compositing target dimensions must be non-zero"),
-            Self::TextureUnavailable => formatter.write_str("Metal could not allocate an offscreen compositing texture"),
+            Self::EmptyTarget => {
+                formatter.write_str("Metal compositing target dimensions must be non-zero")
+            }
+            Self::TextureUnavailable => {
+                formatter.write_str("Metal could not allocate an offscreen compositing texture")
+            }
         }
     }
 }
