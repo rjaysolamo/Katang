@@ -1,1 +1,24 @@
-PLACEHOLDER
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="864" viewBox="0 0 1536 864" role="img" aria-labelledby="title desc">
+<title id="title">Katang — A modern animation engine in Rust</title>
+<desc id="desc">Orange crab beneath ocean sunbeams above the Katang wordmark.</desc>
+<defs>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#087e9f"/><stop offset=".55" stop-color="#075477"/><stop offset="1" stop-color="#03172e"/></linearGradient>
+<linearGradient id="shell" x2="0" y2="1"><stop stop-color="#ffad55"/><stop offset=".5" stop-color="#f45b27"/><stop offset="1" stop-color="#a92d20"/></linearGradient>
+<linearGradient id="rock" x2="0" y2="1"><stop stop-color="#164c68"/><stop offset="1" stop-color="#04172e"/></linearGradient>
+</defs>
+<rect width="1536" height="864" fill="url(#sea)"/>
+<g fill="#9df4ff" opacity=".17"><path d="M180 0h70l300 560h-70z"/><path d="M570 0h55l180 560h-65z"/><path d="M950 0h65L900 560h-65z"/><path d="M1280 0h65l-300 560h-65z"/></g>
+<path d="M0 40q180-35 360 0t360 0t360 0t456 0" fill="none" stroke="#b5f6ff" stroke-width="12" opacity=".25"/>
+<g fill="#05243e" opacity=".7"><path d="M90 180q45-30 90 0l25 16-25 4-18 17-12-20q-40 10-60-17z"/><path d="M1270 210q42-27 84-2l22 14-20 5-18 15-12-18q-36 10-56-14z"/></g>
+<path d="M160 680l110-100 130-35 90-95 150-10 95-55 140 15 100-35 150 45 110 90 130 30 90 100 60 95H160z" fill="url(#rock)" stroke="#26718a" stroke-width="7"/>
+<g fill="none" stroke="url(#shell)" stroke-width="26" stroke-linecap="round"><path d="M650 420l-130 55-80 100M690 430l-80 75-25 85M886 420l130 55 80 100M846 430l80 75 25 85"/></g>
+<path d="M620 365q-10-115 95-140l53-12q80-20 160 0l53 12q105 25 95 140l-30 90q-200 85-396 0z" fill="url(#shell)" stroke="#8d321f" stroke-width="10"/>
+<path d="M660 395q-95-95-160-45-50 42-20 100 20 40 85 30l100-15zM876 395q95-95 160-45 50 42 20 100-20 40-85 30l-100-15z" fill="url(#shell)" stroke="#a93622" stroke-width="10"/>
+<path d="M660 470q108 65 216 0l-20 55q-88 45-176 0z" fill="#08243a"/>
+<g stroke="#b63a25" stroke-width="13" fill="none" stroke-linecap="round"><path d="M690 250l-28-70M846 250l28-70"/></g>
+<g fill="#f36c32" stroke="#8c2b20" stroke-width="7"><ellipse cx="656" cy="170" rx="24" ry="31"/><ellipse cx="880" cy="170" rx="24" ry="31"/></g>
+<g fill="#071a2a"><circle cx="661" cy="165" r="12"/><circle cx="875" cy="165" r="12"/></g><g fill="#fff"><circle cx="665" cy="160" r="5"/><circle cx="879" cy="160" r="5"/></g>
+<g fill="#ff7a36"><path d="M250 725l65-68h58l-67 69 75 76h-62l-69-70z"/><path d="M315 725l67-68h58l-68 69 76 76h-63l-70-70z"/></g>
+<text x="500" y="780" font-family="Arial,sans-serif" font-size="112" font-weight="700" fill="#f4fbff">Katang</text>
+<text x="505" y="830" font-family="Arial,sans-serif" font-size="35" fill="#d5edf5">A modern animation engine in <tspan fill="#ff7438" font-weight="700">Rust</tspan></text>
+</svg>
