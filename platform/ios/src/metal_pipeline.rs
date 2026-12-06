@@ -42,7 +42,9 @@ mod ios {
     use objc2::rc::Retained;
     use objc2::runtime::ProtocolObject;
     use objc2_foundation::ns_string;
-    use objc2_metal::{MTLDevice, MTLPixelFormat, MTLRenderPipelineDescriptor, MTLRenderPipelineState};
+    use objc2_metal::{
+        MTLDevice, MTLPixelFormat, MTLRenderPipelineDescriptor, MTLRenderPipelineState,
+    };
 
     const SHADER_SOURCE: &str = r#"
         #include <metal_stdlib>
