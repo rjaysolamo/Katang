@@ -8,25 +8,28 @@ the renderer's owning thread.
 
 ## Current state
 
-- `platform/ios` currently provides a Rust `CADisplayLink` adapter.
+- `platform/ios` provides a Rust `CADisplayLink` adapter.
 - `katang-render` provides ordered `RenderFrame` commands and a deterministic
   CPU reference renderer.
-- No Metal renderer or `CAMetalLayer` integration exists yet.
+- The iOS Metal context owns a device and command queue, the surface attaches
+  a host-owned `CAMetalLayer`, and drawable acquisition is available.
 - The shared workspace remains platform-independent and forbids unsafe code.
 
 ## Metal binding configuration
 
-The device-initialization slice uses `objc2-metal = 0.3.2` with default
-features disabled and only `std`, `MTLDevice`, and `MTLCommandQueue`
-enabled. This avoids enabling the binding crate's broad default API surface.
-`objc2-core-graphics = 0.3.2` is included to provide the CoreGraphics
-framework linkage required by `MTLCreateSystemDefaultDevice`.
+The Metal backend uses `objc2-metal = 0.3.2` with default features disabled
+and only `std`, `MTLDevice`, `MTLCommandQueue`, `MTLCommandBuffer`, and
+`MTLPixelFormat` enabled. This avoids enabling the binding crate's broad
+default API surface. `objc2-core-graphics = 0.3.2` is included to provide
+the CoreGraphics framework linkage required by
+`MTLCreateSystemDefaultDevice`.
 
 The `MetalContext` in `metal_context.rs` owns retained references to the
 system default `MTLDevice` and its `MTLCommandQueue`. Initialization returns
-a typed error if either object is unavailable. The context is only compiled
-for iOS targets; it does not yet create or submit command buffers. Future
-renderer operations must use a documented serialized execution context.
+a typed error if either object is unavailable. It can create a retained
+`MTLCommandBuffer`; allocation failure is also a typed error. Creating a
+command buffer does not encode or submit work. Callers must release unused
+uncommitted buffers promptly and serialize renderer operations.
 
 ## Ownership
 
@@ -58,8 +61,15 @@ obtain the next retained `CAMetalDrawable` and returns `None` when the layer
 cannot currently provide one. Attachment enables
 `allowsNextDrawableTimeout` so acquisition is bounded rather than waiting
 indefinitely. Call it only when ready to render, avoid retry loops, and release
-the drawable promptly after its GPU work completes. This slice does not
-create a pipeline, encode commands, present a drawable, or submit work.
+the drawable promptly after its GPU work completes.
+
+## Command-buffer lifecycle
+
+`MetalContext::create_command_buffer` requests a retained command buffer from
+the context's command queue. It returns a typed error if Metal cannot allocate
+one. The returned buffer is not committed, encoded, or submitted by this API.
+Do not retain unused uncommitted buffers across frames; the later encoding
+slice will define how a drawable and command buffer are paired and submitted.
 
 ## Initial supported commands
 
@@ -109,6 +119,7 @@ The public backend API should distinguish at least:
 - Invalid or detached layer.
 - Zero-sized drawable target.
 - Metal device or command queue unavailable.
+- Command-buffer allocation failure.
 - Pipeline or resource creation failure.
 - Drawable unavailable/backpressure.
 - Command encoding failure.
