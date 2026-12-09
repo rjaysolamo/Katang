@@ -287,8 +287,12 @@ mod tests {
         let second_root = graph.add_node(Transform3D::IDENTITY);
         let child = graph.add_node(Transform3D::IDENTITY);
 
-        graph.set_parent(child, Some(first_root)).expect("first parent");
-        graph.set_parent(child, Some(second_root)).expect("second parent");
+        graph
+            .set_parent(child, Some(first_root))
+            .expect("first parent");
+        graph
+            .set_parent(child, Some(second_root))
+            .expect("second parent");
         assert_eq!(graph.children(first_root), Ok(&[][..]));
         assert_eq!(graph.children(second_root), Ok(&[child][..]));
         assert_eq!(graph.parent(child), Ok(Some(second_root)));
@@ -307,7 +311,10 @@ mod tests {
         graph.set_parent(child, Some(root)).expect("parent child");
         graph.set_parent(leaf, Some(child)).expect("parent leaf");
 
-        assert_eq!(graph.set_parent(root, Some(leaf)), Err(SceneGraphError::Cycle));
+        assert_eq!(
+            graph.set_parent(root, Some(leaf)),
+            Err(SceneGraphError::Cycle)
+        );
         assert_eq!(graph.parent(root), Ok(None));
         assert_eq!(graph.parent(child), Ok(Some(root)));
         assert_eq!(graph.parent(leaf), Ok(Some(child)));
@@ -325,12 +332,18 @@ mod tests {
         graph.remove_subtree(child).expect("remove subtree");
         assert_eq!(graph.node_count(), 1);
         assert_eq!(graph.parent(child), Err(SceneGraphError::InvalidNode));
-        assert_eq!(graph.local_transform(leaf), Err(SceneGraphError::InvalidNode));
+        assert_eq!(
+            graph.local_transform(leaf),
+            Err(SceneGraphError::InvalidNode)
+        );
 
         let replacement = graph.add_node(Transform3D::IDENTITY);
         assert_eq!(replacement.index, child.index);
         assert_ne!(replacement.generation, child.generation);
-        assert_eq!(graph.local_transform(child), Err(SceneGraphError::InvalidNode));
+        assert_eq!(
+            graph.local_transform(child),
+            Err(SceneGraphError::InvalidNode)
+        );
         assert_eq!(graph.roots(), &[root, replacement]);
     }
 
@@ -350,7 +363,9 @@ mod tests {
             translation: Vec3::new(3.0, 4.0, 5.0),
             ..Transform3D::IDENTITY
         };
-        graph.set_local_transform(id, transform).expect("valid node");
+        graph
+            .set_local_transform(id, transform)
+            .expect("valid node");
         assert_eq!(graph.local_transform(id), Ok(transform));
     }
 }
