@@ -77,11 +77,17 @@ jobs:
         run: cargo test -p katang-wasm
       - name: Build WebAssembly adapter
         run: cargo build -p katang-wasm --target wasm32-unknown-unknown --release
-      - name: Set up Chrome and ChromeDriver
+      - name: Set up compatible Chrome and ChromeDriver
+        id: setup-chrome
         uses: browser-actions/setup-chrome@v2
         with:
+          chrome-version: "131"
           install-chromedriver: true
           install-dependencies: true
+      - name: Verify browser toolchain
+        run: |
+          "${{ steps.setup-chrome.outputs.chrome-path }}" --version
+          "${{ steps.setup-chrome.outputs.chromedriver-path }}" --version
       - name: Configure ChromeDriver legacy WebDriver route
         run: |
           driver="$(command -v chromedriver)"
