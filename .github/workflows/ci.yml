@@ -64,6 +64,20 @@ jobs:
       - run: cargo check --workspace --all-targets --all-features
       - run: cargo doc --workspace --no-deps
 
+  wasm-adapter:
+    name: WebAssembly browser host boundary
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Test host-independent browser frame adapter
+        run: cargo test -p katang-wasm
+      - name: Build WebAssembly adapter
+        run: cargo build -p katang-wasm --target wasm32-unknown-unknown --release
+
   android-adapter:
     name: Android NativeActivity and GLES lifecycle
     runs-on: ubuntu-latest
