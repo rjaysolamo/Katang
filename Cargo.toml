@@ -30,6 +30,7 @@ default-members = [
     "crates/katang-render",
     "crates/katang-runtime",
     "crates/katang-style",
+    "crates/katang-layout",
 ]
 
 [workspace.package]
