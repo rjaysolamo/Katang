@@ -546,7 +546,10 @@ mod tests {
     #[test]
     fn arc_length_rejects_invalid_tolerance() {
         assert_eq!(curve().arc_length(0.0), Err(PathError::InvalidTolerance));
-        assert_eq!(curve().arc_length(f64::NAN), Err(PathError::InvalidTolerance));
+        assert_eq!(
+            curve().arc_length(f64::NAN),
+            Err(PathError::InvalidTolerance)
+        );
     }
 
     #[test]
