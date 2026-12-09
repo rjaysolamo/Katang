@@ -152,7 +152,7 @@ impl Quaternion {
         }
     }
 
-    /// Composes rotations by applying self, then other.
+    /// Combines a parent rotation with a child rotation. The child acts first.
     #[must_use]
     pub fn compose(self, other: Self) -> Self {
         let a = self.normalized();
