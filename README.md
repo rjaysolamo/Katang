@@ -197,6 +197,10 @@ for future native rendering backends, including surface resize, frame
 submission, backpressure, GPU resource lifetime, pixel formats, and recovery.
 It deliberately keeps native graphics APIs outside the shared Rust crates.
 
+The `NATIVE_GPU_BOUNDARY.md` document compares the current Android GLES and
+iOS Metal implementations and records why a shared asynchronous submission
+API is not yet justified.
+
 ## 3D transforms
 
 The `katang-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
