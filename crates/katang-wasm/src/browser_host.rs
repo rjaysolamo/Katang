@@ -36,9 +36,13 @@ where
     }
 
     /// Returns whether the browser host should request an animation frame.
+    ///
+    /// Frame demand is suppressed while the canvas is detached, suspended, or
+    /// has zero physical dimensions. A later valid resize makes pending runtime
+    /// frame demand visible to the host again.
     #[must_use]
     pub const fn frame_requested(&self) -> bool {
-        self.runtime.frame_requested()
+        self.runtime.frame_requested() && self.canvas.is_renderable()
     }
 
     /// Returns whether the canvas can currently receive frames.
