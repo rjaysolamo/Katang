@@ -110,10 +110,7 @@ where
     ///
     /// Returns whether the host should schedule another animation frame.
     /// Invalid timestamps are rejected before the shared runtime is called.
-    pub fn on_animation_frame(
-        &mut self,
-        timestamp_ms: f64,
-    ) -> Result<bool, BrowserFrameError> {
+    pub fn on_animation_frame(&mut self, timestamp_ms: f64) -> Result<bool, BrowserFrameError> {
         let timestamp_nanos = timestamp_ms * 1_000_000.0;
         if !timestamp_nanos.is_finite()
             || timestamp_nanos < 0.0
