@@ -668,9 +668,7 @@ mod tests {
             point(10.0, 0.0),
         )
         .expect("finite line");
-        let sampled = line
-            .sample_at_distance(2.5, 0.001)
-            .expect("valid distance");
+        let sampled = line.sample_at_distance(2.5, 0.001).expect("valid distance");
         assert!((sampled.x - 2.5).abs() < 1.0e-9);
         assert_eq!(sampled.y, 0.0);
     }
