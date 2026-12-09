@@ -241,6 +241,57 @@ impl SceneGraph {
         order
     }
 
+    /// Calculates the world transform for one node.
+    ///
+    /// Composition proceeds from the root toward the node. A parent transform
+    /// is applied before its child's local transform. The method allocates a
+    /// temporary ancestor list proportional to the node's hierarchy depth.
+    pub fn world_transform(&self, id: NodeId) -> Result<Transform3D, SceneGraphError> {
+        let mut chain = Vec::new();
+        let mut current = Some(id);
+        while let Some(node_id) = current {
+            let node = self.node(node_id).ok_or(SceneGraphError::InvalidNode)?;
+            chain.push(node.local_transform);
+            current = node.parent;
+        }
+
+        let mut world = Transform3D::IDENTITY;
+        for local in chain.into_iter().rev() {
+            world = world.compose(local);
+        }
+        Ok(world)
+    }
+
+    /// Calculates world transforms for all nodes in deterministic pre-order.
+    ///
+    /// The returned pairs are ordered by root insertion order and then
+    /// depth-first child insertion order. Each node is composed once during
+    /// this traversal. The vector contains one pair per live node.
+    #[must_use]
+    pub fn world_transforms(&self) -> Vec<(NodeId, Transform3D)> {
+        let mut worlds = Vec::with_capacity(self.node_count);
+        let mut pending: Vec<(NodeId, Transform3D)> = self
+            .roots
+            .iter()
+            .rev()
+            .map(|id| (*id, Transform3D::IDENTITY))
+            .collect();
+
+        while let Some((id, parent_world)) = pending.pop() {
+            if let Some(node) = self.node(id) {
+                let world = parent_world.compose(node.local_transform);
+                worlds.push((id, world));
+                pending.extend(
+                    node.children
+                        .iter()
+                        .rev()
+                        .map(|child| (*child, world)),
+                );
+            }
+        }
+        worlds
+    }
+
     fn node(&self, id: NodeId) -> Option<&Node> {
         let slot = self.slots.get(id.index)?;
         if slot.generation == id.generation {
@@ -263,7 +314,7 @@ impl SceneGraph {
 #[cfg(test)]
 mod tests {
     use super::{SceneGraph, SceneGraphError};
-    use crate::{Transform3D, Vec3};
+    use crate::{Quaternion, Transform3D, Vec3};
 
     #[test]
     fn creates_roots_and_traverses_children_in_insertion_order() {
@@ -367,5 +418,82 @@ mod tests {
             .set_local_transform(id, transform)
             .expect("valid node");
         assert_eq!(graph.local_transform(id), Ok(transform));
+    }
+
+    #[test]
+    fn composes_world_transform_through_multiple_ancestors() {
+        let mut graph = SceneGraph::new();
+        let root = graph.add_node(Transform3D {
+            translation: Vec3::new(10.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        let child = graph.add_node(Transform3D {
+            translation: Vec3::new(2.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        let leaf = graph.add_node(Transform3D {
+            translation: Vec3::new(3.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        graph.set_parent(child, Some(root)).expect("parent child");
+        graph.set_parent(leaf, Some(child)).expect("parent leaf");
+
+        assert_eq!(
+            graph.world_transform(leaf).expect("valid leaf").translation,
+            Vec3::new(15.0, 0.0, 0.0)
+        );
+    }
+
+    #[test]
+    fn world_transform_applies_parent_rotation_and_scale_to_child_translation() {
+        let mut graph = SceneGraph::new();
+        let root = graph.add_node(Transform3D {
+            rotation: Quaternion::from_axis_angle(
+                Vec3::new(0.0, 0.0, 1.0),
+                std::f64::consts::FRAC_PI_2,
+            ),
+            scale: Vec3::new(2.0, 2.0, 2.0),
+            ..Transform3D::IDENTITY
+        });
+        let child = graph.add_node(Transform3D {
+            translation: Vec3::new(1.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        graph.set_parent(child, Some(root)).expect("parent child");
+
+        let world = graph.world_transform(child).expect("valid child");
+        assert!(world.translation.x.abs() < 1.0e-10);
+        assert!((world.translation.y - 2.0).abs() < 1.0e-10);
+        assert_eq!(world.scale, Vec3::new(2.0, 2.0, 2.0));
+    }
+
+    #[test]
+    fn world_transform_rejects_stale_handles() {
+        let mut graph = SceneGraph::new();
+        let id = graph.add_node(Transform3D::IDENTITY);
+        graph.remove_subtree(id).expect("remove node");
+        assert_eq!(graph.world_transform(id), Err(SceneGraphError::InvalidNode));
+    }
+
+    #[test]
+    fn bulk_world_transforms_follow_depth_first_order() {
+        let mut graph = SceneGraph::new();
+        let root = graph.add_node(Transform3D {
+            translation: Vec3::new(1.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        let child = graph.add_node(Transform3D {
+            translation: Vec3::new(2.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        let other_root = graph.add_node(Transform3D::IDENTITY);
+        graph.set_parent(child, Some(root)).expect("parent child");
+
+        let worlds = graph.world_transforms();
+        assert_eq!(
+            worlds.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            vec![root, child, other_root]
+        );
+        assert_eq!(worlds[1].1.translation, Vec3::new(3.0, 0.0, 0.0));
     }
 }
