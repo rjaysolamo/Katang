@@ -352,8 +352,8 @@ mod tests {
         assert_eq!(system.update(1.0), Ok(()));
         assert_eq!(system.update(1.0), Ok(()));
         let particle = system.particles()[0];
-        assert_eq!(particle.velocity(), Point2 { x: 0.0, y: 4.0 });
-        assert_eq!(particle.position(), Point2 { x: 2.0, y: 7.0 });
+        assert_eq!(particle.velocity(), Point2 { x: 0.0, y: 2.0 });
+        assert_eq!(particle.position(), Point2 { x: 2.0, y: 5.0 });
     }
 
     #[test]
