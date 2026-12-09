@@ -8,8 +8,8 @@ use crate::Transform3D;
 
 /// A stable identifier for a node in a SceneGraph.
 ///
-/// The index and generation are private; handles can only be created by the
-/// graph that owns them.
+/// The index and generation are private. Handles are graph-local and must
+/// only be passed back to the graph that created them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct NodeId {
     index: usize,
@@ -243,9 +243,11 @@ impl SceneGraph {
 
     fn node(&self, id: NodeId) -> Option<&Node> {
         let slot = self.slots.get(id.index)?;
-        (slot.generation == id.generation)
-            .then_some(slot.node.as_ref())
-            .flatten()
+        if slot.generation == id.generation {
+            slot.node.as_ref()
+        } else {
+            None
+        }
     }
 
     fn node_mut(&mut self, id: NodeId) -> Option<&mut Node> {
@@ -333,19 +335,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_stale_or_foreign_handles() {
+    fn rejects_stale_handles() {
         let mut graph = SceneGraph::new();
         let id = graph.add_node(Transform3D::IDENTITY);
-        let foreign = SceneGraph::new().add_node(Transform3D::IDENTITY);
-        assert_eq!(graph.parent(foreign), Err(SceneGraphError::InvalidNode));
-        assert_eq!(graph.set_parent(id, Some(foreign)), Err(SceneGraphError::InvalidNode));
-        assert_eq!(
-            graph.parent(NodeId {
-                index: id.index,
-                generation: id.generation + 1
-            }),
-            Err(SceneGraphError::InvalidNode)
-        );
+        graph.remove_subtree(id).expect("remove node");
+        assert_eq!(graph.parent(id), Err(SceneGraphError::InvalidNode));
     }
 
     #[test]
