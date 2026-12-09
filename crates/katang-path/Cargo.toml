@@ -1,0 +1,19 @@
+[package]
+name = "katang-path"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/katang-path"
+readme = "README.md"
+description = "Typed, deterministic 2D path geometry for Katang"
+
+[dependencies]
+katang-interpolate = { version = "0.1.0", path = "../katang-interpolate" }
+
+[lints]
+workspace = true
