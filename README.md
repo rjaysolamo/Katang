@@ -40,6 +40,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-render`      | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer     |
 | `katang-runtime`     | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
 | `katang-style`       | Typed styling primitives, semantic themes, and typography                                       |
+| `katang-layout`      | Deterministic renderer-independent row and column layout geometry                               |
 
 ## Quick start
 
@@ -92,7 +93,7 @@ The `katang-style` crate also models text presentation with typed font weight, f
 
 ## Rust-native layout
 
-The `katang-style` crate models flex direction, wrapping, item alignment, main-axis distribution, and non-negative spacing gaps as typed Rust values. These properties describe layout intent; a renderer or future layout engine is responsible for calculating geometry.
+The `katang-style` crate models flex direction, wrapping, item alignment, main-axis distribution, and non-negative spacing gaps as typed Rust values. The `katang-layout` crate consumes those existing types and measured child sizes to calculate deterministic row and column bounds. Its first version supports single-line layout, pixel gaps, constraints, alignment, and justification; wrapping, text measurement, and non-pixel gap resolution are explicit unsupported boundaries.
 
 ## Rust-native responsive styling
 
