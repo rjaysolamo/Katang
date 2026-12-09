@@ -28,7 +28,7 @@ build_targets = ["aarch64-linux-android"]
 min_sdk_version = 29
 target_sdk_version = 35
 
-[[package.metadata.android.application.activity]]
+[package.metadata.android.application.activity]
 name = "android.app.NativeActivity"
 label = "KATANG GLES Validation"
 config_changes = "orientation|keyboardHidden|screenSize|screenLayout"
