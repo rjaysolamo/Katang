@@ -204,6 +204,11 @@ The `NATIVE_GPU_BOUNDARY.md` document compares the current Android GLES and
 iOS Metal implementations and records why a shared asynchronous submission
 API is not yet justified.
 
+The `M15_BROWSER_RENDER_BOUNDARY_AUDIT.md` document reviews the current
+WebAssembly, CPU, Android GLES, and iOS Metal boundaries and defines the
+smallest safe sequence for browser rendering, Canvas fallback, resize, and
+optional WebGPU recovery.
+
 ## 3D transforms
 
 The `katang-transform` crate provides renderer-independent 3D vectors, normalized quaternion rotations, shortest-arc spherical rotation interpolation, and translation/rotation/scale transforms. These values can be animated by the same typed tween system without introducing a graphics API dependency.
