@@ -59,6 +59,8 @@ dependencies = [
 name = "katang-path"
 version = "0.1.0"
 dependencies = [
+ "katang-core",
+ "katang-easing",
  "katang-interpolate",
 ]
 
