@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 //! Validated, renderer-independent 2D cubic Bezier path geometry.
 
+use katang_core::{Animation, AnimationConfig, AnimationState};
+use katang_easing::Ease;
 use katang_interpolate::Point2;
 
 /// Errors returned by path construction and sampling.
@@ -261,6 +263,154 @@ impl Path2 {
     #[must_use]
     pub fn segments(&self) -> &[CubicBezier] {
         &self.segments
+    }
+}
+
+
+/// A sampled frame from time-based path motion.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PathMotionFrame {
+    /// Position along the path.
+    pub position: Point2,
+    /// Raw time progress before easing, in the inclusive unit interval.
+    pub raw_progress: f64,
+    /// Eased distance progress, clamped to the path's inclusive unit interval.
+    pub progress: f64,
+    /// Whether the underlying animation completed.
+    pub completed: bool,
+}
+
+/// Drives a connected path using KATANG's existing animation clock and easing.
+///
+/// The host supplies monotonic timestamps through the tick method. The motion
+/// owns no clock or platform resources. Segment arc lengths are estimated once
+/// during construction; each frame samples the selected segment using the
+/// configured distance tolerance.
+#[derive(Debug, Clone)]
+pub struct PathMotion {
+    path: Path2,
+    animation: Animation,
+    ease: Ease,
+    tolerance: f64,
+    segment_lengths: Vec<f64>,
+    total_length: f64,
+}
+
+impl PathMotion {
+    /// Creates path motion after validating its arc-length tolerance and path.
+    pub fn new(
+        path: Path2,
+        config: AnimationConfig,
+        ease: Ease,
+        tolerance: f64,
+    ) -> Result<Self, PathError> {
+        if !tolerance.is_finite() || tolerance <= 0.0 {
+            return Err(PathError::InvalidTolerance);
+        }
+        if path.is_empty() {
+            return Err(PathError::EmptyPath);
+        }
+
+        let mut segment_lengths = Vec::with_capacity(path.segment_count());
+        let mut total_length = 0.0;
+        for segment in path.segments() {
+            let length = segment.arc_length(tolerance)?.estimate();
+            total_length = checked_sum(total_length, length)?;
+            segment_lengths.push(length);
+        }
+
+        Ok(Self {
+            path,
+            animation: Animation::new(config),
+            ease,
+            tolerance,
+            segment_lengths,
+            total_length,
+        })
+    }
+
+    /// Returns the current animation lifecycle state.
+    #[must_use]
+    pub fn state(&self) -> AnimationState {
+        self.animation.state()
+    }
+
+    /// Starts or schedules motion at a caller-provided monotonic timestamp.
+    pub fn play(&mut self, now_ms: f64) {
+        self.animation.play(now_ms);
+    }
+
+    /// Pauses motion while preserving its progress.
+    pub fn pause(&mut self, now_ms: f64) {
+        self.animation.pause(now_ms);
+    }
+
+    /// Resumes paused motion.
+    pub fn resume(&mut self, now_ms: f64) {
+        self.animation.resume(now_ms);
+    }
+
+    /// Cancels motion.
+    pub fn cancel(&mut self) {
+        self.animation.cancel();
+    }
+
+    /// Resets motion to its initial idle state.
+    pub fn reset(&mut self) {
+        self.animation.reset();
+    }
+
+    /// Advances motion and returns a sampled path frame when one is available.
+    ///
+    /// Easing curves that overshoot are clamped to the path endpoints. Arc
+    /// length is cached at construction; the configured tolerance is reused
+    /// when inverting the selected segment's distance on each frame.
+    pub fn tick(&mut self, now_ms: f64) -> Option<Result<PathMotionFrame, PathError>> {
+        let frame = self.animation.tick(now_ms)?;
+        let progress = self.ease.sample(frame.progress).clamp(0.0, 1.0);
+        let distance = self.total_length * progress;
+        let position = match self.sample_distance(distance) {
+            Ok(position) => position,
+            Err(error) => return Some(Err(error)),
+        };
+        Some(Ok(PathMotionFrame {
+            position,
+            raw_progress: frame.progress,
+            progress,
+            completed: frame.completed,
+        }))
+    }
+
+    fn sample_distance(&self, distance: f64) -> Result<Point2, PathError> {
+        let first = self.path.segments().first().ok_or(PathError::EmptyPath)?;
+        if self.total_length == 0.0 || distance <= 0.0 {
+            return Ok(first.start());
+        }
+        if distance >= self.total_length {
+            return self
+                .path
+                .segments()
+                .last()
+                .map(|segment| segment.end())
+                .ok_or(PathError::EmptyPath);
+        }
+
+        let mut remaining = distance;
+        for (segment, length) in self.path.segments().iter().zip(&self.segment_lengths) {
+            if *length == 0.0 {
+                continue;
+            }
+            if remaining <= *length {
+                return segment.sample_at_distance(remaining, self.tolerance);
+            }
+            remaining -= *length;
+        }
+
+        self.path
+            .segments()
+            .last()
+            .map(|segment| segment.end())
+            .ok_or(PathError::EmptyPath)
     }
 }
 
@@ -726,6 +876,137 @@ mod tests {
             stationary.sample_at_distance(0.0, 0.001),
             Ok(point(4.0, 5.0))
         );
+    }
+
+
+    fn straight_path() -> Path2 {
+        let mut builder = PathBuilder::new(point(0.0, 0.0)).expect("finite start");
+        builder
+            .cubic_to(point(3.0, 0.0), point(7.0, 0.0), point(10.0, 0.0))
+            .expect("first segment")
+            .cubic_to(point(13.0, 0.0), point(17.0, 0.0), point(20.0, 0.0))
+            .expect("second segment");
+        builder.build().expect("non-empty path")
+    }
+
+    #[test]
+    fn time_based_path_motion_samples_across_connected_segments() {
+        use super::PathMotion;
+        use katang_core::{AnimationConfig, AnimationState};
+        use katang_easing::Ease;
+
+        let mut motion =
+            PathMotion::new(straight_path(), AnimationConfig::new(1000.0), Ease::Linear, 0.001)
+                .expect("valid path motion");
+        motion.play(0.0);
+        let frame = motion
+            .tick(500.0)
+            .expect("active frame")
+            .expect("valid path sample");
+        assert!((frame.position.x - 10.0).abs() < 1.0e-8);
+        assert_eq!(frame.position.y, 0.0);
+        assert_eq!(frame.raw_progress, 0.5);
+        assert_eq!(frame.progress, 0.5);
+        assert!(!frame.completed);
+
+        let final_frame = motion
+            .tick(1000.0)
+            .expect("completion frame")
+            .expect("valid endpoint");
+        assert_eq!(final_frame.position, point(20.0, 0.0));
+        assert!(final_frame.completed);
+        assert_eq!(motion.state(), AnimationState::Completed);
+    }
+
+    #[test]
+    fn time_based_path_motion_uses_existing_easing() {
+        use super::PathMotion;
+        use katang_core::AnimationConfig;
+        use katang_easing::Ease;
+
+        let mut motion =
+            PathMotion::new(straight_path(), AnimationConfig::new(1000.0), Ease::InQuad, 0.001)
+                .expect("valid path motion");
+        motion.play(0.0);
+        let frame = motion
+            .tick(500.0)
+            .expect("active frame")
+            .expect("valid path sample");
+        assert_eq!(frame.raw_progress, 0.5);
+        assert_eq!(frame.progress, 0.25);
+        assert!((frame.position.x - 5.0).abs() < 1.0e-8);
+    }
+
+    #[test]
+    fn path_motion_reuses_core_delay_pause_and_resume_semantics() {
+        use super::PathMotion;
+        use katang_core::{AnimationConfig, AnimationState};
+        use katang_easing::Ease;
+
+        let config = AnimationConfig::new(100.0).with_delay(20.0);
+        let mut motion = PathMotion::new(straight_path(), config, Ease::Linear, 0.001)
+            .expect("valid path motion");
+        motion.play(0.0);
+        assert!(motion.tick(10.0).is_none());
+        let first = motion
+            .tick(45.0)
+            .expect("active frame")
+            .expect("valid sample");
+        assert!((first.position.x - 5.0).abs() < 1.0e-8);
+
+        motion.pause(50.0);
+        assert_eq!(motion.state(), AnimationState::Paused);
+        motion.resume(100.0);
+        let resumed = motion
+            .tick(125.0)
+            .expect("resumed frame")
+            .expect("valid sample");
+        assert!((resumed.position.x - 10.0).abs() < 1.0e-8);
+    }
+
+    #[test]
+    fn path_motion_clamps_easing_overshoot_to_path_endpoints() {
+        use super::PathMotion;
+        use katang_core::AnimationConfig;
+        use katang_easing::Ease;
+
+        let mut motion =
+            PathMotion::new(straight_path(), AnimationConfig::new(100.0), Ease::OutBack, 0.001)
+                .expect("valid path motion");
+        motion.play(0.0);
+        let frame = motion
+            .tick(70.0)
+            .expect("active frame")
+            .expect("valid path sample");
+        assert_eq!(frame.progress, 1.0);
+        assert_eq!(frame.position, point(20.0, 0.0));
+    }
+
+    #[test]
+    fn path_motion_handles_zero_length_paths_and_rejects_invalid_tolerance() {
+        use super::PathMotion;
+        use katang_core::AnimationConfig;
+        use katang_easing::Ease;
+
+        let mut builder = PathBuilder::new(point(4.0, 5.0)).expect("finite start");
+        builder
+            .cubic_to(point(4.0, 5.0), point(4.0, 5.0), point(4.0, 5.0))
+            .expect("stationary segment");
+        let path = builder.build().expect("non-empty path");
+        assert_eq!(
+            PathMotion::new(path.clone(), AnimationConfig::new(100.0), Ease::Linear, 0.0)
+                .err(),
+            Some(PathError::InvalidTolerance)
+        );
+
+        let mut motion = PathMotion::new(path, AnimationConfig::new(100.0), Ease::Linear, 0.001)
+            .expect("valid stationary path");
+        motion.play(0.0);
+        let frame = motion
+            .tick(50.0)
+            .expect("active frame")
+            .expect("valid stationary sample");
+        assert_eq!(frame.position, point(4.0, 5.0));
     }
 
     #[test]
