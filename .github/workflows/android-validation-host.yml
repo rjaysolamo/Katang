@@ -1,0 +1,55 @@
+name: Android Validation Host
+
+on:
+  pull_request:
+    paths:
+      - "platform/android/**"
+      - ".github/workflows/android-validation-host.yml"
+      - "crates/katang-render/**"
+      - "crates/katang-visual/**"
+  push:
+    branches: [main, master]
+    paths:
+      - "platform/android/**"
+      - ".github/workflows/android-validation-host.yml"
+      - "crates/katang-render/**"
+      - "crates/katang-visual/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-validation-host-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  validation-host:
+    name: Build and test NativeActivity validation host
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: aarch64-linux-android
+      - uses: android-actions/setup-android@v4
+      - name: Install Android NDK
+        run: sdkmanager --install "ndk;27.2.12479018"
+      - name: Configure Android NDK
+        run: echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --manifest-path platform/android/validation-host/Cargo.toml -- --check
+      - name: Run host-independent tests
+        run: cargo test --manifest-path platform/android/validation-host/Cargo.toml
+      - name: Run host Clippy
+        run: cargo clippy --manifest-path platform/android/validation-host/Cargo.toml --all-targets -- -D warnings
+      - name: Install cargo-apk
+        run: cargo install cargo-apk --locked
+      - name: Build Android validation APK
+        working-directory: platform/android/validation-host
+        run: cargo apk build --target aarch64-linux-android --lib
