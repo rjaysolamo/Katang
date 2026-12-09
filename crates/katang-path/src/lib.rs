@@ -964,7 +964,7 @@ mod tests {
         assert_eq!(motion.state(), AnimationState::Paused);
         motion.resume(100.0);
         let resumed = motion
-            .tick(125.0)
+            .tick(120.0)
             .expect("resumed frame")
             .expect("valid sample");
         assert!((resumed.position.x - 10.0).abs() < 1.0e-8);
