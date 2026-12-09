@@ -263,11 +263,10 @@ impl Transform3D {
     #[must_use]
     pub fn compose(self, child: Self) -> Self {
         Self {
-            translation: self.translation
-                .add(
-                    self.rotation
-                        .rotate_vector(self.scale.component_mul(child.translation)),
-                ),
+            translation: self.translation.add(
+                self.rotation
+                    .rotate_vector(self.scale.component_mul(child.translation)),
+            ),
             rotation: self.rotation.compose(child.rotation),
             scale: self.scale.component_mul(child.scale),
         }
@@ -315,10 +314,8 @@ mod tests {
 
     #[test]
     fn quaternion_rotation_rotates_vectors() {
-        let rotation = Quaternion::from_axis_angle(
-            Vec3::new(0.0, 0.0, 1.0),
-            std::f64::consts::FRAC_PI_2,
-        );
+        let rotation =
+            Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f64::consts::FRAC_PI_2);
         let rotated = rotation.rotate_vector(Vec3::new(1.0, 0.0, 0.0));
         assert!(rotated.x.abs() < 1.0e-10);
         assert!((rotated.y - 1.0).abs() < 1.0e-10);
