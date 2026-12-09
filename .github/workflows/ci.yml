@@ -77,6 +77,15 @@ jobs:
         run: cargo test -p katang-wasm
       - name: Build WebAssembly adapter
         run: cargo build -p katang-wasm --target wasm32-unknown-unknown --release
+      - name: Set up Chrome and ChromeDriver
+        uses: browser-actions/setup-chrome@v2
+        with:
+          install-chromedriver: true
+          install-dependencies: true
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+      - name: Run real-browser Canvas 2D integration tests
+        run: wasm-pack test --headless --chrome crates/katang-wasm
 
   android-adapter:
     name: Android NativeActivity and GLES lifecycle
