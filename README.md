@@ -100,10 +100,12 @@ The `katang-style` crate models flex direction, wrapping, item alignment, main-a
 
 The `katang-path` crate provides validated cubic Bezier segments and a builder
 for connected 2D paths. It exposes deterministic point, derivative, unit
-tangent, and heading samples using segment-local Bezier progress. The initial
-contract does not claim constant-speed traversal; arc-length approximation
-and time-based path following require a separately documented error bound and
-integration with the existing host-supplied animation clock.
+tangent, and heading samples using segment-local Bezier progress. Adaptive
+arc-length estimates return conservative chord/control-polygon bounds and
+stop only when the requested absolute interval width is met within a fixed
+work budget. Distance-based path sampling and time-based path following are
+separate follow-up work and must reuse the existing host-supplied animation
+clock.
 
 ## Rust-native responsive styling
 
