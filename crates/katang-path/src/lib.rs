@@ -18,6 +18,8 @@ pub enum PathError {
     InvalidTolerance,
     /// The requested arc-length tolerance could not be met within the subdivision limit.
     ToleranceNotMet,
+    /// Distance is negative or exceeds the estimated segment length.
+    DistanceOutOfRange,
 }
 
 /// A conservative interval containing a cubic Bezier segment's arc length.
@@ -157,6 +159,58 @@ impl CubicBezier {
             .map(|tangent| tangent.y.atan2(tangent.x)))
     }
 
+    /// Samples the segment at an absolute distance from its start.
+    ///
+    /// Distance is measured in logical coordinate units. Total and partial
+    /// lengths use the supplied absolute tolerance; inversion uses a fixed
+    /// 40-step bisection for deterministic results. Distances outside the
+    /// estimated segment length are rejected.
+    pub fn sample_at_distance(self, distance: f64, tolerance: f64) -> Result<Point2, PathError> {
+        if !distance.is_finite() {
+            return Err(PathError::NonFiniteInput);
+        }
+        if distance < 0.0 {
+            return Err(PathError::DistanceOutOfRange);
+        }
+        let total = self.arc_length(tolerance)?.estimate();
+        if distance > total {
+            return Err(PathError::DistanceOutOfRange);
+        }
+        if distance == 0.0 || total == 0.0 {
+            return Ok(self.start);
+        }
+        if distance == total {
+            return Ok(self.end);
+        }
+        let mut lower = 0.0;
+        let mut upper = 1.0;
+        for _ in 0..40 {
+            let progress = lower + (upper - lower) * 0.5;
+            let (prefix, _) = split_at(self, progress)?;
+            let prefix_length = prefix.arc_length(tolerance)?.estimate();
+            if prefix_length < distance {
+                lower = progress;
+            } else {
+                upper = progress;
+            }
+        }
+        self.sample(lower + (upper - lower) * 0.5)
+    }
+
+    /// Samples by normalized distance progress in the inclusive unit interval.
+    ///
+    /// Progress represents a fraction of estimated total arc length rather
+    /// than the cubic Bezier parameter.
+    pub fn sample_at_distance_progress(
+        self,
+        progress: f64,
+        tolerance: f64,
+    ) -> Result<Point2, PathError> {
+        validate_progress(progress)?;
+        let total = self.arc_length(tolerance)?.estimate();
+        self.sample_at_distance(total * progress, tolerance)
+    }
+
     /// Estimates arc length with a conservative interval no wider than tolerance.
     ///
     /// The algorithm recursively subdivides the curve using De Casteljau's
@@ -291,6 +345,38 @@ fn arc_length_bounds(
         lower_bound: checked_sum(left_bounds.lower_bound, right_bounds.lower_bound)?,
         upper_bound: checked_sum(left_bounds.upper_bound, right_bounds.upper_bound)?,
     })
+}
+
+fn split_at(curve: CubicBezier, progress: f64) -> Result<(CubicBezier, CubicBezier), PathError> {
+    let p01 = lerp(curve.start, curve.control1, progress);
+    let p12 = lerp(curve.control1, curve.control2, progress);
+    let p23 = lerp(curve.control2, curve.end, progress);
+    let p012 = lerp(p01, p12, progress);
+    let p123 = lerp(p12, p23, progress);
+    let center = lerp(p012, p123, progress);
+    if !is_finite(p01)
+        || !is_finite(p12)
+        || !is_finite(p23)
+        || !is_finite(p012)
+        || !is_finite(p123)
+        || !is_finite(center)
+    {
+        return Err(PathError::NumericOverflow);
+    }
+    Ok((
+        CubicBezier {
+            start: curve.start,
+            control1: p01,
+            control2: p012,
+            end: center,
+        },
+        CubicBezier {
+            start: center,
+            control1: p123,
+            control2: p23,
+            end: curve.end,
+        },
+    ))
 }
 
 fn split_half(curve: CubicBezier) -> Result<(CubicBezier, CubicBezier), PathError> {
@@ -571,6 +657,75 @@ mod tests {
         )
         .expect("finite coordinates");
         assert_eq!(curve.arc_length(0.1), Err(PathError::NumericOverflow));
+    }
+
+    #[test]
+    fn samples_straight_curve_by_absolute_distance() {
+        let line = CubicBezier::new(
+            point(0.0, 0.0),
+            point(3.0, 0.0),
+            point(7.0, 0.0),
+            point(10.0, 0.0),
+        )
+        .expect("finite line");
+        let sampled = line.sample_at_distance(2.5, 0.001).expect("valid distance");
+        assert!((sampled.x - 2.5).abs() < 1.0e-9);
+        assert_eq!(sampled.y, 0.0);
+    }
+
+    #[test]
+    fn samples_by_normalized_arc_length_progress() {
+        let line = CubicBezier::new(
+            point(0.0, 0.0),
+            point(3.0, 0.0),
+            point(7.0, 0.0),
+            point(10.0, 0.0),
+        )
+        .expect("finite line");
+        let sampled = line
+            .sample_at_distance_progress(0.5, 0.001)
+            .expect("valid distance progress");
+        assert!((sampled.x - 5.0).abs() < 1.0e-9);
+        assert_eq!(sampled.y, 0.0);
+    }
+
+    #[test]
+    fn distance_sampling_rejects_invalid_distances_and_progress() {
+        assert_eq!(
+            curve().sample_at_distance(f64::NAN, 0.01),
+            Err(PathError::NonFiniteInput)
+        );
+        assert_eq!(
+            curve().sample_at_distance(-1.0, 0.01),
+            Err(PathError::DistanceOutOfRange)
+        );
+        assert_eq!(
+            curve().sample_at_distance(100.0, 0.01),
+            Err(PathError::DistanceOutOfRange)
+        );
+        assert_eq!(
+            curve().sample_at_distance_progress(1.1, 0.01),
+            Err(PathError::ProgressOutOfRange)
+        );
+    }
+
+    #[test]
+    fn zero_length_curve_returns_its_only_point_for_zero_progress() {
+        let stationary = CubicBezier::new(
+            point(4.0, 5.0),
+            point(4.0, 5.0),
+            point(4.0, 5.0),
+            point(4.0, 5.0),
+        )
+        .expect("finite curve");
+        assert_eq!(
+            stationary.sample_at_distance_progress(0.5, 0.001),
+            Ok(point(4.0, 5.0))
+        );
+        assert_eq!(
+            stationary.sample_at_distance(0.0, 0.001),
+            Ok(point(4.0, 5.0))
+        );
     }
 
     #[test]
