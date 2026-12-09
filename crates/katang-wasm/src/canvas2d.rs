@@ -63,10 +63,7 @@ impl Canvas2DFrame {
     ///
     /// The returned commands preserve the original order. This function does
     /// not access browser APIs, allocate a canvas, or perform rendering.
-    pub fn translate(
-        frame: &RenderFrame,
-        size: RenderSize,
-    ) -> Result<Self, Canvas2DError> {
+    pub fn translate(frame: &RenderFrame, size: RenderSize) -> Result<Self, Canvas2DError> {
         if size.width == 0 || size.height == 0 {
             return Err(Canvas2DError::EmptyTarget);
         }
@@ -128,7 +125,9 @@ impl std::fmt::Display for Canvas2DError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::EmptyTarget => formatter.write_str("canvas dimensions must be non-zero"),
-            Self::InvalidGeometry => formatter.write_str("draw command contains invalid geometry"),
+            Self::InvalidGeometry => {
+                formatter.write_str("draw command contains invalid geometry")
+            }
             Self::FrameTooLarge => formatter.write_str("canvas command frame is too large"),
         }
     }
