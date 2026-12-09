@@ -1,9 +1,7 @@
 #![forbid(unsafe_code)]
 //! Rust-native execution of translated frames on a browser-owned Canvas 2D context.
 
-use crate::{
-    BrowserCanvasSurface, BrowserSurfaceError, Canvas2DCommand, Canvas2DFrame,
-};
+use crate::{BrowserCanvasSurface, BrowserSurfaceError, Canvas2DCommand, Canvas2DFrame};
 use katang_render::RenderSize;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement};
@@ -93,8 +91,12 @@ impl BrowserCanvasHost {
         for command in frame.commands() {
             match command {
                 Canvas2DCommand::Clear { color } => {
-                    self.context
-                        .clear_rect(0.0, 0.0, f64::from(size.width), f64::from(size.height));
+                    self.context.clear_rect(
+                        0.0,
+                        0.0,
+                        f64::from(size.width),
+                        f64::from(size.height),
+                    );
                     self.context.set_fill_style_str(&css_color(*color));
                     self.context
                         .fill_rect(0.0, 0.0, f64::from(size.width), f64::from(size.height));
