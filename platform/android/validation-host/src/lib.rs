@@ -3,12 +3,14 @@
 //! The diagnostic suite is started only after an explicit screen tap. Its
 //! synchronous framebuffer readback never runs from a Choreographer callback.
 
+#[cfg(any(target_os = "android", test))]
 #[derive(Debug, Default, PartialEq, Eq)]
 struct DiagnosticState {
     window_available: bool,
     requested: bool,
 }
 
+#[cfg(any(target_os = "android", test))]
 impl DiagnosticState {
     fn set_window_available(&mut self, available: bool) {
         self.window_available = available;
