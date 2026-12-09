@@ -42,6 +42,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-style` | Typed styling primitives, semantic themes, and typography |
 | `katang-layout` | Deterministic renderer-independent row and column layout geometry |
 | `katang-path` | Validated cubic Bezier segments, connected 2D paths, and tangent sampling |
+| `katang-wasm` | Browser-host timestamp and lifecycle adapter for WebAssembly builds |
 
 ## Quick start
 
