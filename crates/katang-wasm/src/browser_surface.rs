@@ -188,7 +188,9 @@ mod tests {
         surface.resize(RenderSize::new(320, 200)).expect("resize");
         assert!(surface.is_renderable());
 
-        surface.resize(RenderSize::new(0, 200)).expect("zero resize");
+        surface
+            .resize(RenderSize::new(0, 200))
+            .expect("zero resize");
         assert!(!surface.is_renderable());
     }
 
@@ -221,7 +223,10 @@ mod tests {
     #[test]
     fn invalid_transitions_are_rejected() {
         let mut surface = BrowserCanvasSurface::new();
-        assert_eq!(surface.resize(RenderSize::new(1, 1)), Err(BrowserSurfaceError::NotAttached));
+        assert_eq!(
+            surface.resize(RenderSize::new(1, 1)),
+            Err(BrowserSurfaceError::NotAttached)
+        );
         assert_eq!(surface.suspend(), Err(BrowserSurfaceError::NotAttached));
         assert_eq!(surface.resume(), Err(BrowserSurfaceError::NotAttached));
         assert_eq!(surface.detach(), Err(BrowserSurfaceError::NotAttached));
