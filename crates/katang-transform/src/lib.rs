@@ -3,6 +3,9 @@
 
 use katang_interpolate::{lerp_f64, Interpolate};
 
+/// Hierarchical scene graph primitives.
+pub mod scene;
+
 /// A three-dimensional vector.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Vec3 {
