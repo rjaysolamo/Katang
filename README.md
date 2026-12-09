@@ -161,6 +161,8 @@ assert_eq!(glow.intensity, 0.8);
 
 Color channels and opacity are normalized. Blur, shadow, and glow dimensions are finite and non-negative. Linear gradients validate their ordered stops.
 
+The `M14_VISUAL_FILTER_AUDIT.md` document records the current renderer capability review and the requirements for adding executable filter descriptions without implying unsupported backend behavior.
+
 ## Rendering foundation
 
 The `katang-render` crate defines backend-independent draw commands and a deterministic CPU reference renderer. The first version supports target clearing, filled rectangles, clipping, and straight-alpha RGBA compositing.
