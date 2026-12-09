@@ -5,10 +5,11 @@ computer and run KATANG's GLES 3 CPU/GPU parity suite.
 
 The parity suite is a **device-side diagnostic**, not a normal host unit test.
 It needs a live Android native window, an EGL context, and a current GLES 3
-context. The Android module is a Rust library; it does not currently ship a
-standalone APK or an `adb shell` test command. A small Android host app must
-integrate the library and provide a native-window lifecycle callback before
-the suite can run.
+context. The repository now includes a minimal Rust-only NativeActivity host
+at [`validation-host/`](validation-host/). It packages the existing adapter
+into a launchable APK and runs the suite after an explicit screen tap.
+See [`validation-host/README.md`](validation-host/README.md) for build,
+installation, launch, and log-capture commands.
 
 ## 1. What you need
 
@@ -216,10 +217,9 @@ Record the following with the results:
   and maximum channel delta;
 - any EGL, GLES, or readback error.
 
-The current Rust adapter does not yet expose a public GLES vendor/renderer
-query. Do not guess these values; capture them through a host-side graphics
-diagnostic or add a dedicated adapter API before treating them as recorded
-metadata.
+The validation host does not currently expose a GLES vendor/renderer query.
+Do not guess these values; capture them through a host-side graphics
+diagnostic before treating them as recorded metadata.
 
 To save a log capture to a file on the development computer:
 
@@ -229,17 +229,19 @@ adb logcat -d > katang-android-parity.log
 
 ## 8. Install and launch the host APK
 
-The Android host application must package the Rust adapter and its native
-libraries. Once that app has been built, install its actual APK path:
+The validation host packages the Rust adapter and its native libraries.
+Build and install it using the commands in
+[`validation-host/README.md`](validation-host/README.md). If you have already
+built the APK, install its actual output path:
 
 ```sh
 adb install -r /path/to/your-debug.apk
 ```
 
-Launch the app normally on the phone, open its developer/diagnostic screen,
-and trigger the parity action described above. The APK path and launch
-activity depend on the host application; this repository's Android adapter
-does not currently define either one.
+Launch **KATANG GLES Validation** from the device's app launcher and tap
+the screen once to run the parity suite. The host logs each case using the
+`KATANG_VALIDATION` tag. This diagnostic is run after input dispatch returns,
+not from a Choreographer callback.
 
 ## 9. What counts as completion
 
