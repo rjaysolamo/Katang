@@ -1,3 +1,5 @@
+//! End-to-end browser tests for the WebAssembly Canvas 2D host.
+
 #![cfg(target_arch = "wasm32")]
 
 use katang_render::{DrawCommand, Rect, RenderFrame, RenderSize};
