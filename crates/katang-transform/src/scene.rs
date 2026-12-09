@@ -281,12 +281,7 @@ impl SceneGraph {
             if let Some(node) = self.node(id) {
                 let world = parent_world.compose(node.local_transform);
                 worlds.push((id, world));
-                pending.extend(
-                    node.children
-                        .iter()
-                        .rev()
-                        .map(|child| (*child, world)),
-                );
+                pending.extend(node.children.iter().rev().map(|child| (*child, world)));
             }
         }
         worlds
