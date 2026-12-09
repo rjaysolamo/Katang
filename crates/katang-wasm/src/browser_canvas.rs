@@ -51,12 +51,16 @@ impl BrowserCanvasHost {
     }
 
     /// Updates the canvas backing store and the tracked physical dimensions.
+    ///
+    /// The lifecycle transition is validated before mutating the DOM canvas,
+    /// so a resize attempted after detachment leaves the canvas unchanged.
     pub fn resize(&mut self, width: u32, height: u32) -> Result<(), JsValue> {
-        self.canvas.set_width(width);
-        self.canvas.set_height(height);
         self.surface
             .resize(RenderSize::new(width, height))
-            .map_err(surface_error)
+            .map_err(surface_error)?;
+        self.canvas.set_width(width);
+        self.canvas.set_height(height);
+        Ok(())
     }
 
     /// Suspends rendering while the browser host reports the surface hidden.
