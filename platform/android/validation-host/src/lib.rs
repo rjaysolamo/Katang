@@ -94,30 +94,28 @@ mod android_host {
                         }
                     }
                 }
-                PollEvent::Main(MainEvent::InputAvailable) => {
-                    match app.input_events_iter() {
-                        Ok(mut events) => loop {
-                            let read = events.next(|input| match input {
-                                InputEvent::MotionEvent(motion)
-                                    if motion.action() == MotionAction::Down =>
-                                {
-                                    if diagnostic.request() {
-                                        InputStatus::Handled
-                                    } else {
-                                        InputStatus::Unhandled
-                                    }
+                PollEvent::Main(MainEvent::InputAvailable) => match app.input_events_iter() {
+                    Ok(mut events) => loop {
+                        let read = events.next(|input| match input {
+                            InputEvent::MotionEvent(motion)
+                                if motion.action() == MotionAction::Down =>
+                            {
+                                if diagnostic.request() {
+                                    InputStatus::Handled
+                                } else {
+                                    InputStatus::Unhandled
                                 }
-                                _ => InputStatus::Unhandled,
-                            });
-                            if !read {
-                                break;
                             }
-                        },
-                        Err(error) => {
-                            eprintln!("KATANG_VALIDATION input=failed error={error:?}");
+                            _ => InputStatus::Unhandled,
+                        });
+                        if !read {
+                            break;
                         }
+                    },
+                    Err(error) => {
+                        eprintln!("KATANG_VALIDATION input=failed error={error:?}");
                     }
-                }
+                },
                 PollEvent::Main(MainEvent::Destroy) => {
                     diagnostic.set_window_available(false);
                     drop(renderer.take());
