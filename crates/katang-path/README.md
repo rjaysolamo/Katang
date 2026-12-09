@@ -26,8 +26,20 @@ visited nodes. If the requested tolerance cannot be met within those limits,
 the method returns `PathError::ToleranceNotMet` rather than returning an
 unqualified estimate. Invalid or non-positive tolerances are rejected.
 
-Arc-length inversion, distance-based path sampling, and time-based path
-following remain separate follow-up work.
+## Distance-based sampling
+
+`CubicBezier::sample_at_distance` inverts the estimated arc length to sample
+at an absolute distance from the segment start. `sample_at_distance_progress`
+accepts normalized distance progress in the inclusive [0, 1] interval. Both
+methods require the same positive absolute tolerance used by the arc-length
+estimator and use a fixed 40-step bisection for deterministic inversion.
+Distances outside the estimated total length are rejected. A zero-length
+segment always samples its single point. The tolerance bounds the length
+estimates; the fixed bisection provides deterministic parameter refinement,
+not a separate formal bound on positional error.
+
+Time-based path following remains separate follow-up work and must reuse the
+existing KATANG clock, easing, tween, and scheduler contracts.
 
 No renderer, platform API, clock, easing implementation, or unsafe code is
 used.
