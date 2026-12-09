@@ -37,11 +37,7 @@ impl CubicBezier {
         control2: Point2,
         end: Point2,
     ) -> Result<Self, PathError> {
-        if !is_finite(start)
-            || !is_finite(control1)
-            || !is_finite(control2)
-            || !is_finite(end)
-        {
+        if !is_finite(start) || !is_finite(control1) || !is_finite(control2) || !is_finite(end) {
             return Err(PathError::NonFiniteInput);
         }
         Ok(Self {
@@ -88,7 +84,10 @@ impl CubicBezier {
         validate_progress(progress)?;
         let inverse = 1.0 - progress;
         let a = scale(subtract(self.control1, self.start), 3.0 * inverse * inverse);
-        let b = scale(subtract(self.control2, self.control1), 6.0 * inverse * progress);
+        let b = scale(
+            subtract(self.control2, self.control1),
+            6.0 * inverse * progress,
+        );
         let c = scale(subtract(self.end, self.control2), 3.0 * progress * progress);
         let value = add(add(a, b), c);
         if is_finite(value) {
@@ -277,7 +276,10 @@ mod tests {
             ),
             Err(PathError::NonFiniteInput)
         );
-        assert_eq!(curve().sample(f64::INFINITY), Err(PathError::NonFiniteInput));
+        assert_eq!(
+            curve().sample(f64::INFINITY),
+            Err(PathError::NonFiniteInput)
+        );
         assert_eq!(curve().sample(1.1), Err(PathError::ProgressOutOfRange));
     }
 
@@ -314,16 +316,31 @@ mod tests {
             .expect("second segment");
         let path: Path2 = builder.build().expect("non-empty path");
         assert_eq!(path.segment_count(), 2);
-        assert_eq!(path.segment(0).map(|segment| segment.start()), Some(point(0.0, 0.0)));
-        assert_eq!(path.segment(0).map(|segment| segment.end()), Some(point(1.0, 0.0)));
-        assert_eq!(path.segment(1).map(|segment| segment.start()), Some(point(1.0, 0.0)));
-        assert_eq!(path.segment(1).map(|segment| segment.end()), Some(point(2.0, 0.0)));
+        assert_eq!(
+            path.segment(0).map(|segment| segment.start()),
+            Some(point(0.0, 0.0))
+        );
+        assert_eq!(
+            path.segment(0).map(|segment| segment.end()),
+            Some(point(1.0, 0.0))
+        );
+        assert_eq!(
+            path.segment(1).map(|segment| segment.start()),
+            Some(point(1.0, 0.0))
+        );
+        assert_eq!(
+            path.segment(1).map(|segment| segment.end()),
+            Some(point(2.0, 0.0))
+        );
     }
 
     #[test]
     fn builder_rejects_empty_paths_and_non_finite_points() {
         assert_eq!(
-            PathBuilder::new(point(0.0, 0.0)).expect("start").build().err(),
+            PathBuilder::new(point(0.0, 0.0))
+                .expect("start")
+                .build()
+                .err(),
             Some(PathError::EmptyPath)
         );
         assert_eq!(
