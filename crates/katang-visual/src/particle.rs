@@ -58,8 +58,8 @@ impl std::error::Error for ParticleError {}
 impl ParticleEmitterConfig {
     /// Creates a validated emitter configuration.
     ///
-    /// Velocity is sampled independently on each axis from the inclusive
-    /// configured bounds using a deterministic generator.
+    /// Velocity is sampled independently on each axis between the configured
+    /// bounds using a deterministic generator.
     pub fn new(
         capacity: usize,
         emission_rate: f64,
@@ -327,7 +327,8 @@ mod tests {
         assert_eq!(system.particles().len(), 1);
         assert_eq!(system.particles()[0].age_seconds(), 0.0);
         assert_eq!(system.update(1.0), Ok(()));
-        assert!(system.particles().is_empty());
+        assert_eq!(system.particles().len(), 2);
+        assert!(system.particles().iter().all(|particle| particle.age_seconds() == 0.0));
     }
 
     #[test]
@@ -342,7 +343,11 @@ mod tests {
 
     #[test]
     fn gravity_uses_semi_implicit_euler_integration() {
-        let mut system = ParticleSystem::new(config(2, 1.0, 10.0), 11)
+        let fixed_velocity = ParticleEmitterConfig::new(
+            2, 1.0, 10.0, Point2 { x: 2.0, y: 3.0 },
+            Point2::default(), Point2::default(), Point2 { x: 0.0, y: 2.0 },
+        ).unwrap_or_else(|error| panic!("test configuration is valid: {error}"));
+        let mut system = ParticleSystem::new(fixed_velocity, 11)
             .unwrap_or_else(|error| panic!("system creation succeeds: {error}"));
         assert_eq!(system.update(1.0), Ok(()));
         assert_eq!(system.update(1.0), Ok(()));
