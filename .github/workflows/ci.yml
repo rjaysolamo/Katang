@@ -82,6 +82,13 @@ jobs:
         with:
           install-chromedriver: true
           install-dependencies: true
+      - name: Configure ChromeDriver legacy WebDriver route
+        run: |
+          driver="$(command -v chromedriver)"
+          wrapper="$RUNNER_TEMP/chromedriver-wd-hub"
+          printf '#!/usr/bin/env bash\nexec "%s" --url-base=/wd/hub "$@"\n' "$driver" > "$wrapper"
+          chmod +x "$wrapper"
+          echo "CHROMEDRIVER=$wrapper" >> "$GITHUB_ENV"
       - name: Install wasm-pack
         run: cargo install wasm-pack --locked
       - name: Run real-browser Canvas 2D integration tests
