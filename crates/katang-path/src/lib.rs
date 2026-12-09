@@ -14,6 +14,43 @@ pub enum PathError {
     NumericOverflow,
     /// A path must contain at least one segment.
     EmptyPath,
+    /// Arc-length tolerance must be finite and greater than zero.
+    InvalidTolerance,
+    /// The requested arc-length tolerance could not be met within the subdivision limit.
+    ToleranceNotMet,
+}
+
+/// A conservative interval containing a cubic Bezier segment's arc length.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ArcLengthEstimate {
+    lower_bound: f64,
+    upper_bound: f64,
+}
+
+impl ArcLengthEstimate {
+    /// Returns the conservative lower bound, formed from subdivided chord lengths.
+    #[must_use]
+    pub const fn lower_bound(self) -> f64 {
+        self.lower_bound
+    }
+
+    /// Returns the conservative upper bound, formed from control-polygon lengths.
+    #[must_use]
+    pub const fn upper_bound(self) -> f64 {
+        self.upper_bound
+    }
+
+    /// Returns the midpoint of the interval as a deterministic length estimate.
+    #[must_use]
+    pub fn estimate(self) -> f64 {
+        self.lower_bound + (self.upper_bound - self.lower_bound) * 0.5
+    }
+
+    /// Returns the width of the conservative interval.
+    #[must_use]
+    pub fn uncertainty(self) -> f64 {
+        self.upper_bound - self.lower_bound
+    }
 }
 
 /// A cubic Bezier segment in logical 2D coordinates.
@@ -119,6 +156,26 @@ impl CubicBezier {
             .unit_tangent(progress)?
             .map(|tangent| tangent.y.atan2(tangent.x)))
     }
+
+    /// Estimates arc length with a conservative interval no wider than tolerance.
+    ///
+    /// The algorithm recursively subdivides the curve using De Casteljau's
+    /// construction. For each accepted subcurve, its endpoint chord is a lower
+    /// bound and its control-polygon length is an upper bound. Subdivision
+    /// continues until the sum of these interval widths is at most tolerance.
+    ///
+    /// Tolerance is an absolute distance in the same logical units as the
+    /// control points. It must be finite and greater than zero. The algorithm
+    /// has a fixed maximum subdivision depth and returns
+    /// [`PathError::ToleranceNotMet`] rather than silently exceeding the requested
+    /// bound.
+    pub fn arc_length(self, tolerance: f64) -> Result<ArcLengthEstimate, PathError> {
+        if !tolerance.is_finite() || tolerance <= 0.0 {
+            return Err(PathError::InvalidTolerance);
+        }
+        let mut remaining_subdivisions = MAX_ARC_LENGTH_SUBDIVISIONS;
+        arc_length_bounds(self, tolerance, 0, &mut remaining_subdivisions)
+    }
 }
 
 /// A connected sequence of cubic Bezier segments.
@@ -196,6 +253,103 @@ impl PathBuilder {
     }
 }
 
+const MAX_ARC_LENGTH_SUBDIVISION_DEPTH: u8 = 20;
+const MAX_ARC_LENGTH_SUBDIVISIONS: usize = 65_536;
+
+fn arc_length_bounds(
+    curve: CubicBezier,
+    tolerance: f64,
+    depth: u8,
+    remaining_subdivisions: &mut usize,
+) -> Result<ArcLengthEstimate, PathError> {
+    if *remaining_subdivisions == 0 {
+        return Err(PathError::ToleranceNotMet);
+    }
+    *remaining_subdivisions -= 1;
+    let lower = distance(curve.start, curve.end)?;
+    let first = distance(curve.start, curve.control1)?;
+    let second = distance(curve.control1, curve.control2)?;
+    let third = distance(curve.control2, curve.end)?;
+    let upper = checked_sum(checked_sum(first, second)?, third)?.max(lower);
+    let width = upper - lower;
+
+    if width <= tolerance {
+        return Ok(ArcLengthEstimate {
+            lower_bound: lower,
+            upper_bound: upper,
+        });
+    }
+    if depth >= MAX_ARC_LENGTH_SUBDIVISION_DEPTH {
+        return Err(PathError::ToleranceNotMet);
+    }
+
+    let (left, right) = split_half(curve)?;
+    let half_tolerance = tolerance * 0.5;
+    let left_bounds = arc_length_bounds(left, half_tolerance, depth + 1, remaining_subdivisions)?;
+    let right_bounds = arc_length_bounds(right, half_tolerance, depth + 1, remaining_subdivisions)?;
+    Ok(ArcLengthEstimate {
+        lower_bound: checked_sum(left_bounds.lower_bound, right_bounds.lower_bound)?,
+        upper_bound: checked_sum(left_bounds.upper_bound, right_bounds.upper_bound)?,
+    })
+}
+
+fn split_half(curve: CubicBezier) -> Result<(CubicBezier, CubicBezier), PathError> {
+    let p01 = midpoint(curve.start, curve.control1);
+    let p12 = midpoint(curve.control1, curve.control2);
+    let p23 = midpoint(curve.control2, curve.end);
+    let p012 = midpoint(p01, p12);
+    let p123 = midpoint(p12, p23);
+    let center = midpoint(p012, p123);
+    if !is_finite(p01)
+        || !is_finite(p12)
+        || !is_finite(p23)
+        || !is_finite(p012)
+        || !is_finite(p123)
+        || !is_finite(center)
+    {
+        return Err(PathError::NumericOverflow);
+    }
+    Ok((
+        CubicBezier {
+            start: curve.start,
+            control1: p01,
+            control2: p012,
+            end: center,
+        },
+        CubicBezier {
+            start: center,
+            control1: p123,
+            control2: p23,
+            end: curve.end,
+        },
+    ))
+}
+
+fn midpoint(left: Point2, right: Point2) -> Point2 {
+    Point2 {
+        x: left.x * 0.5 + right.x * 0.5,
+        y: left.y * 0.5 + right.y * 0.5,
+    }
+}
+
+fn distance(left: Point2, right: Point2) -> Result<f64, PathError> {
+    let length = (right.x - left.x).hypot(right.y - left.y);
+    if length.is_finite() {
+        Ok(length)
+    } else {
+        Err(PathError::NumericOverflow)
+    }
+}
+
+fn checked_sum(left: f64, right: f64) -> Result<f64, PathError> {
+    let sum = left + right;
+    if sum.is_finite() {
+        Ok(sum)
+    } else {
+        Err(PathError::NumericOverflow)
+    }
+}
+
 fn validate_progress(progress: f64) -> Result<(), PathError> {
     if !progress.is_finite() {
         return Err(PathError::NonFiniteInput);
@@ -240,7 +394,7 @@ fn scale(point: Point2, factor: f64) -> Point2 {
 
 #[cfg(test)]
 mod tests {
-    use super::{CubicBezier, Path2, PathBuilder, PathError};
+    use super::{ArcLengthEstimate, CubicBezier, Path2, PathBuilder, PathError};
     use katang_interpolate::Point2;
 
     fn point(x: f64, y: f64) -> Point2 {
@@ -347,6 +501,76 @@ mod tests {
             PathBuilder::new(point(f64::NAN, 0.0)).err(),
             Some(PathError::NonFiniteInput)
         );
+    }
+
+    #[test]
+    fn straight_line_has_exact_arc_length_bounds() {
+        let line = CubicBezier::new(
+            point(0.0, 0.0),
+            point(3.0, 0.0),
+            point(7.0, 0.0),
+            point(10.0, 0.0),
+        )
+        .expect("finite line");
+        let estimate: ArcLengthEstimate = line.arc_length(0.001).expect("line length");
+        assert_eq!(estimate.lower_bound(), 10.0);
+        assert_eq!(estimate.upper_bound(), 10.0);
+        assert_eq!(estimate.estimate(), 10.0);
+        assert_eq!(estimate.uncertainty(), 0.0);
+    }
+
+    #[test]
+    fn curved_arc_length_respects_requested_interval_width() {
+        let tolerance = 0.01;
+        let estimate = curve().arc_length(tolerance).expect("bounded arc length");
+        assert!(estimate.lower_bound() <= estimate.estimate());
+        assert!(estimate.estimate() <= estimate.upper_bound());
+        assert!(estimate.uncertainty() <= tolerance);
+        assert!(estimate.estimate() > 10.0);
+    }
+
+    #[test]
+    fn degenerate_curve_has_zero_arc_length() {
+        let stationary = CubicBezier::new(
+            point(2.0, 3.0),
+            point(2.0, 3.0),
+            point(2.0, 3.0),
+            point(2.0, 3.0),
+        )
+        .expect("finite curve");
+        let estimate = stationary.arc_length(0.0001).expect("zero length");
+        assert_eq!(estimate.lower_bound(), 0.0);
+        assert_eq!(estimate.upper_bound(), 0.0);
+    }
+
+    #[test]
+    fn arc_length_rejects_invalid_tolerance() {
+        assert_eq!(curve().arc_length(0.0), Err(PathError::InvalidTolerance));
+        assert_eq!(
+            curve().arc_length(f64::NAN),
+            Err(PathError::InvalidTolerance)
+        );
+    }
+
+    #[test]
+    fn arc_length_rejects_unachievable_tolerance_with_bounded_work() {
+        assert_eq!(
+            curve().arc_length(f64::MIN_POSITIVE),
+            Err(PathError::ToleranceNotMet)
+        );
+    }
+
+    #[test]
+    fn arc_length_rejects_numeric_overflow() {
+        let huge = f64::MAX;
+        let curve = CubicBezier::new(
+            point(-huge, 0.0),
+            point(-huge, 1.0),
+            point(huge, 1.0),
+            point(huge, 0.0),
+        )
+        .expect("finite coordinates");
+        assert_eq!(curve.arc_length(0.1), Err(PathError::NumericOverflow));
     }
 
     #[test]
