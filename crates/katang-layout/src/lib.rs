@@ -285,6 +285,9 @@ fn distribute(
     if !free.is_finite() {
         return Err(LayoutError::Overflow);
     }
+    if free <= 0.0 {
+        return Ok((0.0, gap));
+    }
     let (leading, extra) = match justify {
         JustifyContent::Start => (0.0, 0.0),
         JustifyContent::Center => (free / 2.0, 0.0),
@@ -473,6 +476,32 @@ mod tests {
         let second = LinearLayout::layout(style, Constraints::unbounded(), &sizes)?;
         assert_eq!(first, second);
         Ok(())
+    }
+
+    #[test]
+    fn keeps_start_alignment_when_children_exceed_maximum_size() -> Result<(), LayoutError> {
+        let constraints = Constraints::new(Size::new(0.0, 0.0), Size::new(15.0, 10.0))?;
+        let result = LinearLayout::layout(
+            LayoutStyle::new().justify_content(JustifyContent::Center),
+            constraints,
+            &[Size::new(10.0, 5.0), Size::new(10.0, 5.0)],
+        )?;
+        assert_eq!(result.size(), Size::new(15.0, 5.0));
+        assert_eq!(result.children()[0].x, 0.0);
+        assert_eq!(result.children()[1].x, 10.0);
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_main_axis_size_overflow() {
+        assert_eq!(
+            LinearLayout::layout(
+                LayoutStyle::new(),
+                Constraints::unbounded(),
+                &[Size::new(f64::MAX, 1.0), Size::new(f64::MAX, 1.0)],
+            ),
+            Err(LayoutError::Overflow)
+        );
     }
 
     #[test]
