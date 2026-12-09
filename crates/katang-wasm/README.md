@@ -25,6 +25,20 @@ A `Clear` command clears the backing store before painting the replacement color
 
 The browser host owns scheduling. It should pass the exact `DOMHighResTimeStamp` supplied by `requestAnimationFrame` to `BrowserRuntime::on_animation_frame`; this crate does not register callbacks or create a clock.
 
+## Coordinated browser host
+
+On `wasm32`, `BrowserHost<C>` combines `BrowserRuntime<C>` and `BrowserCanvasHost` so the browser application can forward lifecycle events through one Rust API:
+
+- `start()` rejects detached or zero-sized surfaces.
+- `frame_requested()` tells the browser host whether it should schedule the next callback.
+- `on_animation_frame(timestamp_ms)` rejects frames while the surface is not renderable and forwards the browser-provided timestamp to the shared runtime.
+- `render(&frame)` requires a running runtime and a frame matching the physical canvas dimensions.
+- `resize(width, height)` updates the backing store and tracked surface size.
+- `suspend()` / `resume()` update both runtime and canvas lifecycle state.
+- `detach()` stops the runtime and marks the canvas surface detached.
+
+The browser application still registers DOM listeners and schedules the next animation frame based on the boolean returned by `on_animation_frame` / runtime frame requests. The coordinator does not create a clock or install event handlers.
+
 ## Platform boundary
 
 Browser bindings are target-specific dependencies and are compiled only for `wasm32`. The shared runtime, render model, command translation, and surface state machine remain independent of DOM and browser APIs. No hand-written JavaScript or WebGPU dependency is introduced. Standard wasm-bindgen-generated JavaScript glue is part of the WebAssembly build output.
