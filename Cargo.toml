@@ -16,6 +16,7 @@ members = [
     "crates/katang-style",
     "crates/katang-layout",
     "crates/katang-path",
+    "crates/katang-wasm",
 ]
 default-members = [
     "crates/katang-core",
