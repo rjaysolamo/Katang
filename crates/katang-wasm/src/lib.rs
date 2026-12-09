@@ -7,10 +7,14 @@
 
 #[cfg(target_arch = "wasm32")]
 pub mod browser_canvas;
+#[cfg(target_arch = "wasm32")]
+pub mod browser_host;
 pub mod browser_surface;
 pub mod canvas2d;
 #[cfg(target_arch = "wasm32")]
 pub use browser_canvas::BrowserCanvasHost;
+#[cfg(target_arch = "wasm32")]
+pub use browser_host::BrowserHost;
 pub use browser_surface::{BrowserCanvasSurface, BrowserSurfaceError, BrowserSurfaceState};
 pub use canvas2d::{Canvas2DColor, Canvas2DCommand, Canvas2DError, Canvas2DFrame};
 
@@ -24,6 +28,8 @@ pub enum BrowserFrameError {
     InvalidTimestamp,
     /// The timestamp moved backwards relative to the previous accepted frame.
     Runtime(RuntimeError),
+    /// The browser canvas is detached, suspended, or has zero dimensions.
+    SurfaceNotRenderable,
 }
 
 impl std::fmt::Display for BrowserFrameError {
@@ -33,6 +39,9 @@ impl std::fmt::Display for BrowserFrameError {
                 formatter.write_str("browser frame timestamp must be finite and non-negative")
             }
             Self::Runtime(error) => std::fmt::Display::fmt(error, formatter),
+            Self::SurfaceNotRenderable => {
+                formatter.write_str("browser canvas surface is not renderable")
+            }
         }
     }
 }
