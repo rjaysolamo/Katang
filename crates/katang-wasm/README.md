@@ -30,6 +30,7 @@ The browser host owns scheduling. It should pass the exact `DOMHighResTimeStamp`
 On `wasm32`, `BrowserHost<C>` combines `BrowserRuntime<C>` and `BrowserCanvasHost` so the browser application can forward lifecycle events through one Rust API:
 
 - `start()` rejects detached or zero-sized surfaces.
+- `frame_requested()` tells the browser host whether it should schedule the next callback.
 - `on_animation_frame(timestamp_ms)` rejects frames while the surface is not renderable and forwards the browser-provided timestamp to the shared runtime.
 - `render(&frame)` requires a running runtime and a frame matching the physical canvas dimensions.
 - `resize(width, height)` updates the backing store and tracked surface size.
