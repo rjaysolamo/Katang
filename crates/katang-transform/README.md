@@ -13,9 +13,16 @@ cargo add katang-transform
 ## Features
 
 - Typed 2D and 3D transform data.
-- Quaternion rotation values and interpolation.
-- Renderer-independent transform composition.
+- Quaternion rotation values, vector rotation, and interpolation.
+- Parent-first TRS transform composition.
 - Optional scene graph with generational node handles, parent-child relationships, cycle rejection, and subtree removal.
+- Deterministic local-to-world transform propagation.
+
+## Transform composition
+
+`Transform3D::compose(child)` treats the receiver as the parent and the argument as the child. Translation is composed by scaling the child translation component-wise by the parent scale, rotating it by the parent rotation, and adding the parent translation. Rotations compose as parent quaternion multiplied by child quaternion. Scales multiply component-wise.
+
+This is a TRS contract, not a full matrix decomposition: combining non-uniform scale and rotation can mathematically produce shear, which is not represented by `Transform3D`.
 
 ## Scene graph
 
@@ -23,7 +30,9 @@ The `scene` module provides an owned `SceneGraph`. Nodes store a local `Transfor
 
 Handles contain a private slot index and generation. Removing a subtree invalidates every handle in it; when a slot is reused, its generation changes so stale handles cannot refer to the replacement node. Generation-exhausted slots are retired instead of reused.
 
-`remove_subtree` removes the selected node and all descendants. `depth_first_order` returns a snapshot in pre-order, visiting roots and siblings in insertion order. Hierarchy operations do not calculate world transforms yet; local-to-world propagation is a separate follow-up.
+`remove_subtree` removes the selected node and all descendants. `depth_first_order` returns a snapshot in pre-order, visiting roots and siblings in insertion order.
+
+`world_transform(node)` calculates one node's world transform by composing its local transform with each ancestor, from root to node. It allocates a temporary list proportional to hierarchy depth. `world_transforms()` calculates every live node in one deterministic depth-first traversal and returns a vector of (node handle, world transform) pairs, allocating one output pair per live node. World transforms are computed on demand; the graph does not maintain a cache, so local-transform or hierarchy mutations cannot leave cached world values stale.
 
 ## Usage
 

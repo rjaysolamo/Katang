@@ -52,6 +52,30 @@ impl Vec3 {
     pub fn lerp(self, to: Self, progress: f64) -> Self {
         Self::interpolate(self, to, progress)
     }
+
+    /// Multiplies vector components independently.
+    #[must_use]
+    pub fn component_mul(self, other: Self) -> Self {
+        Self::new(self.x * other.x, self.y * other.y, self.z * other.z)
+    }
+
+    /// Returns the cross product.
+    #[must_use]
+    pub fn cross(self, other: Self) -> Self {
+        Self::new(
+            self.y * other.z - self.z * other.y,
+            self.z * other.x - self.x * other.z,
+            self.x * other.y - self.y * other.x,
+        )
+    }
+
+    fn add(self, other: Self) -> Self {
+        Self::new(self.x + other.x, self.y + other.y, self.z + other.z)
+    }
+
+    fn scale(self, factor: f64) -> Self {
+        Self::new(self.x * factor, self.y * factor, self.z * factor)
+    }
 }
 
 impl Interpolate for Vec3 {
@@ -126,6 +150,31 @@ impl Quaternion {
         } else {
             Self::IDENTITY
         }
+    }
+
+    /// Combines a parent rotation with a child rotation. The child acts first.
+    #[must_use]
+    pub fn compose(self, other: Self) -> Self {
+        let a = self.normalized();
+        let b = other.normalized();
+        Self::new(
+            a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y,
+            a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
+            a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w,
+            a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z,
+        )
+    }
+
+    /// Rotates a vector without applying translation or scale.
+    #[must_use]
+    pub fn rotate_vector(self, vector: Vec3) -> Vec3 {
+        let rotation = self.normalized();
+        let axis = Vec3::new(rotation.x, rotation.y, rotation.z);
+        let scalar = rotation.w * rotation.w - axis.dot(axis);
+        vector
+            .scale(scalar)
+            .add(axis.scale(2.0 * axis.dot(vector)))
+            .add(axis.cross(vector).scale(2.0 * rotation.w))
     }
 
     /// Spherically interpolates rotations along the shortest arc.
@@ -204,6 +253,24 @@ impl Transform3D {
         rotation: Quaternion::IDENTITY,
         scale: Vec3::new(1.0, 1.0, 1.0),
     };
+
+    /// Composes a child transform into this parent transform.
+    ///
+    /// The resulting translation is the parent's translation plus its
+    /// rotation applied to the parent's scaled child translation. Rotations
+    /// multiply parent-first, and scales multiply component-wise. This is the
+    /// engine's TRS composition order and does not represent shear.
+    #[must_use]
+    pub fn compose(self, child: Self) -> Self {
+        Self {
+            translation: self.translation.add(
+                self.rotation
+                    .rotate_vector(self.scale.component_mul(child.translation)),
+            ),
+            rotation: self.rotation.compose(child.rotation),
+            scale: self.scale.component_mul(child.scale),
+        }
+    }
 }
 
 impl Interpolate for Transform3D {
@@ -243,6 +310,35 @@ mod tests {
             (middle.x * middle.x + middle.y * middle.y + middle.z * middle.z + middle.w * middle.w)
                 .sqrt();
         assert!((length - 1.0).abs() < 1.0e-10);
+    }
+
+    #[test]
+    fn quaternion_rotation_rotates_vectors() {
+        let rotation =
+            Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f64::consts::FRAC_PI_2);
+        let rotated = rotation.rotate_vector(Vec3::new(1.0, 0.0, 0.0));
+        assert!(rotated.x.abs() < 1.0e-10);
+        assert!((rotated.y - 1.0).abs() < 1.0e-10);
+    }
+
+    #[test]
+    fn composes_parent_translation_rotation_and_scale() {
+        let parent = Transform3D {
+            translation: Vec3::new(10.0, 0.0, 0.0),
+            rotation: Quaternion::from_axis_angle(
+                Vec3::new(0.0, 0.0, 1.0),
+                std::f64::consts::FRAC_PI_2,
+            ),
+            scale: Vec3::new(2.0, 2.0, 2.0),
+        };
+        let child = Transform3D {
+            translation: Vec3::new(1.0, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        };
+        let world = parent.compose(child);
+        assert!((world.translation.x - 10.0).abs() < 1.0e-10);
+        assert!((world.translation.y - 2.0).abs() < 1.0e-10);
+        assert_eq!(world.scale, Vec3::new(2.0, 2.0, 2.0));
     }
 
     #[test]
