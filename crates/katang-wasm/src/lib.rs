@@ -5,7 +5,9 @@
 //! This crate converts that timestamp and forwards it to the shared runtime;
 //! it does not access browser APIs or create a clock of its own.
 
+pub mod browser_surface;
 pub mod canvas2d;
+pub use browser_surface::{BrowserCanvasSurface, BrowserSurfaceError, BrowserSurfaceState};
 pub use canvas2d::{Canvas2DColor, Canvas2DCommand, Canvas2DError, Canvas2DFrame};
 
 use katang_render::FrameTimestamp;
