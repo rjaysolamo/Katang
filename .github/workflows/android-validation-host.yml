@@ -47,7 +47,7 @@ jobs:
       - name: Run host-independent tests
         run: cargo test --manifest-path platform/android/validation-host/Cargo.toml
       - name: Run host Clippy
-        run: cargo clippy --manifest-path platform/android/validation-host/Cargo.toml --all-targets -- -D warnings
+        run: cargo clippy --manifest-path platform/android/validation-host/Cargo.toml --target aarch64-linux-android --all-targets -- -D warnings
       - name: Install cargo-apk
         run: cargo install cargo-apk --locked
       - name: Build Android validation APK
