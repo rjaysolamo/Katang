@@ -174,8 +174,8 @@ when performing device validation.
 
 ## Physical-device validation
 
-For the step-by-step USB debugging, ADB connection, Android NDK setup,
-host-app integration, and CPU/GPU parity procedure, see
-[`DEVICE_VALIDATION.md`](DEVICE_VALIDATION.md). The guide also documents
-the current limitation: this module is a library and does not yet provide a
-standalone APK or device-test launcher.
+For the step-by-step USB debugging, ADB connection, Android NDK setup, and
+physical-device parity procedure, see [`DEVICE_VALIDATION.md`](DEVICE_VALIDATION.md).
+The launchable Rust-only NativeActivity APK is in
+[`validation-host/`](validation-host/); build and install instructions are in
+[`validation-host/README.md`](validation-host/README.md).
