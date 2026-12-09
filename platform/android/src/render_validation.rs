@@ -5,6 +5,7 @@ use katang_render::Rect;
 #[cfg(any(target_os = "android", test))]
 use katang_render::{Pixel, RenderSize};
 
+#[cfg(any(target_os = "android", test))]
 /// Returns whether a rectangle has finite coordinates and non-negative extents.
 ///
 /// The sum checks reject finite inputs whose right or bottom edge overflows
