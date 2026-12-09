@@ -41,14 +41,28 @@ pub enum ParticleError {
 impl std::fmt::Display for ParticleError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::ZeroCapacity => formatter.write_str("particle capacity must be greater than zero"),
-            Self::InvalidEmissionRate => formatter.write_str("particle emission rate must be finite and non-negative"),
-            Self::InvalidLifetime => formatter.write_str("particle lifetime must be finite and greater than zero"),
+            Self::ZeroCapacity => {
+                formatter.write_str("particle capacity must be greater than zero")
+            }
+            Self::InvalidEmissionRate => {
+                formatter.write_str("particle emission rate must be finite and non-negative")
+            }
+            Self::InvalidLifetime => {
+                formatter.write_str("particle lifetime must be finite and greater than zero")
+            }
             Self::InvalidVector => formatter.write_str("particle vector components must be finite"),
-            Self::InvalidVelocityRange => formatter.write_str("particle velocity bounds must be finite and ordered"),
-            Self::InvalidDelta => formatter.write_str("particle update delta must be finite and non-negative"),
-            Self::NumericalOverflow => formatter.write_str("particle simulation arithmetic overflowed"),
-            Self::AllocationFailed => formatter.write_str("particle capacity could not be allocated"),
+            Self::InvalidVelocityRange => {
+                formatter.write_str("particle velocity bounds must be finite and ordered")
+            }
+            Self::InvalidDelta => {
+                formatter.write_str("particle update delta must be finite and non-negative")
+            }
+            Self::NumericalOverflow => {
+                formatter.write_str("particle simulation arithmetic overflowed")
+            }
+            Self::AllocationFailed => {
+                formatter.write_str("particle capacity could not be allocated")
+            }
         }
     }
 }
@@ -168,7 +182,9 @@ impl ParticleSystem {
     /// Creates a particle system with a deterministic seed.
     pub fn new(config: ParticleEmitterConfig, seed: u64) -> Result<Self, ParticleError> {
         let mut particles = Vec::new();
-        particles.try_reserve_exact(config.capacity).map_err(|_| ParticleError::AllocationFailed)?;
+        particles
+            .try_reserve_exact(config.capacity)
+            .map_err(|_| ParticleError::AllocationFailed)?;
         Ok(Self {
             config,
             particles,
@@ -218,7 +234,8 @@ impl ParticleSystem {
                 particle.position.y += particle.velocity.y * delta_seconds;
             }
         }
-        self.particles.retain(|particle| particle.age_seconds < particle.lifetime_seconds);
+        self.particles
+            .retain(|particle| particle.age_seconds < particle.lifetime_seconds);
 
         let scheduled = emitted_total.floor() as usize;
         self.emission_remainder = emitted_total.fract();
@@ -228,8 +245,12 @@ impl ParticleSystem {
             self.particles.push(Particle {
                 position: self.config.origin,
                 velocity: Point2 {
-                    x: self.random.range(self.config.velocity_min.x, self.config.velocity_max.x),
-                    y: self.random.range(self.config.velocity_min.y, self.config.velocity_max.y),
+                    x: self
+                        .random
+                        .range(self.config.velocity_min.x, self.config.velocity_max.x),
+                    y: self
+                        .random
+                        .range(self.config.velocity_min.y, self.config.velocity_max.y),
                 },
                 age_seconds: 0.0,
                 lifetime_seconds: self.config.lifetime_seconds,
@@ -273,7 +294,9 @@ impl DeterministicRandom {
     const ZERO_SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
     const fn new(seed: u64) -> Self {
-        Self { state: if seed == 0 { Self::ZERO_SEED } else { seed } }
+        Self {
+            state: if seed == 0 { Self::ZERO_SEED } else { seed },
+        }
     }
 
     fn next_unit(&mut self) -> f64 {
@@ -298,12 +321,15 @@ mod tests {
 
     fn config(capacity: usize, rate: f64, lifetime: f64) -> ParticleEmitterConfig {
         ParticleEmitterConfig::new(
-            capacity, rate, lifetime,
+            capacity,
+            rate,
+            lifetime,
             Point2 { x: 2.0, y: 3.0 },
             Point2 { x: -1.0, y: 1.0 },
             Point2 { x: 1.0, y: 2.0 },
             Point2 { x: 0.0, y: 2.0 },
-        ).unwrap_or_else(|error| panic!("test configuration is valid: {error}"))
+        )
+        .unwrap_or_else(|error| panic!("test configuration is valid: {error}"))
     }
 
     #[test]
@@ -328,7 +354,10 @@ mod tests {
         assert_eq!(system.particles()[0].age_seconds(), 0.0);
         assert_eq!(system.update(1.0), Ok(()));
         assert_eq!(system.particles().len(), 2);
-        assert!(system.particles().iter().all(|particle| particle.age_seconds() == 0.0));
+        assert!(system
+            .particles()
+            .iter()
+            .all(|particle| particle.age_seconds() == 0.0));
     }
 
     #[test]
@@ -344,9 +373,15 @@ mod tests {
     #[test]
     fn gravity_uses_semi_implicit_euler_integration() {
         let fixed_velocity = ParticleEmitterConfig::new(
-            2, 1.0, 10.0, Point2 { x: 2.0, y: 3.0 },
-            Point2::default(), Point2::default(), Point2 { x: 0.0, y: 2.0 },
-        ).unwrap_or_else(|error| panic!("test configuration is valid: {error}"));
+            2,
+            1.0,
+            10.0,
+            Point2 { x: 2.0, y: 3.0 },
+            Point2::default(),
+            Point2::default(),
+            Point2 { x: 0.0, y: 2.0 },
+        )
+        .unwrap_or_else(|error| panic!("test configuration is valid: {error}"));
         let mut system = ParticleSystem::new(fixed_velocity, 11)
             .unwrap_or_else(|error| panic!("system creation succeeds: {error}"));
         assert_eq!(system.update(1.0), Ok(()));
@@ -360,8 +395,13 @@ mod tests {
     fn rejects_invalid_configuration_and_delta() {
         assert_eq!(
             ParticleEmitterConfig::new(
-                0, 1.0, 1.0, Point2::default(), Point2::default(),
-                Point2::default(), Point2::default(),
+                0,
+                1.0,
+                1.0,
+                Point2::default(),
+                Point2::default(),
+                Point2::default(),
+                Point2::default(),
             ),
             Err(ParticleError::ZeroCapacity)
         );
@@ -374,9 +414,18 @@ mod tests {
     #[test]
     fn failed_update_does_not_mutate_existing_particles() {
         let configuration = ParticleEmitterConfig::new(
-            2, 1.0, 10.0, Point2::default(), Point2::default(),
-            Point2::default(), Point2 { x: f64::MAX, y: 0.0 },
-        ).unwrap_or_else(|error| panic!("test configuration is valid: {error}"));
+            2,
+            1.0,
+            10.0,
+            Point2::default(),
+            Point2::default(),
+            Point2::default(),
+            Point2 {
+                x: f64::MAX,
+                y: 0.0,
+            },
+        )
+        .unwrap_or_else(|error| panic!("test configuration is valid: {error}"));
         let mut system = ParticleSystem::new(configuration, 3)
             .unwrap_or_else(|error| panic!("system creation succeeds: {error}"));
         assert_eq!(system.update(1.0), Ok(()));
