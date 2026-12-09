@@ -77,10 +77,7 @@ where
     ///
     /// The browser host must pass the timestamp supplied by
     /// `requestAnimationFrame` without creating a separate clock.
-    pub fn on_animation_frame(
-        &mut self,
-        timestamp_ms: f64,
-    ) -> Result<bool, BrowserFrameError> {
+    pub fn on_animation_frame(&mut self, timestamp_ms: f64) -> Result<bool, BrowserFrameError> {
         if !self.canvas.is_renderable() {
             return Err(BrowserFrameError::SurfaceNotRenderable);
         }
