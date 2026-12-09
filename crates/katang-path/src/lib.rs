@@ -167,7 +167,7 @@ impl CubicBezier {
     /// Tolerance is an absolute distance in the same logical units as the
     /// control points. It must be finite and greater than zero. The algorithm
     /// has a fixed maximum subdivision depth and returns
-    /// [PathError::ToleranceNotMet] rather than silently exceeding the requested
+    /// [`PathError::ToleranceNotMet`] rather than silently exceeding the requested
     /// bound.
     pub fn arc_length(self, tolerance: f64) -> Result<ArcLengthEstimate, PathError> {
         if !tolerance.is_finite() || tolerance <= 0.0 {
