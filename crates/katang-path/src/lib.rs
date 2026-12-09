@@ -173,7 +173,8 @@ impl CubicBezier {
         if !tolerance.is_finite() || tolerance <= 0.0 {
             return Err(PathError::InvalidTolerance);
         }
-        arc_length_bounds(self, tolerance, 0)
+        let mut remaining_subdivisions = MAX_ARC_LENGTH_SUBDIVISIONS;
+        arc_length_bounds(self, tolerance, 0, &mut remaining_subdivisions)
     }
 }
 
@@ -253,12 +254,18 @@ impl PathBuilder {
 }
 
 const MAX_ARC_LENGTH_SUBDIVISION_DEPTH: u8 = 20;
+const MAX_ARC_LENGTH_SUBDIVISIONS: usize = 65_536;
 
 fn arc_length_bounds(
     curve: CubicBezier,
     tolerance: f64,
     depth: u8,
+    remaining_subdivisions: &mut usize,
 ) -> Result<ArcLengthEstimate, PathError> {
+    if *remaining_subdivisions == 0 {
+        return Err(PathError::ToleranceNotMet);
+    }
+    *remaining_subdivisions -= 1;
     let lower = distance(curve.start, curve.end)?;
     let first = distance(curve.start, curve.control1)?;
     let second = distance(curve.control1, curve.control2)?;
@@ -278,8 +285,8 @@ fn arc_length_bounds(
 
     let (left, right) = split_half(curve)?;
     let half_tolerance = tolerance * 0.5;
-    let left_bounds = arc_length_bounds(left, half_tolerance, depth + 1)?;
-    let right_bounds = arc_length_bounds(right, half_tolerance, depth + 1)?;
+    let left_bounds = arc_length_bounds(left, half_tolerance, depth + 1, remaining_subdivisions)?;
+    let right_bounds = arc_length_bounds(right, half_tolerance, depth + 1, remaining_subdivisions)?;
     Ok(ArcLengthEstimate {
         lower_bound: checked_sum(left_bounds.lower_bound, right_bounds.lower_bound)?,
         upper_bound: checked_sum(left_bounds.upper_bound, right_bounds.upper_bound)?,
@@ -540,6 +547,14 @@ mod tests {
     fn arc_length_rejects_invalid_tolerance() {
         assert_eq!(curve().arc_length(0.0), Err(PathError::InvalidTolerance));
         assert_eq!(curve().arc_length(f64::NAN), Err(PathError::InvalidTolerance));
+    }
+
+    #[test]
+    fn arc_length_rejects_unachievable_tolerance_with_bounded_work() {
+        assert_eq!(
+            curve().arc_length(f64::MIN_POSITIVE),
+            Err(PathError::ToleranceNotMet)
+        );
     }
 
     #[test]
