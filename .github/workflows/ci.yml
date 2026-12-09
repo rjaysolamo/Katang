@@ -88,6 +88,16 @@ jobs:
         run: |
           "${{ steps.setup-chrome.outputs.chrome-path }}" --version
           "${{ steps.setup-chrome.outputs.chromedriver-path }}" --version
+      - name: Pin browser binary for WebDriver
+        env:
+          CHROME_BINARY: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          config="$RUNNER_TEMP/katang-webdriver.json"
+          jq -n --arg binary "$CHROME_BINARY" \
+            '{ "goog:chromeOptions": { "binary": $binary, "args": ["--no-sandbox", "--disable-dev-shm-usage", "--disable-gpu", "--disable-background-networking"] } }' \
+            > "$config"
+          echo "WASM_BINDGEN_TEST_WEBDRIVER_JSON=$config" >> "$GITHUB_ENV"
+          cat "$config"
       - name: Configure ChromeDriver legacy WebDriver route
         run: |
           driver="$(command -v chromedriver)"
