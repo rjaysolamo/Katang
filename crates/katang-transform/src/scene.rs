@@ -338,8 +338,8 @@ mod tests {
         );
 
         let replacement = graph.add_node(Transform3D::IDENTITY);
-        assert_eq!(replacement.index, child.index);
-        assert_ne!(replacement.generation, child.generation);
+        assert_eq!(replacement.index, leaf.index);
+        assert_ne!(replacement.generation, leaf.generation);
         assert_eq!(
             graph.local_transform(child),
             Err(SceneGraphError::InvalidNode)
