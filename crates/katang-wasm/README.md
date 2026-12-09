@@ -9,6 +9,7 @@ The browser owns `requestAnimationFrame` and the canvas context. Browser glue pa
 - Convert browser animation-frame timestamps from milliseconds to checked nanoseconds.
 - Forward timestamps to the existing platform-neutral `NativeRuntime`.
 - Expose start, suspend, resume, request-frame, and stop lifecycle operations.
+- Reject invalid and backwards timestamps without delivering a frame.
 - Translate existing clear and filled-rectangle draw commands into validated Canvas 2D operations.
 - Validate non-zero physical canvas dimensions and finite, non-negative rectangle geometry.
 - Preserve draw-command order and reject invalid frames before returning a translated command buffer.
