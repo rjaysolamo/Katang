@@ -183,11 +183,21 @@ impl LinearLayout {
             measured.len(),
         )?;
         let align = style.align_items_value().unwrap_or_default();
-        let mut cursor = leading;
+        let mut cursor = if reverse {
+            container_main - leading
+        } else {
+            leading
+        };
         let mut children = vec![Bounds::default(); measured.len()];
 
         for (index, size) in measured.iter().enumerate() {
             let (main, cross) = axes(*size, is_row);
+            let main_position = if reverse {
+                cursor = checked_add(cursor, -main)?;
+                cursor
+            } else {
+                cursor
+            };
             let cross_offset = match align {
                 AlignItems::Start | AlignItems::Baseline | AlignItems::Stretch => 0.0,
                 AlignItems::Center => (container_cross - cross) / 2.0,
@@ -198,14 +208,9 @@ impl LinearLayout {
             } else {
                 cross
             };
-            let logical_index = if reverse {
-                measured.len() - index - 1
-            } else {
-                index
-            };
-            children[logical_index] = if is_row {
+            children[index] = if is_row {
                 Bounds {
-                    x: cursor,
+                    x: main_position,
                     y: cross_offset,
                     width: main,
                     height: child_cross,
@@ -213,14 +218,23 @@ impl LinearLayout {
             } else {
                 Bounds {
                     x: cross_offset,
-                    y: cursor,
+                    y: main_position,
                     width: child_cross,
                     height: main,
                 }
             };
-            cursor = checked_add(cursor, main)?;
+            if !reverse {
+                cursor = checked_add(cursor, main)?;
+            }
             if index + 1 < measured.len() {
-                cursor = checked_add(cursor, distributed_gap)?;
+                cursor = checked_add(
+                    cursor,
+                    if reverse {
+                        -distributed_gap
+                    } else {
+                        distributed_gap
+                    },
+                )?;
             }
         }
         if children.iter().any(|bounds| {
