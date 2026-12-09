@@ -270,7 +270,8 @@ mod tests {
 
     #[test]
     fn rejects_non_pixel_gap_units() -> Result<(), LayoutError> {
-        let gap = Gap::new(Length::rem(1.0).map_err(|_| LayoutError::InvalidSize)?)?;
+        let length = Length::rem(1.0).map_err(|_| LayoutError::InvalidSize)?;
+        let gap = Gap::new(length).map_err(|_| LayoutError::InvalidSize)?;
         assert_eq!(LinearLayout::layout(LayoutStyle::new().gap(gap), Constraints::unbounded(), &[]), Err(LayoutError::UnsupportedGapUnit));
         Ok(())
     }
