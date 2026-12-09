@@ -4,9 +4,7 @@
 //! This crate consumes typed layout intent from katang-style and measured
 //! child sizes. It does not measure content or render platform surfaces.
 
-use katang_style::{
-    AlignItems, FlexDirection, FlexWrap, JustifyContent, LayoutStyle, LengthUnit,
-};
+use katang_style::{AlignItems, FlexDirection, FlexWrap, JustifyContent, LayoutStyle, LengthUnit};
 
 /// A two-dimensional size in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -25,10 +23,7 @@ impl Size {
     }
 
     fn is_valid(self) -> bool {
-        self.width.is_finite()
-            && self.height.is_finite()
-            && self.width >= 0.0
-            && self.height >= 0.0
+        self.width.is_finite() && self.height.is_finite() && self.width >= 0.0 && self.height >= 0.0
     }
 }
 
@@ -462,11 +457,7 @@ mod tests {
         let length = Length::rem(1.0).map_err(|_| LayoutError::InvalidSize)?;
         let gap = Gap::new(length).map_err(|_| LayoutError::InvalidSize)?;
         assert_eq!(
-            LinearLayout::layout(
-                LayoutStyle::new().gap(gap),
-                Constraints::unbounded(),
-                &[],
-            ),
+            LinearLayout::layout(LayoutStyle::new().gap(gap), Constraints::unbounded(), &[]),
             Err(LayoutError::UnsupportedGapUnit)
         );
         Ok(())
