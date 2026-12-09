@@ -13,11 +13,11 @@ crate-type = ["cdylib"]
 [workspace]
 
 [dependencies]
-katang-android = { path = ".." }
-katang-visual = { path = "../../../crates/katang-visual" }
 
 [target.'cfg(target_os = "android")'.dependencies]
 android-activity = { version = "0.6.1", features = ["native-activity"] }
+katang-android = { path = ".." }
+katang-visual = { path = "../../../crates/katang-visual" }
 
 [package.metadata.android]
 package = "org.katang.glesvalidation"
