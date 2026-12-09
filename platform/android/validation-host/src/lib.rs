@@ -87,7 +87,7 @@ mod android_host {
                         }
                     }
                 }
-                PollEvent::Main(MainEvent::Resume) => {
+                PollEvent::Main(MainEvent::Resume { .. }) => {
                     if let Some(active) = renderer.as_mut() {
                         if let Err(error) = active.resume() {
                             eprintln!("KATANG_VALIDATION resume=failed error={error}");
