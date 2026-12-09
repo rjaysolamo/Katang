@@ -37,6 +37,17 @@ On `wasm32`, `BrowserHost<C>` combines `BrowserRuntime<C>` and `BrowserCanvasHos
 
 The browser application still registers DOM listeners and schedules the next animation frame based on `frame_requested()` and the boolean returned by `on_animation_frame`. The coordinator does not create a clock or install event handlers.
 
+## Browser integration test
+
+The WebAssembly integration test runs in headless Chrome. It creates and attaches a real DOM canvas, forwards a browser frame timestamp through `BrowserHost`, executes translated Canvas 2D commands, and reads a pixel back from the browser context. It also checks zero-size restoration and detachment behavior.
+
+Run it locally with Chrome and ChromeDriver installed:
+
+```bash
+cargo install wasm-pack --locked
+wasm-pack test --headless --chrome crates/katang-wasm
+```
+
 ## Platform boundary
 
 Browser bindings are target-specific dependencies and are compiled only for `wasm32`. The shared runtime, render model, command translation, and surface state machine remain independent of DOM and browser APIs. No hand-written JavaScript or WebGPU dependency is introduced. Standard wasm-bindgen-generated JavaScript glue is part of the WebAssembly build output.
