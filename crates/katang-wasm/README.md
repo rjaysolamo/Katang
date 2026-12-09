@@ -21,23 +21,21 @@ On `wasm32`, `BrowserCanvasHost::new(canvas)` acquires the canvas's 2D context. 
 - `render(&frame)` to execute a `Canvas2DFrame` whose size matches the current backing store.
 - `detach()` after the host removes the canvas from its own UI tree.
 
-A `Clear` command clears the backing store before painting the replacement color. `FillRect` uses Canvas 2D source-over compositing. Frames are rejected when the surface is detached, suspended, zero-sized, or dimensionally mismatched.
-
-The browser host owns scheduling. It should pass the exact `DOMHighResTimeStamp` supplied by `requestAnimationFrame` to `BrowserRuntime::on_animation_frame`; this crate does not register callbacks or create a clock.
+A `Clear` command clears the backing store before painting the replacement color. `FillRect` uses Canvas 2D source-over compositing. Frames are rejected when the surface is detached, suspended, zero-sized, or dimensionally mismatched. A resize attempted after detachment is rejected before the canvas backing store is mutated.
 
 ## Coordinated browser host
 
 On `wasm32`, `BrowserHost<C>` combines `BrowserRuntime<C>` and `BrowserCanvasHost` so the browser application can forward lifecycle events through one Rust API:
 
 - `start()` rejects detached or zero-sized surfaces.
-- `frame_requested()` tells the browser host whether it should schedule the next callback.
+- `frame_requested()` tells the browser host whether it should schedule the next callback. It returns false while the surface is detached, suspended, or zero-sized, even if the runtime still has pending frame demand.
 - `on_animation_frame(timestamp_ms)` rejects frames while the surface is not renderable and forwards the browser-provided timestamp to the shared runtime.
 - `render(&frame)` requires a running runtime and a frame matching the physical canvas dimensions.
-- `resize(width, height)` updates the backing store and tracked surface size.
+- `resize(width, height)` updates the backing store and tracked surface size. A zero-sized resize suppresses frame demand; a later non-zero resize allows pending runtime demand to be scheduled again.
 - `suspend()` / `resume()` update both runtime and canvas lifecycle state.
 - `detach()` stops the runtime and marks the canvas surface detached.
 
-The browser application still registers DOM listeners and schedules the next animation frame based on the boolean returned by `on_animation_frame` / runtime frame requests. The coordinator does not create a clock or install event handlers.
+The browser application still registers DOM listeners and schedules the next animation frame based on `frame_requested()` and the boolean returned by `on_animation_frame`. The coordinator does not create a clock or install event handlers.
 
 ## Platform boundary
 
