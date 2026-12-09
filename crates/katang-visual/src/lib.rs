@@ -316,3 +316,7 @@ mod tests {
         assert_eq!(angle, Ok(90.0));
     }
 }
+
+/// Deterministic, bounded particle simulation primitives.
+pub mod particle;
+pub use particle::{Particle, ParticleEmitterConfig, ParticleError, ParticleSystem};
