@@ -20,5 +20,9 @@ katang-render = { version = "0.1.0", path = "../katang-render" }
 katang-runtime = { version = "0.1.0", path = "../katang-runtime" }
 katang-visual = { version = "0.1.0", path = "../katang-visual" }
 
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+wasm-bindgen = "=0.2.118"
+web-sys = { version = "=0.3.95", features = ["CanvasRenderingContext2d", "HtmlCanvasElement"] }
+
 [lints]
 workspace = true

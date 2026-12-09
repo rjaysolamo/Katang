@@ -3,10 +3,14 @@
 //!
 //! The browser owns `requestAnimationFrame` and its monotonic timestamp.
 //! This crate converts that timestamp and forwards it to the shared runtime;
-//! it does not access browser APIs or create a clock of its own.
+//! it does not create a clock of its own.
 
+#[cfg(target_arch = "wasm32")]
+pub mod browser_canvas;
 pub mod browser_surface;
 pub mod canvas2d;
+#[cfg(target_arch = "wasm32")]
+pub use browser_canvas::BrowserCanvasHost;
 pub use browser_surface::{BrowserCanvasSurface, BrowserSurfaceError, BrowserSurfaceState};
 pub use canvas2d::{Canvas2DColor, Canvas2DCommand, Canvas2DError, Canvas2DFrame};
 

@@ -1,49 +1,39 @@
 # katang-wasm
 
-A minimal browser-host frame, canvas command, and surface lifecycle boundary for the [Katang](https://github.com/rjaysolamo/Katang) Rust animation engine.
-
-The browser owns `requestAnimationFrame` and the canvas context. Browser glue passes the supplied `DOMHighResTimeStamp` to `BrowserRuntime::on_animation_frame`, then applies translated `Canvas2DFrame` commands to its own `CanvasRenderingContext2D`. The crate does not access the DOM, create a browser clock, or schedule callbacks.
+A minimal Rust browser-host frame, Canvas 2D execution, command translation, and surface lifecycle adapter for the [Katang](https://github.com/rjaysolamo/Katang) animation engine.
 
 ## Responsibilities
 
 - Convert browser animation-frame timestamps from milliseconds to checked nanoseconds.
 - Forward timestamps to the existing platform-neutral `NativeRuntime`.
-- Expose start, suspend, resume, request-frame, and stop lifecycle operations.
-- Reject invalid and backwards timestamps without delivering a frame.
-- Translate existing clear and filled-rectangle draw commands into validated Canvas 2D operations.
-- Validate non-zero physical canvas dimensions and finite, non-negative rectangle geometry.
-- Preserve draw-command order and reject invalid frames before returning a translated command buffer.
-- Track browser canvas attachment, visibility suspension, physical resize, and zero-sized backing stores without owning DOM resources.
+- Translate clear and filled-rectangle draw commands into validated Canvas 2D operations.
+- Acquire a browser-owned `HtmlCanvasElement` and its `CanvasRenderingContext2D` through Rust WebAssembly bindings.
+- Execute translated clear and filled-rectangle commands in submission order.
+- Track attachment, visibility suspension, physical resize, and zero-sized backing stores.
+- Leave DOM insertion/removal, resize observation, visibility events, and `requestAnimationFrame` scheduling to the browser host.
 
-## Applying translated commands
+## Browser Canvas 2D host
 
-`Canvas2DFrame::translate` is a host-independent translation layer, not a DOM renderer. The browser host applies each operation to its own context:
+On `wasm32`, `BrowserCanvasHost::new(canvas)` acquires the canvas's 2D context. The host can then call:
 
-- `Clear`: clear the complete physical canvas, set the fill color, and paint the complete canvas. Clearing first preserves replacement semantics rather than source-over compositing.
-- `FillRect`: set the fill color and call `fillRect` with the supplied physical-pixel rectangle.
+- `resize(width, height)` with physical backing-store pixels after observing a layout change.
+- `suspend()` / `resume()` when the host observes document or component visibility changes.
+- `render(&frame)` to execute a `Canvas2DFrame` whose size matches the current backing store.
+- `detach()` after the host removes the canvas from its own UI tree.
 
-Canvas 2D's default source-over compositing matches the current filled-rectangle command contract. The host is responsible for setting the canvas backing-store dimensions in physical pixels before translating/rendering a frame.
+A `Clear` command clears the backing store before painting the replacement color. `FillRect` uses Canvas 2D source-over compositing. Frames are rejected when the surface is detached, suspended, zero-sized, or dimensionally mismatched.
 
-## Browser surface lifecycle
+The browser host owns scheduling. It should pass the exact `DOMHighResTimeStamp` supplied by `requestAnimationFrame` to `BrowserRuntime::on_animation_frame`; this crate does not register callbacks or create a clock.
 
-`BrowserCanvasSurface` tracks host-observed state independently from `BrowserRuntime`:
+## Platform boundary
 
-- Call `attach(size)` after the host acquires and configures its canvas/context.
-- Call `resize(size)` after the backing-store dimensions change. Pass physical pixels, not CSS logical dimensions.
-- A zero width or height is accepted as a non-renderable surface; no frame should be submitted until a later non-zero resize.
-- Call `suspend()` when the host hides or temporarily disables the surface, and `resume()` when it becomes active again.
-- Call `detach()` after the host releases its context/resources. Detaching clears the recorded size and permits a later attach.
-
-The surface state machine does not register visibility or resize observers and does not mutate the canvas. The host must update both the surface state and `BrowserRuntime` consistently. In particular, document visibility suspension should suspend both; a zero-sized surface should suppress rendering without inventing animation time.
-
-## Scope boundary
-
-This is a host-independent Rust lifecycle and command adapter, not a complete browser integration. DOM event registration, `requestAnimationFrame` registration/cancellation, canvas context acquisition, resize observation, and device/context-loss handling remain browser-host work. No WebGPU availability is assumed.
+Browser bindings are target-specific dependencies and are compiled only for `wasm32`. The shared runtime, render model, command translation, and surface state machine remain independent of DOM and browser APIs. No hand-written JavaScript or WebGPU dependency is introduced. Standard wasm-bindgen-generated JavaScript glue is part of the WebAssembly build output.
 
 ## Build
 
 ```bash
 cargo test -p katang-wasm
+rustup target add wasm32-unknown-unknown
 cargo build -p katang-wasm --target wasm32-unknown-unknown --release
 ```
 
