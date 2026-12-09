@@ -25,22 +25,23 @@ Early development. Public APIs may change. The shared Rust core and foundational
 
 ## Workspace
 
-| Crate                | Purpose                                                                                         |
-| -------------------- | ----------------------------------------------------------------------------------------------- |
-| `katang-core`        | Animation lifecycle, deterministic progress, and the AnimationDriver extension point            |
-| `katang-easing`      | Easing curves, including back, elastic, and bounce motion                                       |
-| `katang-interpolate` | Typed interpolation primitives                                                                  |
-| `katang-transform`   | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation              |
-| `katang-tween`       | Typed tween composition                                                                         |
-| `katang-timeline`    | Timeline scheduling                                                                             |
-| `katang-scheduler`   | Multi-animation scheduler with stable handles                                                   |
-| `katang-spring`      | Analytical damped springs for scalar and 2D values                                              |
-| `katang-keyframes`   | Typed keyframe tracks with per-segment easing, repeat, and reverse playback                     |
-| `katang-visual`      | Renderer-independent colors, gradients, opacity, blur, shadows, and glow                        |
-| `katang-render`      | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer     |
-| `katang-runtime`     | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
-| `katang-style`       | Typed styling primitives, semantic themes, and typography                                       |
-| `katang-layout`      | Deterministic renderer-independent row and column layout geometry                               |
+| Crate | Purpose |
+| --- | --- |
+| `katang-core` | Animation lifecycle, deterministic progress, and the AnimationDriver extension point |
+| `katang-easing` | Easing curves, including back, elastic, and bounce motion |
+| `katang-interpolate` | Typed interpolation primitives |
+| `katang-transform` | Renderer-independent 3D vectors, quaternion rotations, and transform interpolation |
+| `katang-tween` | Typed tween composition |
+| `katang-timeline` | Timeline scheduling |
+| `katang-scheduler` | Multi-animation scheduler with stable handles |
+| `katang-spring` | Analytical damped springs for scalar and 2D values |
+| `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
+| `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
+| `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
+| `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
+| `katang-style` | Typed styling primitives, semantic themes, and typography |
+| `katang-layout` | Deterministic renderer-independent row and column layout geometry |
+| `katang-path` | Validated cubic Bezier segments, connected 2D paths, and tangent sampling |
 
 ## Quick start
 
@@ -94,6 +95,15 @@ The `katang-style` crate also models text presentation with typed font weight, f
 ## Rust-native layout
 
 The `katang-style` crate models flex direction, wrapping, item alignment, main-axis distribution, and non-negative spacing gaps as typed Rust values. The `katang-layout` crate consumes those existing types and measured child sizes to calculate deterministic row and column bounds. Its first version supports single-line layout, pixel gaps, constraints, alignment, and justification; wrapping, text measurement, and non-pixel gap resolution are explicit unsupported boundaries.
+
+## Rust-native path geometry
+
+The `katang-path` crate provides validated cubic Bezier segments and a builder
+for connected 2D paths. It exposes deterministic point, derivative, unit
+tangent, and heading samples using segment-local Bezier progress. The initial
+contract does not claim constant-speed traversal; arc-length approximation
+and time-based path following require a separately documented error bound and
+integration with the existing host-supplied animation clock.
 
 ## Rust-native responsive styling
 
