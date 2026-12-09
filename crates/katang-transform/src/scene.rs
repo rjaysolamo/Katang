@@ -262,7 +262,7 @@ impl SceneGraph {
 
 #[cfg(test)]
 mod tests {
-    use super::{NodeId, SceneGraph, SceneGraphError};
+    use super::{SceneGraph, SceneGraphError};
     use crate::{Transform3D, Vec3};
 
     #[test]
