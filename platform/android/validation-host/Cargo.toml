@@ -1,0 +1,35 @@
+[package]
+name = "katang-android-validation-host"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+license = "MIT OR Apache-2.0"
+description = "On-device GLES parity validation host for KATANG"
+
+[lib]
+crate-type = ["cdylib"]
+
+[target.'cfg(target_os = "android")'.dependencies]
+android-activity = { version = "0.6.1", features = ["native-activity"] }
+katang-android = { path = ".." }
+katang-visual = { path = "../../../crates/katang-visual" }
+
+[package.metadata.android]
+package = "org.katang.glesvalidation"
+apk_name = "katang-gles-validation"
+build_targets = ["aarch64-linux-android"]
+
+[package.metadata.android.sdk]
+min_sdk_version = 29
+target_sdk_version = 35
+
+[[package.metadata.android.application.activity]]
+name = "android.app.NativeActivity"
+label = "KATANG GLES Validation"
+config_changes = "orientation|keyboardHidden|screenSize|screenLayout"
+exported = true
+
+[[package.metadata.android.application.activity.meta_data]]
+name = "android.app.lib_name"
+value = "katang_android_validation_host"
