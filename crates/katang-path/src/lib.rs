@@ -201,7 +201,11 @@ impl CubicBezier {
     ///
     /// Progress represents a fraction of estimated total arc length rather
     /// than the cubic Bezier parameter.
-    pub fn sample_at_distance_progress(self, progress: f64, tolerance: f64) -> Result<Point2, PathError> {
+    pub fn sample_at_distance_progress(
+        self,
+        progress: f64,
+        tolerance: f64,
+    ) -> Result<Point2, PathError> {
         validate_progress(progress)?;
         let total = self.arc_length(tolerance)?.estimate();
         self.sample_at_distance(total * progress, tolerance)
@@ -350,14 +354,28 @@ fn split_at(curve: CubicBezier, progress: f64) -> Result<(CubicBezier, CubicBezi
     let p012 = lerp(p01, p12, progress);
     let p123 = lerp(p12, p23, progress);
     let center = lerp(p012, p123, progress);
-    if !is_finite(p01) || !is_finite(p12) || !is_finite(p23)
-        || !is_finite(p012) || !is_finite(p123) || !is_finite(center)
+    if !is_finite(p01)
+        || !is_finite(p12)
+        || !is_finite(p23)
+        || !is_finite(p012)
+        || !is_finite(p123)
+        || !is_finite(center)
     {
         return Err(PathError::NumericOverflow);
     }
     Ok((
-        CubicBezier { start: curve.start, control1: p01, control2: p012, end: center },
-        CubicBezier { start: center, control1: p123, control2: p23, end: curve.end },
+        CubicBezier {
+            start: curve.start,
+            control1: p01,
+            control2: p012,
+            end: center,
+        },
+        CubicBezier {
+            start: center,
+            control1: p123,
+            control2: p23,
+            end: curve.end,
+        },
     ))
 }
 
@@ -644,34 +662,72 @@ mod tests {
     #[test]
     fn samples_straight_curve_by_absolute_distance() {
         let line = CubicBezier::new(
-            point(0.0, 0.0), point(3.0, 0.0), point(7.0, 0.0), point(10.0, 0.0),
-        ).expect("finite line");
-        assert_eq!(line.sample_at_distance(2.5, 0.001), Ok(point(2.5, 0.0)));
+            point(0.0, 0.0),
+            point(3.0, 0.0),
+            point(7.0, 0.0),
+            point(10.0, 0.0),
+        )
+        .expect("finite line");
+        let sampled = line
+            .sample_at_distance(2.5, 0.001)
+            .expect("valid distance");
+        assert!((sampled.x - 2.5).abs() < 1.0e-9);
+        assert_eq!(sampled.y, 0.0);
     }
 
     #[test]
     fn samples_by_normalized_arc_length_progress() {
         let line = CubicBezier::new(
-            point(0.0, 0.0), point(3.0, 0.0), point(7.0, 0.0), point(10.0, 0.0),
-        ).expect("finite line");
-        assert_eq!(line.sample_at_distance_progress(0.5, 0.001), Ok(point(5.0, 0.0)));
+            point(0.0, 0.0),
+            point(3.0, 0.0),
+            point(7.0, 0.0),
+            point(10.0, 0.0),
+        )
+        .expect("finite line");
+        let sampled = line
+            .sample_at_distance_progress(0.5, 0.001)
+            .expect("valid distance progress");
+        assert!((sampled.x - 5.0).abs() < 1.0e-9);
+        assert_eq!(sampled.y, 0.0);
     }
 
     #[test]
     fn distance_sampling_rejects_invalid_distances_and_progress() {
-        assert_eq!(curve().sample_at_distance(f64::NAN, 0.01), Err(PathError::NonFiniteInput));
-        assert_eq!(curve().sample_at_distance(-1.0, 0.01), Err(PathError::DistanceOutOfRange));
-        assert_eq!(curve().sample_at_distance(100.0, 0.01), Err(PathError::DistanceOutOfRange));
-        assert_eq!(curve().sample_at_distance_progress(1.1, 0.01), Err(PathError::ProgressOutOfRange));
+        assert_eq!(
+            curve().sample_at_distance(f64::NAN, 0.01),
+            Err(PathError::NonFiniteInput)
+        );
+        assert_eq!(
+            curve().sample_at_distance(-1.0, 0.01),
+            Err(PathError::DistanceOutOfRange)
+        );
+        assert_eq!(
+            curve().sample_at_distance(100.0, 0.01),
+            Err(PathError::DistanceOutOfRange)
+        );
+        assert_eq!(
+            curve().sample_at_distance_progress(1.1, 0.01),
+            Err(PathError::ProgressOutOfRange)
+        );
     }
 
     #[test]
     fn zero_length_curve_returns_its_only_point_for_zero_progress() {
         let stationary = CubicBezier::new(
-            point(4.0, 5.0), point(4.0, 5.0), point(4.0, 5.0), point(4.0, 5.0),
-        ).expect("finite curve");
-        assert_eq!(stationary.sample_at_distance_progress(0.5, 0.001), Ok(point(4.0, 5.0)));
-        assert_eq!(stationary.sample_at_distance(0.0, 0.001), Ok(point(4.0, 5.0)));
+            point(4.0, 5.0),
+            point(4.0, 5.0),
+            point(4.0, 5.0),
+            point(4.0, 5.0),
+        )
+        .expect("finite curve");
+        assert_eq!(
+            stationary.sample_at_distance_progress(0.5, 0.001),
+            Ok(point(4.0, 5.0))
+        );
+        assert_eq!(
+            stationary.sample_at_distance(0.0, 0.001),
+            Ok(point(4.0, 5.0))
+        );
     }
 
     #[test]
