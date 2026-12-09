@@ -41,5 +41,27 @@ not a separate formal bound on positional error.
 Time-based path following remains separate follow-up work and must reuse the
 existing KATANG clock, easing, tween, and scheduler contracts.
 
-No renderer, platform API, clock, easing implementation, or unsafe code is
-used.
+## Time-based path motion
+
+`PathMotion` drives a connected path with the existing KATANG
+`AnimationConfig`, lifecycle, monotonic timestamp, and `Ease` contracts.
+Construct it with a built `Path2`, an animation configuration, an easing
+curve, and a positive arc-length tolerance. The host starts, pauses, resumes,
+cancels, resets, and ticks motion with caller-provided timestamps; no platform
+clock is created.
+
+The path's per-segment arc-length estimates are calculated once at
+construction. Each tick maps eased time progress to total estimated path
+distance and samples the corresponding segment. Easing overshoot is clamped
+to the path endpoints. A zero-length path remains at its single position.
+Sampling returns `Option<Result<PathMotionFrame, PathError>>`: no frame is
+available before a configured delay or while motion is not running; a produced
+frame carries either its position/progress data or a numerical sampling error.
+
+The path crate depends on the existing `katang-core` and `katang-easing`
+primitives; it does not introduce a second clock, easing implementation, or
+platform dependency. Tangent and heading can be queried from individual
+segments using `unit_tangent` and `heading_radians`.
+
+No renderer, platform API, new clock, duplicate easing implementation, or
+unsafe code is used.
