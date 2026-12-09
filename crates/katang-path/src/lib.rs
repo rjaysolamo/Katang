@@ -266,7 +266,6 @@ impl Path2 {
     }
 }
 
-
 /// A sampled frame from time-based path motion.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PathMotionFrame {
@@ -878,7 +877,6 @@ mod tests {
         );
     }
 
-
     fn straight_path() -> Path2 {
         let mut builder = PathBuilder::new(point(0.0, 0.0)).expect("finite start");
         builder
@@ -895,9 +893,13 @@ mod tests {
         use katang_core::{AnimationConfig, AnimationState};
         use katang_easing::Ease;
 
-        let mut motion =
-            PathMotion::new(straight_path(), AnimationConfig::new(1000.0), Ease::Linear, 0.001)
-                .expect("valid path motion");
+        let mut motion = PathMotion::new(
+            straight_path(),
+            AnimationConfig::new(1000.0),
+            Ease::Linear,
+            0.001,
+        )
+        .expect("valid path motion");
         motion.play(0.0);
         let frame = motion
             .tick(500.0)
@@ -924,9 +926,13 @@ mod tests {
         use katang_core::AnimationConfig;
         use katang_easing::Ease;
 
-        let mut motion =
-            PathMotion::new(straight_path(), AnimationConfig::new(1000.0), Ease::InQuad, 0.001)
-                .expect("valid path motion");
+        let mut motion = PathMotion::new(
+            straight_path(),
+            AnimationConfig::new(1000.0),
+            Ease::InQuad,
+            0.001,
+        )
+        .expect("valid path motion");
         motion.play(0.0);
         let frame = motion
             .tick(500.0)
@@ -970,9 +976,13 @@ mod tests {
         use katang_core::AnimationConfig;
         use katang_easing::Ease;
 
-        let mut motion =
-            PathMotion::new(straight_path(), AnimationConfig::new(100.0), Ease::OutBack, 0.001)
-                .expect("valid path motion");
+        let mut motion = PathMotion::new(
+            straight_path(),
+            AnimationConfig::new(100.0),
+            Ease::OutBack,
+            0.001,
+        )
+        .expect("valid path motion");
         motion.play(0.0);
         let frame = motion
             .tick(70.0)
@@ -994,8 +1004,7 @@ mod tests {
             .expect("stationary segment");
         let path = builder.build().expect("non-empty path");
         assert_eq!(
-            PathMotion::new(path.clone(), AnimationConfig::new(100.0), Ease::Linear, 0.0)
-                .err(),
+            PathMotion::new(path.clone(), AnimationConfig::new(100.0), Ease::Linear, 0.0).err(),
             Some(PathError::InvalidTolerance)
         );
 
