@@ -125,9 +125,7 @@ impl std::fmt::Display for Canvas2DError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::EmptyTarget => formatter.write_str("canvas dimensions must be non-zero"),
-            Self::InvalidGeometry => {
-                formatter.write_str("draw command contains invalid geometry")
-            }
+            Self::InvalidGeometry => formatter.write_str("draw command contains invalid geometry"),
             Self::FrameTooLarge => formatter.write_str("canvas command frame is too large"),
         }
     }
