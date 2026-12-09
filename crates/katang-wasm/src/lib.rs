@@ -23,7 +23,7 @@ impl std::fmt::Display for BrowserFrameError {
             Self::InvalidTimestamp => {
                 formatter.write_str("browser frame timestamp must be finite and non-negative")
             }
-            Self::Runtime(error) => error.fmt(formatter),
+            Self::Runtime(error) => std::fmt::Display::fmt(error, formatter),
         }
     }
 }
