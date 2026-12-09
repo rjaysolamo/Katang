@@ -35,6 +35,12 @@ where
         self.runtime.state()
     }
 
+    /// Returns whether the browser host should request an animation frame.
+    #[must_use]
+    pub const fn frame_requested(&self) -> bool {
+        self.runtime.frame_requested()
+    }
+
     /// Returns whether the canvas can currently receive frames.
     #[must_use]
     pub const fn is_renderable(&self) -> bool {
