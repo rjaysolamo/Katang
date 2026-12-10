@@ -69,6 +69,7 @@ impl std::fmt::Display for AssetCacheError {
 
 impl std::error::Error for AssetCacheError {}
 
+#[derive(Debug)]
 struct CacheEntry<T> {
     descriptor: AssetDescriptor,
     resource: Arc<T>,
@@ -160,8 +161,8 @@ impl<T> AssetCache<T> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::{Arc, Weak};
     use crate::{AssetCache, AssetCacheError, AssetCacheLimits, AssetDescriptor};
+    use std::sync::{Arc, Weak};
 
     fn descriptor(id: u64, bytes: usize) -> AssetDescriptor {
         AssetDescriptor::new(id, bytes).expect("test metadata is valid")
@@ -172,8 +173,14 @@ mod tests {
 
     #[test]
     fn rejects_zero_limits() {
-        assert_eq!(AssetCacheLimits::new(0, 1), Err(AssetCacheError::ZeroEntryLimit));
-        assert_eq!(AssetCacheLimits::new(1, 0), Err(AssetCacheError::ZeroByteLimit));
+        assert_eq!(
+            AssetCacheLimits::new(0, 1),
+            Err(AssetCacheError::ZeroEntryLimit)
+        );
+        assert_eq!(
+            AssetCacheLimits::new(1, 0),
+            Err(AssetCacheError::ZeroByteLimit)
+        );
     }
 
     #[test]
@@ -182,7 +189,9 @@ mod tests {
         cache.insert(descriptor(1, 2), Arc::new(1)).expect("insert");
         cache.insert(descriptor(2, 3), Arc::new(2)).expect("insert");
         assert_eq!((cache.len(), cache.used_bytes()), (2, 5));
-        cache.insert(descriptor(3, 2), Arc::new(3)).expect("bounded insert");
+        cache
+            .insert(descriptor(3, 2), Arc::new(3))
+            .expect("bounded insert");
         assert_eq!((cache.len(), cache.used_bytes()), (2, 5));
         assert!(cache.get(descriptor(1, 2).id()).is_none());
         assert_eq!(*cache.get(descriptor(3, 2).id()).expect("new entry"), 3);
@@ -203,8 +212,14 @@ mod tests {
     fn rejects_oversized_and_duplicate_assets_without_eviction() {
         let mut cache = cache(1, 4);
         cache.insert(descriptor(1, 2), Arc::new(1)).expect("insert");
-        assert_eq!(cache.insert(descriptor(2, 5), Arc::new(2)), Err(AssetCacheError::AssetExceedsByteLimit));
-        assert_eq!(cache.insert(descriptor(1, 2), Arc::new(3)), Err(AssetCacheError::DuplicateAsset));
+        assert_eq!(
+            cache.insert(descriptor(2, 5), Arc::new(2)),
+            Err(AssetCacheError::AssetExceedsByteLimit)
+        );
+        assert_eq!(
+            cache.insert(descriptor(1, 2), Arc::new(3)),
+            Err(AssetCacheError::DuplicateAsset)
+        );
         assert_eq!(cache.len(), 1);
         assert!(cache.get(descriptor(1, 2).id()).is_some());
     }
@@ -214,7 +229,9 @@ mod tests {
         let mut cache = cache(1, 4);
         let resource = Arc::new(7);
         let weak: Weak<u8> = Arc::downgrade(&resource);
-        cache.insert(descriptor(1, 2), resource.clone()).expect("insert");
+        cache
+            .insert(descriptor(1, 2), resource.clone())
+            .expect("insert");
         drop(resource);
         let external = cache.get(descriptor(1, 2).id()).expect("cached handle");
         cache.insert(descriptor(2, 2), Arc::new(8)).expect("evict");
