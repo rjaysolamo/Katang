@@ -128,8 +128,7 @@ impl MotionSettings {
 #[cfg(test)]
 mod tests {
     use super::{
-        MotionImportance, MotionPolicy, MotionPreference, MotionSettings,
-        ReducedMotionBehavior,
+        MotionImportance, MotionPolicy, MotionPreference, MotionSettings, ReducedMotionBehavior,
     };
 
     #[test]
