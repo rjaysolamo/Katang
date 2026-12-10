@@ -1,6 +1,10 @@
 #![forbid(unsafe_code)]
 //! Backend-independent rendering contracts and a deterministic CPU reference renderer.
 
+mod asset;
+
+pub use asset::{AssetDescriptor, AssetId, AssetMetadataError};
+
 use katang_visual::Color;
 
 /// A timestamp supplied by a host's monotonic frame clock, in nanoseconds.
