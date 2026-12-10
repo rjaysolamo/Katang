@@ -98,6 +98,8 @@ pub enum GestureError {
     PointerMismatch,
     /// A sample timestamp precedes the previous sample.
     NonMonotonicTimestamp,
+    /// Swipe distance and duration thresholds must be finite and positive.
+    InvalidSwipeConfig,
 }
 
 impl std::fmt::Display for GestureError {
@@ -112,6 +114,9 @@ impl std::fmt::Display for GestureError {
             Self::PointerMismatch => formatter.write_str("pointer does not own the active drag"),
             Self::NonMonotonicTimestamp => {
                 formatter.write_str("pointer timestamps must be monotonic")
+            }
+            Self::InvalidSwipeConfig => {
+                formatter.write_str("swipe thresholds must be finite and positive")
             }
         }
     }
@@ -321,5 +326,251 @@ mod tests {
             drag.begin(sample(2, 0.0, 0.0, 1.0)),
             Err(GestureError::AlreadyActive)
         );
+    }
+}
+
+/// Cardinal direction of a recognized swipe.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SwipeDirection {
+    /// Movement primarily toward decreasing horizontal coordinates.
+    Left,
+    /// Movement primarily toward increasing horizontal coordinates.
+    Right,
+    /// Movement primarily toward decreasing vertical coordinates.
+    Up,
+    /// Movement primarily toward increasing vertical coordinates.
+    Down,
+}
+
+/// Thresholds used to recognize a swipe.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SwipeConfig {
+    min_distance_px: f64,
+    max_duration_ms: f64,
+}
+
+impl SwipeConfig {
+    /// Creates thresholds with a minimum travel distance and maximum duration.
+    ///
+    /// Both values must be finite and greater than zero. Distance is measured
+    /// in the same logical-pixel coordinate space as pointer samples.
+    pub fn new(min_distance_px: f64, max_duration_ms: f64) -> Result<Self, GestureError> {
+        if !min_distance_px.is_finite()
+            || min_distance_px <= 0.0
+            || !max_duration_ms.is_finite()
+            || max_duration_ms <= 0.0
+        {
+            return Err(GestureError::InvalidSwipeConfig);
+        }
+        Ok(Self {
+            min_distance_px,
+            max_duration_ms,
+        })
+    }
+
+    /// Returns the minimum displacement required for recognition.
+    #[must_use]
+    pub const fn min_distance_px(self) -> f64 {
+        self.min_distance_px
+    }
+
+    /// Returns the maximum elapsed time allowed for recognition.
+    #[must_use]
+    pub const fn max_duration_ms(self) -> f64 {
+        self.max_duration_ms
+    }
+}
+
+/// A recognized swipe, measured from its starting sample to its final sample.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Swipe {
+    /// Starting pointer position.
+    pub origin: Point2,
+    /// Final pointer position.
+    pub position: Point2,
+    /// Total displacement from origin to final position.
+    pub delta: Point2,
+    /// Euclidean displacement in logical pixels.
+    pub distance_px: f64,
+    /// Direction along the dominant displacement axis.
+    pub direction: SwipeDirection,
+    /// Elapsed host time in milliseconds.
+    pub elapsed_ms: f64,
+}
+
+/// Recognizes one single-pointer swipe using host-provided samples and time.
+///
+/// Recognition occurs only when `finish` is called. The displacement must
+/// meet the configured minimum distance and the elapsed time must not exceed
+/// the configured maximum. Equal thresholds are accepted. A failed recognition
+/// ends the attempt and returns `Ok(None)`; invalid samples leave it active so
+/// the host can retry or cancel.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SwipeGesture {
+    config: SwipeConfig,
+    active: Option<PointerSample>,
+}
+
+impl SwipeGesture {
+    /// Creates an idle recognizer with explicit thresholds.
+    #[must_use]
+    pub const fn new(config: SwipeConfig) -> Self {
+        Self {
+            config,
+            active: None,
+        }
+    }
+
+    /// Returns whether a swipe attempt is active.
+    #[must_use]
+    pub const fn is_active(&self) -> bool {
+        self.active.is_some()
+    }
+
+    /// Begins a swipe attempt from the supplied pointer sample.
+    pub fn begin(&mut self, sample: PointerSample) -> Result<(), GestureError> {
+        if self.active.is_some() {
+            return Err(GestureError::AlreadyActive);
+        }
+        self.active = Some(sample);
+        Ok(())
+    }
+
+    /// Finishes the attempt and returns a swipe only when both thresholds pass.
+    pub fn finish(&mut self, sample: PointerSample) -> Result<Option<Swipe>, GestureError> {
+        let origin = self.active.ok_or(GestureError::NotActive)?;
+        let active = ActiveDrag {
+            pointer_id: origin.pointer_id,
+            origin,
+            last: origin,
+        };
+        validate_next(active, sample)?;
+
+        let delta = origin.position.delta_to(sample.position);
+        let distance_px = delta.x.hypot(delta.y);
+        let elapsed_ms = sample.timestamp_ms - origin.timestamp_ms;
+        if !delta.x.is_finite() || !delta.y.is_finite() || !distance_px.is_finite() {
+            return Err(GestureError::InvalidCoordinate);
+        }
+
+        self.active = None;
+        if distance_px < self.config.min_distance_px || elapsed_ms > self.config.max_duration_ms {
+            return Ok(None);
+        }
+
+        let direction = if delta.x.abs() >= delta.y.abs() {
+            if delta.x < 0.0 {
+                SwipeDirection::Left
+            } else {
+                SwipeDirection::Right
+            }
+        } else if delta.y < 0.0 {
+            SwipeDirection::Up
+        } else {
+            SwipeDirection::Down
+        };
+
+        Ok(Some(Swipe {
+            origin: origin.position,
+            position: sample.position,
+            delta,
+            distance_px,
+            direction,
+            elapsed_ms,
+        }))
+    }
+
+    /// Cancels an active attempt, returning whether one was cleared.
+    pub fn cancel(&mut self) -> bool {
+        self.active.take().is_some()
+    }
+}
+
+#[cfg(test)]
+mod swipe_tests {
+    use super::{GestureError, PointerSample, SwipeConfig, SwipeDirection, SwipeGesture};
+
+    fn sample(x: f64, y: f64, time: f64) -> PointerSample {
+        PointerSample::new(4, x, y, time).expect("valid test sample")
+    }
+
+    fn recognizer() -> SwipeGesture {
+        SwipeGesture::new(SwipeConfig::new(20.0, 300.0).expect("valid config"))
+    }
+
+    #[test]
+    fn recognizes_each_cardinal_direction() {
+        let cases = [
+            (30.0, 0.0, SwipeDirection::Right),
+            (-30.0, 0.0, SwipeDirection::Left),
+            (0.0, 30.0, SwipeDirection::Down),
+            (0.0, -30.0, SwipeDirection::Up),
+        ];
+        for (x, y, expected) in cases {
+            let mut swipe = recognizer();
+            swipe.begin(sample(0.0, 0.0, 10.0)).expect("begin swipe");
+            let result = swipe
+                .finish(sample(x, y, 110.0))
+                .expect("finish swipe")
+                .expect("recognized swipe");
+            assert_eq!(result.direction, expected);
+            assert_eq!(result.elapsed_ms, 100.0);
+        }
+    }
+
+    #[test]
+    fn accepts_exact_distance_and_duration_thresholds() {
+        let mut swipe = recognizer();
+        swipe.begin(sample(0.0, 0.0, 0.0)).expect("begin swipe");
+        let result = swipe
+            .finish(sample(20.0, 0.0, 300.0))
+            .expect("finish swipe");
+        assert!(result.is_some());
+        assert!(!swipe.is_active());
+    }
+
+    #[test]
+    fn rejects_short_or_slow_motion_and_resets_attempt() {
+        let mut short = recognizer();
+        short.begin(sample(0.0, 0.0, 0.0)).expect("begin swipe");
+        assert_eq!(short.finish(sample(19.0, 0.0, 100.0)), Ok(None));
+        assert!(!short.is_active());
+
+        let mut slow = recognizer();
+        slow.begin(sample(0.0, 0.0, 0.0)).expect("begin swipe");
+        assert_eq!(slow.finish(sample(30.0, 0.0, 301.0)), Ok(None));
+        assert!(!slow.is_active());
+    }
+
+    #[test]
+    fn invalid_samples_do_not_end_the_attempt() {
+        let mut swipe = recognizer();
+        swipe.begin(sample(0.0, 0.0, 10.0)).expect("begin swipe");
+        assert_eq!(
+            swipe.finish(PointerSample::new(5, 30.0, 0.0, 20.0).expect("valid sample")),
+            Err(GestureError::PointerMismatch)
+        );
+        assert!(swipe.is_active());
+        assert_eq!(
+            swipe.finish(sample(30.0, 0.0, 9.0)),
+            Err(GestureError::NonMonotonicTimestamp)
+        );
+        assert!(swipe.is_active());
+    }
+
+    #[test]
+    fn cancellation_clears_attempt_and_invalid_config_is_rejected() {
+        assert_eq!(
+            SwipeConfig::new(0.0, 100.0),
+            Err(GestureError::InvalidSwipeConfig)
+        );
+        assert_eq!(
+            SwipeConfig::new(10.0, f64::INFINITY),
+            Err(GestureError::InvalidSwipeConfig)
+        );
+        let mut swipe = recognizer();
+        swipe.begin(sample(0.0, 0.0, 0.0)).expect("begin swipe");
+        assert!(swipe.cancel());
+        assert!(!swipe.cancel());
     }
 }
