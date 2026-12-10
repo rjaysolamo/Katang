@@ -23,16 +23,23 @@ impl Point2 {
 
     /// Returns the horizontal coordinate.
     #[must_use]
-    pub const fn x(self) -> f64 { self.x }
+    pub const fn x(self) -> f64 {
+        self.x
+    }
 
     /// Returns the vertical coordinate.
     #[must_use]
-    pub const fn y(self) -> f64 { self.y }
+    pub const fn y(self) -> f64 {
+        self.y
+    }
 
     /// Returns the vector from this point to another point.
     #[must_use]
     pub fn delta_to(self, other: Self) -> Self {
-        Self { x: other.x - self.x, y: other.y - self.y }
+        Self {
+            x: other.x - self.x,
+            y: other.y - self.y,
+        }
     }
 }
 
@@ -50,20 +57,30 @@ impl PointerSample {
         if !timestamp_ms.is_finite() || timestamp_ms < 0.0 {
             return Err(GestureError::InvalidTimestamp);
         }
-        Ok(Self { pointer_id, position: Point2::new(x, y)?, timestamp_ms })
+        Ok(Self {
+            pointer_id,
+            position: Point2::new(x, y)?,
+            timestamp_ms,
+        })
     }
 
     /// Returns the host pointer identifier.
     #[must_use]
-    pub const fn pointer_id(self) -> u64 { self.pointer_id }
+    pub const fn pointer_id(self) -> u64 {
+        self.pointer_id
+    }
 
     /// Returns the sampled position.
     #[must_use]
-    pub const fn position(self) -> Point2 { self.position }
+    pub const fn position(self) -> Point2 {
+        self.position
+    }
 
     /// Returns the host-supplied monotonic timestamp in milliseconds.
     #[must_use]
-    pub const fn timestamp_ms(self) -> f64 { self.timestamp_ms }
+    pub const fn timestamp_ms(self) -> f64 {
+        self.timestamp_ms
+    }
 }
 
 /// Errors returned when pointer samples or drag transitions are invalid.
@@ -87,11 +104,15 @@ impl std::fmt::Display for GestureError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::InvalidCoordinate => formatter.write_str("pointer coordinates must be finite"),
-            Self::InvalidTimestamp => formatter.write_str("pointer timestamp must be finite and non-negative"),
+            Self::InvalidTimestamp => {
+                formatter.write_str("pointer timestamp must be finite and non-negative")
+            },
             Self::AlreadyActive => formatter.write_str("a drag is already active"),
             Self::NotActive => formatter.write_str("no drag is active"),
             Self::PointerMismatch => formatter.write_str("pointer does not own the active drag"),
-            Self::NonMonotonicTimestamp => formatter.write_str("pointer timestamps must be monotonic"),
+            Self::NonMonotonicTimestamp => {
+                formatter.write_str("pointer timestamps must be monotonic")
+            },
         }
     }
 }
@@ -145,18 +166,26 @@ pub struct DragGesture {
 impl DragGesture {
     /// Creates an idle drag tracker.
     #[must_use]
-    pub const fn new() -> Self { Self { active: None } }
+    pub const fn new() -> Self {
+        Self { active: None }
+    }
 
     /// Returns whether a drag is currently active.
     #[must_use]
-    pub const fn is_active(&self) -> bool { self.active.is_some() }
+    pub const fn is_active(&self) -> bool {
+        self.active.is_some()
+    }
 
     /// Begins tracking the sample's pointer.
     pub fn begin(&mut self, sample: PointerSample) -> Result<(), GestureError> {
         if self.active.is_some() {
             return Err(GestureError::AlreadyActive);
         }
-        self.active = Some(ActiveDrag { pointer_id: sample.pointer_id, origin: sample, last: sample });
+        self.active = Some(ActiveDrag {
+            pointer_id: sample.pointer_id,
+            origin: sample,
+            last: sample,
+        });
         Ok(())
     }
 
@@ -171,7 +200,10 @@ impl DragGesture {
             total_delta: active.origin.position.delta_to(sample.position),
             elapsed_ms: sample.timestamp_ms - active.origin.timestamp_ms,
         };
-        self.active = Some(ActiveDrag { last: sample, ..active });
+        self.active = Some(ActiveDrag {
+            last: sample,
+            ..active
+        });
         Ok(update)
     }
 
@@ -189,7 +221,9 @@ impl DragGesture {
     }
 
     /// Cancels an active drag, returning whether one was cleared.
-    pub fn cancel(&mut self) -> bool { self.active.take().is_some() }
+    pub fn cancel(&mut self) -> bool {
+        self.active.take().is_some()
+    }
 }
 
 fn validate_next(active: ActiveDrag, sample: PointerSample) -> Result<(), GestureError> {
@@ -213,7 +247,8 @@ mod tests {
     #[test]
     fn drag_reports_incremental_and_total_movement() {
         let mut drag = DragGesture::new();
-        drag.begin(sample(7, 10.0, 20.0, 100.0)).expect("begin drag");
+        drag.begin(sample(7, 10.0, 20.0, 100.0))
+            .expect("begin drag");
         let first = drag.update(sample(7, 14.0, 25.0, 116.0)).expect("move");
         assert_eq!(first.delta.x(), 4.0);
         assert_eq!(first.delta.y(), 5.0);
@@ -230,7 +265,9 @@ mod tests {
     fn finish_returns_final_displacement_and_resets_state() {
         let mut drag = DragGesture::new();
         drag.begin(sample(1, 0.0, 0.0, 5.0)).expect("begin drag");
-        let ended = drag.finish(sample(1, 30.0, -5.0, 25.0)).expect("finish drag");
+        let ended = drag
+            .finish(sample(1, 30.0, -5.0, 25.0))
+            .expect("finish drag");
         assert_eq!(ended.total_delta.x(), 30.0);
         assert_eq!(ended.total_delta.y(), -5.0);
         assert_eq!(ended.elapsed_ms, 20.0);
@@ -243,7 +280,8 @@ mod tests {
         drag.begin(sample(1, 0.0, 0.0, 0.0)).expect("begin drag");
         assert!(drag.cancel());
         assert!(!drag.cancel());
-        drag.begin(sample(2, 1.0, 1.0, 1.0)).expect("begin new drag");
+        drag.begin(sample(2, 1.0, 1.0, 1.0))
+            .expect("begin new drag");
         assert!(drag.is_active());
     }
 
@@ -251,19 +289,37 @@ mod tests {
     fn rejects_pointer_mismatch_and_non_monotonic_time_without_mutation() {
         let mut drag = DragGesture::new();
         drag.begin(sample(1, 0.0, 0.0, 10.0)).expect("begin drag");
-        assert_eq!(drag.update(sample(2, 1.0, 1.0, 11.0)), Err(GestureError::PointerMismatch));
-        assert_eq!(drag.update(sample(1, 1.0, 1.0, 9.0)), Err(GestureError::NonMonotonicTimestamp));
+        assert_eq!(
+            drag.update(sample(2, 1.0, 1.0, 11.0)),
+            Err(GestureError::PointerMismatch)
+        );
+        assert_eq!(
+            drag.update(sample(1, 1.0, 1.0, 9.0)),
+            Err(GestureError::NonMonotonicTimestamp)
+        );
         let update = drag.update(sample(1, 2.0, 3.0, 12.0)).expect("valid move");
         assert_eq!(update.total_delta.x(), 2.0);
     }
 
     #[test]
     fn rejects_invalid_samples_and_invalid_transitions() {
-        assert_eq!(PointerSample::new(1, f64::NAN, 0.0, 0.0), Err(GestureError::InvalidCoordinate));
-        assert_eq!(PointerSample::new(1, 0.0, 0.0, f64::INFINITY), Err(GestureError::InvalidTimestamp));
+        assert_eq!(
+            PointerSample::new(1, f64::NAN, 0.0, 0.0),
+            Err(GestureError::InvalidCoordinate)
+        );
+        assert_eq!(
+            PointerSample::new(1, 0.0, 0.0, f64::INFINITY),
+            Err(GestureError::InvalidTimestamp)
+        );
         let mut drag = DragGesture::new();
-        assert_eq!(drag.update(sample(1, 0.0, 0.0, 0.0)), Err(GestureError::NotActive));
+        assert_eq!(
+            drag.update(sample(1, 0.0, 0.0, 0.0)),
+            Err(GestureError::NotActive)
+        );
         drag.begin(sample(1, 0.0, 0.0, 0.0)).expect("begin drag");
-        assert_eq!(drag.begin(sample(2, 0.0, 0.0, 1.0)), Err(GestureError::AlreadyActive));
+        assert_eq!(
+            drag.begin(sample(2, 0.0, 0.0, 1.0)),
+            Err(GestureError::AlreadyActive)
+        );
     }
 }
