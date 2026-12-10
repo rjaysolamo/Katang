@@ -31,16 +31,23 @@ impl AssetCacheLimits {
             Some(value) => value,
             None => return Err(AssetCacheError::ZeroByteLimit),
         };
-        Ok(Self { max_entries, max_bytes })
+        Ok(Self {
+            max_entries,
+            max_bytes,
+        })
     }
 
     /// Returns the maximum number of cached entries.
     #[must_use]
-    pub const fn max_entries(self) -> usize { self.max_entries.get() }
+    pub const fn max_entries(self) -> usize {
+        self.max_entries.get()
+    }
 
     /// Returns the maximum declared payload bytes retained by the cache.
     #[must_use]
-    pub const fn max_bytes(self) -> usize { self.max_bytes.get() }
+    pub const fn max_bytes(self) -> usize {
+        self.max_bytes.get()
+    }
 }
 
 /// Errors returned when configuring or inserting into an AssetCache.
@@ -61,7 +68,9 @@ impl std::fmt::Display for AssetCacheError {
         match self {
             Self::ZeroEntryLimit => formatter.write_str("asset cache entry limit must be non-zero"),
             Self::ZeroByteLimit => formatter.write_str("asset cache byte limit must be non-zero"),
-            Self::AssetExceedsByteLimit => formatter.write_str("asset payload exceeds the asset cache byte limit"),
+            Self::AssetExceedsByteLimit => {
+                formatter.write_str("asset payload exceeds the asset cache byte limit")
+            }
             Self::DuplicateAsset => formatter.write_str("asset is already present in the cache"),
         }
     }
@@ -92,17 +101,32 @@ impl<T> AssetCache<T> {
     /// Creates an empty cache with enforced entry and declared-byte limits.
     #[must_use]
     pub fn new(limits: AssetCacheLimits) -> Self {
-        Self { limits, entries: HashMap::new(), least_recently_used: VecDeque::new(), used_bytes: 0 }
+        Self {
+            limits,
+            entries: HashMap::new(),
+            least_recently_used: VecDeque::new(),
+            used_bytes: 0,
+        }
     }
 
     /// Inserts a loaded resource, evicting least-recently-used entries as needed.
     /// Duplicate identifiers and oversized resources are rejected without mutation.
-    pub fn insert(&mut self, descriptor: AssetDescriptor, resource: Arc<T>) -> Result<(), AssetCacheError> {
+    pub fn insert(
+        &mut self,
+        descriptor: AssetDescriptor,
+        resource: Arc<T>,
+    ) -> Result<(), AssetCacheError> {
         let id = descriptor.id();
         let byte_len = descriptor.byte_len();
-        if byte_len > self.limits.max_bytes() { return Err(AssetCacheError::AssetExceedsByteLimit); }
-        if self.entries.contains_key(&id) { return Err(AssetCacheError::DuplicateAsset); }
-        while self.entries.len() >= self.limits.max_entries() || self.used_bytes > self.limits.max_bytes() - byte_len {
+        if byte_len > self.limits.max_bytes() {
+            return Err(AssetCacheError::AssetExceedsByteLimit);
+        }
+        if self.entries.contains_key(&id) {
+            return Err(AssetCacheError::DuplicateAsset);
+        }
+        while self.entries.len() >= self.limits.max_entries()
+            || self.used_bytes > self.limits.max_bytes() - byte_len
+        {
             if let Some(evicted_id) = self.least_recently_used.pop_front() {
                 if let Some(entry) = self.entries.remove(&evicted_id) {
                     self.used_bytes -= entry.descriptor.byte_len();
@@ -110,7 +134,13 @@ impl<T> AssetCache<T> {
             }
         }
         self.used_bytes += byte_len;
-        let _ = self.entries.insert(id, CacheEntry { descriptor, resource });
+        let _ = self.entries.insert(
+            id,
+            CacheEntry {
+                descriptor,
+                resource,
+            },
+        );
         self.least_recently_used.push_back(id);
         Ok(())
     }
@@ -118,7 +148,11 @@ impl<T> AssetCache<T> {
     /// Returns a cloned resource handle and marks the asset as most recently used.
     pub fn get(&mut self, id: AssetId) -> Option<Arc<T>> {
         let resource = self.entries.get(&id)?.resource.clone();
-        if let Some(position) = self.least_recently_used.iter().position(|entry| *entry == id) {
+        if let Some(position) = self
+            .least_recently_used
+            .iter()
+            .position(|entry| *entry == id)
+        {
             let _ = self.least_recently_used.remove(position);
         }
         self.least_recently_used.push_back(id);
@@ -137,19 +171,27 @@ impl<T> AssetCache<T> {
 
     /// Returns the number of cached resources.
     #[must_use]
-    pub fn len(&self) -> usize { self.entries.len() }
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
 
     /// Returns whether the cache contains no resources.
     #[must_use]
-    pub fn is_empty(&self) -> bool { self.entries.is_empty() }
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
 
     /// Returns the sum of declared payload bytes currently retained by the cache.
     #[must_use]
-    pub const fn used_bytes(&self) -> usize { self.used_bytes }
+    pub const fn used_bytes(&self) -> usize {
+        self.used_bytes
+    }
 
     /// Returns the configured cache limits.
     #[must_use]
-    pub const fn limits(&self) -> AssetCacheLimits { self.limits }
+    pub const fn limits(&self) -> AssetCacheLimits {
+        self.limits
+    }
 
     /// Removes every entry and releases all cache-owned resource handles.
     pub fn clear(&mut self) {
