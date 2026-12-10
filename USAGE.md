@@ -188,3 +188,35 @@ cargo install cargo-machete --locked
 ```
 
 See DEVELOPMENT.md for what each check validates and CONTRIBUTING.md for project standards.
+
+
+## Accessibility and reduced motion
+
+The host application supplies its motion preference, while the application chooses how that preference affects essential and non-essential animations. KATANG does not read operating-system accessibility settings or change animation behavior automatically.
+
+```rust
+use katang_core::{
+    MotionImportance, MotionPolicy, MotionPreference, ReducedMotionBehavior,
+};
+
+let policy = MotionPolicy::new(ReducedMotionBehavior::ReduceNonEssential);
+
+// Map the host's accessibility setting to MotionPreference.
+let preference = MotionPreference::Reduced;
+let settings = policy.resolve(preference, MotionImportance::NonEssential);
+
+if settings.enabled {
+    let duration_ms = 500.0 * settings.duration_scale;
+    let displacement = 120.0 * settings.displacement_scale;
+    // Apply these values when configuring the host-rendered animation.
+    let _ = (duration_ms, displacement, settings.allow_repetition);
+}
+```
+
+Choose an importance for each animation and apply the returned settings at the application or runtime boundary:
+
+- `ReduceAll` reduces essential and non-essential motion.
+- `ReduceNonEssential` leaves essential motion unchanged and reduces non-essential motion.
+- `DisableNonEssential` reduces essential motion and suppresses non-essential motion.
+
+Reduced settings shorten duration, reduce displacement, disable repetition, and omit decorative effects. Disabled settings tell the host not to present the animation. The policy returns descriptive values; it does not mutate a tween, spring, keyframe track, or renderer command. If an application does not resolve a policy, existing animation behavior is unchanged.
