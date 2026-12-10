@@ -4,7 +4,16 @@
 mod asset;
 mod cache;
 
+/// Asset identity, descriptive metadata, and metadata validation errors.
+///
+/// These types describe resources; loading, decoding, and GPU ownership remain
+/// responsibilities of the host or rendering backend.
 pub use asset::{AssetDescriptor, AssetId, AssetMetadataError};
+
+/// A bounded cache for host-provided asset values.
+///
+/// The cache accounts for caller-declared payload sizes and manages retention;
+/// it does not perform I/O, decoding, or resource creation.
 pub use cache::{AssetCache, AssetCacheError, AssetCacheLimits};
 
 use katang_visual::Color;
