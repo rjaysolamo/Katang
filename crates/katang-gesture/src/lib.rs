@@ -454,9 +454,7 @@ impl SwipeGesture {
         }
 
         self.active = None;
-        if distance_px < self.config.min_distance_px
-            || elapsed_ms > self.config.max_duration_ms
-        {
+        if distance_px < self.config.min_distance_px || elapsed_ms > self.config.max_duration_ms {
             return Ok(None);
         }
 
