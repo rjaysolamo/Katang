@@ -106,13 +106,13 @@ impl std::fmt::Display for GestureError {
             Self::InvalidCoordinate => formatter.write_str("pointer coordinates must be finite"),
             Self::InvalidTimestamp => {
                 formatter.write_str("pointer timestamp must be finite and non-negative")
-            },
+            }
             Self::AlreadyActive => formatter.write_str("a drag is already active"),
             Self::NotActive => formatter.write_str("no drag is active"),
             Self::PointerMismatch => formatter.write_str("pointer does not own the active drag"),
             Self::NonMonotonicTimestamp => {
                 formatter.write_str("pointer timestamps must be monotonic")
-            },
+            }
         }
     }
 }
