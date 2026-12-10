@@ -41,7 +41,7 @@
 //! if sample.is_fresh_at(1_016.0, 50.0) {
 //!     let scale = map_normalized(sample.bands().low(), 1.0, 1.5)
 //!         .ok_or("invalid animation parameter range")?;
-//!     assert_eq!(scale, 1.4);
+//!     assert!((scale - 1.4).abs() <= f64::EPSILON);
 //! }
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
