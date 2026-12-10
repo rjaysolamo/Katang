@@ -9,13 +9,33 @@ mod component;
 mod layout;
 mod responsive;
 mod transition;
+
+/// Reusable semantic style bundles for buttons, cards, and inputs.
+///
+/// These values describe appearance and state; they do not implement controls
+/// or platform interaction behavior.
 pub use component::{
     ButtonStyle, ButtonVariant, CardStyle, ComponentStyle, InputState, InputStyle,
 };
+
+/// Typed flex layout properties consumed by host layout implementations.
+///
+/// This crate defines the requested values; geometry calculation is provided
+/// by `katang-layout`.
 pub use layout::{
     AlignItems, FlexDirection, FlexWrap, Gap, JustifyContent, LayoutError, LayoutStyle,
 };
+
+/// Width-based responsive value selection.
+///
+/// The host supplies the available width; this API does not observe windows or
+/// subscribe to resize events.
 pub use responsive::{Breakpoint, Responsive, ResponsiveError};
+
+/// Timestamp-driven transitions for typed style values.
+///
+/// Hosts own the monotonic clock and call the transition methods from their
+/// frame loop.
 pub use transition::{StyleTransition, TransitionError, TransitionSpec};
 
 /// Units supported by a length.

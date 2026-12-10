@@ -5,17 +5,38 @@
 //! This crate converts that timestamp and forwards it to the shared runtime;
 //! it does not create a clock of its own.
 
+/// Browser canvas host integration, available only on `wasm32`.
+///
+/// Owns the browser canvas binding while delegating frame timing to the host.
 #[cfg(target_arch = "wasm32")]
 pub mod browser_canvas;
+
+/// Browser animation-frame and document lifecycle adapter, available only on `wasm32`.
 #[cfg(target_arch = "wasm32")]
 pub mod browser_host;
+
+/// Browser canvas attachment and renderability state.
+///
+/// This platform-neutral state model does not access the DOM.
 pub mod browser_surface;
+
+/// Typed Canvas 2D commands and color conversion values.
+///
+/// The host translates these commands to its browser canvas context.
 pub mod canvas2d;
+
+/// Browser canvas host adapter for WebAssembly targets.
 #[cfg(target_arch = "wasm32")]
 pub use browser_canvas::BrowserCanvasHost;
+
+/// Browser animation-frame runtime adapter for WebAssembly targets.
 #[cfg(target_arch = "wasm32")]
 pub use browser_host::BrowserHost;
+
+/// Platform-neutral browser canvas lifecycle state and errors.
 pub use browser_surface::{BrowserCanvasSurface, BrowserSurfaceError, BrowserSurfaceState};
+
+/// Canvas 2D command data and validation errors.
 pub use canvas2d::{Canvas2DColor, Canvas2DCommand, Canvas2DError, Canvas2DFrame};
 
 use katang_render::FrameTimestamp;
