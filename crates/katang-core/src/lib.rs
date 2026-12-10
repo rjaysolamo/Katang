@@ -1,6 +1,11 @@
 #![forbid(unsafe_code)]
 //! Browser-independent animation lifecycle and deterministic time progression.
 
+mod motion;
+pub use motion::{
+    MotionImportance, MotionPolicy, MotionPreference, MotionSettings, ReducedMotionBehavior,
+};
+
 /// The lifecycle state of an animation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AnimationState {
