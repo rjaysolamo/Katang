@@ -189,7 +189,6 @@ cargo install cargo-machete --locked
 
 See DEVELOPMENT.md for what each check validates and CONTRIBUTING.md for project standards.
 
-
 ## Accessibility and reduced motion
 
 The host application supplies its motion preference, while the application chooses how that preference affects essential and non-essential animations. KATANG does not read operating-system accessibility settings or change animation behavior automatically.
