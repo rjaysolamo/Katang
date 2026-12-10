@@ -35,6 +35,10 @@ name = "katang-easing"
 version = "0.1.0"
 
 [[package]]
+name = "katang-gesture"
+version = "0.1.0"
+
+[[package]]
 name = "katang-interpolate"
 version = "0.1.0"
 
