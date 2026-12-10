@@ -329,7 +329,6 @@ mod tests {
     }
 }
 
-
 /// Cardinal direction of a recognized swipe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SwipeDirection {
