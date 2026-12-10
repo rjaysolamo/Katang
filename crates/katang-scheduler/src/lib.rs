@@ -2,8 +2,83 @@
 //! Generic, renderer-independent scheduling for Katang animations.
 //!
 //! The scheduler does not create threads or own a frame clock. The host calls
-//! Scheduler::tick from its platform frame callback and supplies one
+//! [Scheduler::tick] from its platform frame callback and supplies one
 //! monotonic timestamp for every animation in that frame.
+//!
+//! # Scheduling typed animations
+//!
+//! A [Scheduler] is homogeneous: each entry has the same animation type and
+//! implements [katang_core::AnimationDriver]. Use separate schedulers when
+//! animation types differ. Register animations with [Scheduler::add], retain
+//! their [AnimationHandle] values, and use those handles for lifecycle
+//! operations and to identify frames in the tick callback. Handles are scoped
+//! to the scheduler that created them; a handle from another scheduler is
+//! rejected even if its numeric identifier happens to match.
+//!
+//! # Host frame-loop contract
+//!
+//! The host owns the event loop and monotonic clock. Start or resume entries
+//! with timestamps from that clock, then call [Scheduler::tick] once per host
+//! frame using the same timestamp for every entry. The callback receives each
+//! produced frame alongside a borrowed handle. It must not mutate the scheduler
+//! while the scheduler is being ticked. A non-finite tick timestamp is ignored
+//! and produces zero sampled frames.
+//!
+//! Use [Scheduler::needs_frames] to decide whether another frame is needed:
+//! scheduled and running entries require frames; idle, paused, completed, and
+//! cancelled entries do not. After consuming final frames, call
+//! [Scheduler::remove_finished] outside the frame callback to remove completed
+//! and cancelled entries. Use [Scheduler::remove] when a specific entry should
+//! be removed immediately and its animation value returned.
+//!
+//! # Example: two tweens on one frame clock
+//!
+//! This example uses the tween and easing crates, which are development
+//! dependencies of this crate and are available when running its doctests.
+//!
+//! ~~~
+//! use katang_core::AnimationConfig;
+//! use katang_easing::Ease;
+//! use katang_scheduler::Scheduler;
+//! use katang_tween::Tween;
+//!
+//! # fn main() -> Result<(), katang_scheduler::SchedulerError> {
+//! let mut scheduler: Scheduler<Tween<f64>> = Scheduler::new();
+//! let position = scheduler.add(
+//!     Tween::new(0.0_f64, 320.0, AnimationConfig::new(500.0))
+//!         .with_ease(Ease::OutCubic),
+//! )?;
+//! let opacity = scheduler.add(
+//!     Tween::new(0.0_f64, 1.0, AnimationConfig::new(250.0))
+//!         .with_ease(Ease::OutSine),
+//! )?;
+//!
+//! scheduler.play(&position, 0.0)?;
+//! scheduler.play(&opacity, 0.0)?;
+//! let mut position_value = None;
+//! scheduler.tick(125.0, |handle, frame| {
+//!     if handle == &position {
+//!         position_value = Some(frame.value);
+//!     }
+//! });
+//! assert!(position_value.is_some());
+//! assert!(scheduler.needs_frames());
+//! scheduler.pause(&opacity, 125.0)?;
+//! scheduler.cancel(&position)?;
+//! assert_eq!(scheduler.remove_finished(), 1);
+//! # Ok(())
+//! # }
+//! ~~~
+//!
+//! # Lifecycle and errors
+//!
+//! Per-entry operations such as [Scheduler::play], [Scheduler::pause],
+//! [Scheduler::resume], [Scheduler::cancel], [Scheduler::reset], and
+//! [Scheduler::state] return [SchedulerError::UnknownHandle] when given a
+//! handle not registered with that scheduler. [Scheduler::add] returns
+//! [SchedulerError::HandleExhausted] if no further unique handle can be
+//! allocated. Bulk operations apply the corresponding transition to every
+//! registered entry and do not require handles.
 
 use std::sync::Arc;
 
