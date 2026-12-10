@@ -1,7 +1,5 @@
 #![forbid(unsafe_code)]
 //! Deterministic, renderer-independent damped spring physics.
-
-//! Deterministic, renderer-independent damped spring physics.
 //!
 //! A spring solves the damped oscillator analytically for under-, critical-,
 //! and over-damped configurations. The closed-form solution makes samples
@@ -21,14 +19,18 @@
 //! # Example
 //!
 //! ```
-//! use katang_spring::{Spring, SpringConfig};
+//! use katang_spring::{Spring, SpringConfig, SpringError};
 //!
+//! # fn main() -> Result<(), SpringError> {
 //! let mut spring = Spring::new(0.0_f64, 1.0, SpringConfig::default())?;
 //! spring.play(1_000.0);
-//! let frame = spring.tick(1_016.0).ok_or("spring did not produce a frame")?;
+//! let Some(frame) = spring.tick(1_016.0) else {
+//!     return Err(SpringError::InvalidTimestamp);
+//! };
 //! assert!(frame.value.is_finite());
 //! assert!(frame.velocity.is_finite());
-//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! # Ok(())
+//! # }
 //! ```
 use katang_core::{AnimationDriver, AnimationState};
 use katang_interpolate::Point2;
