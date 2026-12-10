@@ -779,9 +779,7 @@ mod two_pointer_tests {
         assert_eq!(update.translation.x(), -5.0);
         assert_eq!(update.translation.y(), 10.0);
         assert_eq!(update.scale, 2.0);
-        assert!(
-            (update.rotation_radians - std::f64::consts::FRAC_PI_2).abs() < 1e-12
-        );
+        assert!((update.rotation_radians - std::f64::consts::FRAC_PI_2).abs() < 1e-12);
         assert_eq!(update.elapsed_ms, 25.0);
     }
 
