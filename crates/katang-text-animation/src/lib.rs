@@ -371,7 +371,7 @@ mod tests {
             TextAnimationPlan::new(TextGrouping::Word, f64::MAX, StaggerDirection::Forward)
                 .expect("finite interval");
         assert_eq!(
-            overflow_plan.start_time_for_glyph(&layout, 4, 100.0),
+            overflow_plan.start_time_for_glyph(&layout, 4, f64::MAX),
             Err(TextAnimationError::TimeOverflow)
         );
     }
