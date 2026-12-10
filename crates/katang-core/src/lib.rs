@@ -1,5 +1,28 @@
 #![forbid(unsafe_code)]
 //! Browser-independent animation lifecycle and deterministic time progression.
+//!
+//! The host owns the frame loop and supplies timestamps from one monotonic clock
+//! domain. All timestamps passed to an animation must use the same unit
+//! (milliseconds) and clock origin. The core does not create timers, threads, or
+//! platform callbacks.
+//!
+//! # Basic lifecycle
+//!
+//! ```
+//! use katang_core::{Animation, AnimationConfig, AnimationState};
+//!
+//! let mut animation = Animation::new(AnimationConfig::new(800.0).with_delay(100.0));
+//! animation.play(1_000.0);
+//! assert_eq!(animation.state(), AnimationState::Scheduled);
+//! assert!(animation.tick(1_050.0).is_none());
+//! let frame = animation.tick(1_500.0).expect("delay has elapsed");
+//! assert!((frame.progress - 0.5).abs() < f64::EPSILON);
+//! ```
+//!
+//! Non-finite timestamps are ignored. Invalid or negative duration and delay
+//! values are normalized to zero. A zero-duration animation completes on its
+//! first accepted tick. See [`AnimationDriver`] for the interface used by the
+//! scheduler.
 
 mod motion;
 pub use motion::{

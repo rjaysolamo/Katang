@@ -1,5 +1,20 @@
 #![forbid(unsafe_code)]
 //! Allocation-free easing functions for modern interface and motion design.
+//!
+//! [`Ease::sample`] accepts normalized raw progress and returns eased progress.
+//! It clamps its input to `0.0..=1.0`; non-finite input maps to zero. Back,
+//! elastic, and bounce curves can overshoot or reverse direction, so clamp the
+//! resulting property value separately when the target property has strict
+//! bounds (for example, opacity).
+//!
+//! ```
+//! use katang_easing::Ease;
+//!
+//! let linear = Ease::Linear.sample(0.5);
+//! let eased = Ease::OutCubic.sample(0.5);
+//! assert_eq!(linear, 0.5);
+//! assert_eq!(eased, 0.875);
+//! ```
 
 /// Supported easing curves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

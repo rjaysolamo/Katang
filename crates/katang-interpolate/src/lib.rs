@@ -1,5 +1,20 @@
 #![forbid(unsafe_code)]
 //! Typed, allocation-free interpolation primitives.
+//!
+//! The [`Interpolate`] trait separates value interpolation from animation
+//! timing and rendering. Implementations in this crate clamp finite progress to
+//! the unit interval and map non-finite progress to the starting value.
+//!
+//! ```
+//! use katang_interpolate::{Interpolate, Point2};
+//!
+//! let midpoint = Point2::interpolate(
+//!     Point2 { x: 0.0, y: 10.0 },
+//!     Point2 { x: 20.0, y: 30.0 },
+//!     0.5,
+//! );
+//! assert_eq!(midpoint, Point2 { x: 10.0, y: 20.0 });
+//! ```
 
 /// Interpolates between two values using normalized progress.
 ///
