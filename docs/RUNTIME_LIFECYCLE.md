@@ -30,10 +30,8 @@ struct AppFrame {
 }
 
 impl FrameCallback for AppFrame {
-    fn on_frame(&mut self, step: FrameStep) -> bool {
+    fn on_frame(&mut self, _step: FrameStep) -> bool {
         self.frames += 1;
-        // Use step.timestamp and step.delta_nanos to update host-owned state.
-        let _ = step;
         self.frames < 3
     }
 }
