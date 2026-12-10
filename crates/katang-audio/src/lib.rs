@@ -122,11 +122,7 @@ impl AudioAnalysisSample {
 /// 0..=1, or the minimum exceeds the maximum.
 #[must_use]
 pub fn map_normalized(value: f64, minimum: f64, maximum: f64) -> Option<f64> {
-    if !is_normalized(value)
-        || !minimum.is_finite()
-        || !maximum.is_finite()
-        || minimum > maximum
-    {
+    if !is_normalized(value) || !minimum.is_finite() || !maximum.is_finite() || minimum > maximum {
         return None;
     }
     Some((minimum * (1.0 - value) + maximum * value).clamp(minimum, maximum))
@@ -195,9 +191,6 @@ mod tests {
         assert_eq!(map_normalized(1.0, -1.0, 1.0), Some(1.0));
         assert_eq!(map_normalized(1.1, 0.0, 1.0), None);
         assert_eq!(map_normalized(0.5, 2.0, 1.0), None);
-        assert_eq!(
-            map_normalized(0.5, -f64::MAX, f64::MAX),
-            Some(0.0)
-        );
+        assert_eq!(map_normalized(0.5, -f64::MAX, f64::MAX), Some(0.0));
     }
 }
