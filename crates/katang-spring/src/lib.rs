@@ -1,6 +1,35 @@
 #![forbid(unsafe_code)]
 //! Deterministic, renderer-independent damped spring physics.
 
+//! Deterministic, renderer-independent damped spring physics.
+//!
+//! A spring solves the damped oscillator analytically for under-, critical-,
+//! and over-damped configurations. The closed-form solution makes samples
+//! independent of frame rate; it does not numerically integrate per-frame
+//! forces. The host supplies monotonic timestamps in milliseconds.
+//!
+//! `SpringConfig` requires positive finite mass and stiffness and
+//! non-negative finite damping. Rest thresholds are expressed in value-units
+//! per second and value units respectively. Built-in values support `f64`,
+//! `f32`, and `Point2`; custom types can implement `SpringValue`.
+//!
+//! Changing a running spring's target first advances it to the supplied
+//! timestamp, then preserves its current position and velocity. A backwards
+//! or non-finite timestamp is rejected by `set_target`; invalid samples are
+//! not emitted by `tick`.
+//!
+//! # Example
+//!
+//! ```
+//! use katang_spring::{Spring, SpringConfig};
+//!
+//! let mut spring = Spring::new(0.0_f64, 1.0, SpringConfig::default())?;
+//! spring.play(1_000.0);
+//! let frame = spring.tick(1_016.0).ok_or("spring did not produce a frame")?;
+//! assert!(frame.value.is_finite());
+//! assert!(frame.velocity.is_finite());
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
 use katang_core::{AnimationDriver, AnimationState};
 use katang_interpolate::Point2;
 
