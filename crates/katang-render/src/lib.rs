@@ -2,8 +2,10 @@
 //! Backend-independent rendering contracts and a deterministic CPU reference renderer.
 
 mod asset;
+mod cache;
 
 pub use asset::{AssetDescriptor, AssetId, AssetMetadataError};
+pub use cache::{AssetCache, AssetCacheError, AssetCacheLimits};
 
 use katang_visual::Color;
 
