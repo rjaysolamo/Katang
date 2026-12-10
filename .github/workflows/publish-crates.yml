@@ -1,16 +1,11 @@
 name: Publish crates.io
 
 on:
-  workflow_run:
-    workflows: ["CI"]
-    types: [completed]
+  push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: read
-  id-token: write
+  contents: read
 
 concurrency:
   group: crates-io-publish-main
@@ -20,14 +15,17 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  ci:
+    name: Run full repository CI
+    uses: ./.github/workflows/ci.yml
+
   publish:
     name: Version and publish workspace crates
+    needs: ci
     runs-on: ubuntu-latest
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.head_sha == github.sha)
+    permissions:
+      contents: write
+      id-token: write
     steps:
       - name: Check out latest main
         uses: actions/checkout@v7
