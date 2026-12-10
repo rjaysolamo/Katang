@@ -18,6 +18,7 @@ members = [
     "crates/katang-style",
     "crates/katang-layout",
     "crates/katang-path",
+    "crates/katang-audio",
     "crates/katang-wasm",
 ]
 default-members = [
@@ -38,6 +39,7 @@ default-members = [
     "crates/katang-style",
     "crates/katang-layout",
     "crates/katang-path",
+    "crates/katang-audio",
 ]
 
 [workspace.package]
