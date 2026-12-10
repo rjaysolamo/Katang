@@ -100,6 +100,8 @@ pub enum GestureError {
     NonMonotonicTimestamp,
     /// Swipe distance and duration thresholds must be finite and positive.
     InvalidSwipeConfig,
+    /// A two-pointer gesture requires two distinct pointer identifiers.
+    InvalidPointerPair,
 }
 
 impl std::fmt::Display for GestureError {
@@ -117,6 +119,9 @@ impl std::fmt::Display for GestureError {
             }
             Self::InvalidSwipeConfig => {
                 formatter.write_str("swipe thresholds must be finite and positive")
+            }
+            Self::InvalidPointerPair => {
+                formatter.write_str("two-pointer gestures require distinct pointers")
             }
         }
     }
@@ -572,5 +577,255 @@ mod swipe_tests {
         swipe.begin(sample(0.0, 0.0, 0.0)).expect("begin swipe");
         assert!(swipe.cancel());
         assert!(!swipe.cancel());
+    }
+}
+
+/// Deterministic geometry sampled from an active two-pointer gesture.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TwoPointerUpdate {
+    /// Midpoint between the two active pointers.
+    pub centroid: Point2,
+    /// Centroid movement from the gesture's starting midpoint.
+    pub translation: Point2,
+    /// Current distance between the two pointers in logical pixels.
+    pub distance_px: f64,
+    /// Current distance divided by the starting distance.
+    pub scale: f64,
+    /// Signed rotation from the starting pointer axis, in radians, normalized to [-pi, pi].
+    pub rotation_radians: f64,
+    /// Elapsed host time since both pointers were first available.
+    pub elapsed_ms: f64,
+}
+
+/// Final geometry when either pointer leaves a two-pointer gesture.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TwoPointerEnd {
+    /// Identifier of the pointer that ended the gesture.
+    pub released_pointer_id: u64,
+    /// Last accepted two-pointer geometry.
+    pub update: TwoPointerUpdate,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct ActiveTwoPointer {
+    first_id: u64,
+    second_id: u64,
+    first: Point2,
+    second: Point2,
+    origin_centroid: Point2,
+    origin_distance: f64,
+    origin_angle: f64,
+    started_at_ms: f64,
+    last_timestamp_ms: f64,
+}
+
+/// Tracks two fixed pointer identifiers and reports translation, scale, and
+/// rotation. Hosts provide samples and monotonic timestamps; this type owns no
+/// event listeners, timers, or platform resources.
+///
+/// A third pointer is outside this tracker's scope. Losing either tracked
+/// pointer ends the pair through finish or cancel.
+#[derive(Debug, Default, Clone, Copy, PartialEq)]
+pub struct TwoPointerGesture {
+    active: Option<ActiveTwoPointer>,
+}
+
+impl TwoPointerGesture {
+    /// Creates an idle two-pointer tracker.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self { active: None }
+    }
+
+    /// Returns whether a two-pointer gesture is active.
+    #[must_use]
+    pub const fn is_active(&self) -> bool {
+        self.active.is_some()
+    }
+
+    /// Begins tracking two distinct pointers.
+    pub fn begin(
+        &mut self,
+        first: PointerSample,
+        second: PointerSample,
+    ) -> Result<TwoPointerUpdate, GestureError> {
+        if self.active.is_some() {
+            return Err(GestureError::AlreadyActive);
+        }
+        if first.pointer_id == second.pointer_id {
+            return Err(GestureError::InvalidPointerPair);
+        }
+        let centroid = midpoint(first.position, second.position);
+        let axis = first.position.delta_to(second.position);
+        let distance = axis.x.hypot(axis.y);
+        if !distance.is_finite() {
+            return Err(GestureError::InvalidCoordinate);
+        }
+        if distance == 0.0 {
+            return Err(GestureError::InvalidPointerPair);
+        }
+        let started_at_ms = first.timestamp_ms.max(second.timestamp_ms);
+        let active = ActiveTwoPointer {
+            first_id: first.pointer_id,
+            second_id: second.pointer_id,
+            first: first.position,
+            second: second.position,
+            origin_centroid: centroid,
+            origin_distance: distance,
+            origin_angle: axis.y.atan2(axis.x),
+            started_at_ms,
+            last_timestamp_ms: started_at_ms,
+        };
+        let update = two_pointer_output(active, started_at_ms)?;
+        self.active = Some(active);
+        Ok(update)
+    }
+
+    /// Accepts a sample for either tracked pointer and returns current geometry.
+    pub fn update(&mut self, sample: PointerSample) -> Result<TwoPointerUpdate, GestureError> {
+        let mut active = self.active.ok_or(GestureError::NotActive)?;
+        if sample.timestamp_ms < active.last_timestamp_ms {
+            return Err(GestureError::NonMonotonicTimestamp);
+        }
+        if sample.pointer_id == active.first_id {
+            active.first = sample.position;
+        } else if sample.pointer_id == active.second_id {
+            active.second = sample.position;
+        } else {
+            return Err(GestureError::PointerMismatch);
+        }
+        active.last_timestamp_ms = sample.timestamp_ms;
+        let output = two_pointer_output(active, sample.timestamp_ms)?;
+        self.active = Some(active);
+        Ok(output)
+    }
+
+    /// Ends the pair when one tracked pointer is released.
+    pub fn finish(&mut self, released_pointer_id: u64) -> Result<TwoPointerEnd, GestureError> {
+        let active = self.active.ok_or(GestureError::NotActive)?;
+        if released_pointer_id != active.first_id && released_pointer_id != active.second_id {
+            return Err(GestureError::PointerMismatch);
+        }
+        let update = two_pointer_output(active, active.last_timestamp_ms)?;
+        self.active = None;
+        Ok(TwoPointerEnd {
+            released_pointer_id,
+            update,
+        })
+    }
+
+    /// Cancels the pair, returning whether an active gesture was cleared.
+    pub fn cancel(&mut self) -> bool {
+        self.active.take().is_some()
+    }
+}
+
+fn midpoint(first: Point2, second: Point2) -> Point2 {
+    Point2 {
+        x: first.x / 2.0 + second.x / 2.0,
+        y: first.y / 2.0 + second.y / 2.0,
+    }
+}
+
+fn two_pointer_output(
+    active: ActiveTwoPointer,
+    timestamp_ms: f64,
+) -> Result<TwoPointerUpdate, GestureError> {
+    let centroid = midpoint(active.first, active.second);
+    let axis = active.first.delta_to(active.second);
+    let distance_px = axis.x.hypot(axis.y);
+    let scale = distance_px / active.origin_distance;
+    let angle = axis.y.atan2(axis.x);
+    let angle_delta = angle - active.origin_angle;
+    let rotation = angle_delta.sin().atan2(angle_delta.cos());
+    let translation = active.origin_centroid.delta_to(centroid);
+    if !distance_px.is_finite()
+        || !scale.is_finite()
+        || !translation.x.is_finite()
+        || !translation.y.is_finite()
+    {
+        return Err(GestureError::InvalidCoordinate);
+    }
+    Ok(TwoPointerUpdate {
+        centroid,
+        translation,
+        distance_px,
+        scale,
+        rotation_radians: rotation,
+        elapsed_ms: timestamp_ms - active.started_at_ms,
+    })
+}
+
+#[cfg(test)]
+mod two_pointer_tests {
+    use super::{GestureError, PointerSample, TwoPointerGesture};
+
+    fn sample(id: u64, x: f64, y: f64, time: f64) -> PointerSample {
+        PointerSample::new(id, x, y, time).expect("valid sample")
+    }
+
+    #[test]
+    fn reports_translation_scale_and_rotation() {
+        let mut gesture = TwoPointerGesture::new();
+        let initial = gesture
+            .begin(sample(1, 0.0, 0.0, 0.0), sample(2, 10.0, 0.0, 0.0))
+            .expect("begin pair");
+        assert_eq!(initial.scale, 1.0);
+        let update = gesture
+            .update(sample(2, 0.0, 20.0, 25.0))
+            .expect("move second pointer");
+        assert_eq!(update.centroid.x(), 0.0);
+        assert_eq!(update.centroid.y(), 10.0);
+        assert_eq!(update.translation.x(), -5.0);
+        assert_eq!(update.translation.y(), 10.0);
+        assert_eq!(update.scale, 2.0);
+        assert!((update.rotation_radians - std::f64::consts::FRAC_PI_2).abs() < 1e-12);
+        assert_eq!(update.elapsed_ms, 25.0);
+    }
+
+    #[test]
+    fn finish_clears_pair_and_reports_released_pointer() {
+        let mut gesture = TwoPointerGesture::new();
+        gesture
+            .begin(sample(1, 0.0, 0.0, 0.0), sample(2, 10.0, 0.0, 0.0))
+            .expect("begin pair");
+        let ended = gesture.finish(2).expect("finish pair");
+        assert_eq!(ended.released_pointer_id, 2);
+        assert!(!gesture.is_active());
+    }
+
+    #[test]
+    fn rejects_invalid_pair_and_unknown_or_older_samples_without_mutation() {
+        let mut gesture = TwoPointerGesture::new();
+        assert_eq!(
+            gesture.begin(sample(1, 0.0, 0.0, 0.0), sample(1, 10.0, 0.0, 0.0)),
+            Err(GestureError::InvalidPointerPair)
+        );
+        gesture
+            .begin(sample(1, 0.0, 0.0, 1.0), sample(2, 10.0, 0.0, 2.0))
+            .expect("begin pair");
+        assert_eq!(
+            gesture.update(sample(3, 5.0, 5.0, 3.0)),
+            Err(GestureError::PointerMismatch)
+        );
+        assert_eq!(
+            gesture.update(sample(1, 1.0, 0.0, 1.0)),
+            Err(GestureError::NonMonotonicTimestamp)
+        );
+        assert!(gesture.is_active());
+    }
+
+    #[test]
+    fn cancellation_allows_a_new_pair() {
+        let mut gesture = TwoPointerGesture::new();
+        gesture
+            .begin(sample(1, 0.0, 0.0, 0.0), sample(2, 10.0, 0.0, 0.0))
+            .expect("begin pair");
+        assert!(gesture.cancel());
+        assert!(!gesture.cancel());
+        gesture
+            .begin(sample(3, 0.0, 0.0, 1.0), sample(4, 0.0, 10.0, 1.0))
+            .expect("begin replacement pair");
+        assert!(gesture.is_active());
     }
 }
