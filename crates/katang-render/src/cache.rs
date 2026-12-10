@@ -109,7 +109,7 @@ impl<T> AssetCache<T> {
             }
         }
         self.used_bytes += byte_len;
-        self.entries.insert(id, CacheEntry { descriptor, resource });
+        let _ = self.entries.insert(id, CacheEntry { descriptor, resource });
         self.least_recently_used.push_back(id);
         Ok(())
     }
@@ -118,7 +118,7 @@ impl<T> AssetCache<T> {
     pub fn get(&mut self, id: AssetId) -> Option<Arc<T>> {
         let resource = self.entries.get(&id)?.resource.clone();
         if let Some(position) = self.least_recently_used.iter().position(|entry| *entry == id) {
-            self.least_recently_used.remove(position);
+            let _ = self.least_recently_used.remove(position);
         }
         self.least_recently_used.push_back(id);
         Some(resource)
