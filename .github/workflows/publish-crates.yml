@@ -26,23 +26,14 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_sha == github.sha)
     steps:
       - name: Check out latest main
         uses: actions/checkout@v7
         with:
           ref: main
           fetch-depth: 0
-
-      - name: Ensure this is the latest successful main commit
-        if: github.event_name == 'workflow_run'
-        env:
-          CI_HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-        run: |
-          if [[ "$(git rev-parse HEAD)" != "$CI_HEAD_SHA" ]]; then
-            echo "A newer main commit exists; its CI run will handle publishing."
-            exit 0
-          fi
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
