@@ -1,8 +1,55 @@
 #![forbid(unsafe_code)]
 //! Deterministic, renderer-independent layout geometry.
 //!
-//! This crate consumes typed layout intent from katang-style and measured
-//! child sizes. It does not measure content or render platform surfaces.
+//! This crate consumes typed layout intent from [katang-style] and measured
+//! child sizes. It calculates single-line row or column bounds; it does not
+//! measure content, shape text, or render platform surfaces.
+//!
+//! # Layout flow
+//!
+//! 1. The host measures each child and supplies its size in logical pixels.
+//! 2. The host builds a [`LayoutStyle`] using the typed properties from
+//!    [katang-style].
+//! 3. The host supplies inclusive container [`Constraints`].
+//! 4. [`LinearLayout::layout`] returns the container size and one [`Bounds`]
+//!    per input child, preserving input order.
+//!
+//! The host remains responsible for measurement, painting, clipping, and
+//! applying the returned bounds to its own view or scene objects.
+//!
+//! # Supported behavior and limits
+//!
+//! The first implementation supports row and column directions (including
+//! reverse placement), cross-axis start/center/end/stretch alignment, main-axis
+//! justification, pixel gaps, and finite size constraints. Unset direction,
+//! alignment, and justification use row, start, and start respectively.
+//!
+//! Wrapping and `Baseline` alignment are not implemented as text-baseline
+//! geometry; wrapping requests return [`LayoutError::UnsupportedLayout`]. Gap
+//! values in `rem` or percent units return [`LayoutError::UnsupportedGapUnit`].
+//! Sizes and constraints must be finite and non-negative, and arithmetic
+//! overflow is reported rather than returning non-finite bounds.
+//!
+//! # Example
+//!
+//! ```
+//! use katang_layout::{Constraints, LinearLayout, Size};
+//! use katang_style::{AlignItems, FlexDirection, Gap, LayoutStyle, Length};
+//!
+//! let gap = Gap::new(Length::px(8.0)?)?;
+//! let style = LayoutStyle::new()
+//!     .direction(FlexDirection::Row)
+//!     .align_items(AlignItems::Center)
+//!     .gap(gap);
+//! let measured = [Size::new(40.0, 20.0), Size::new(30.0, 10.0)];
+//! let result = LinearLayout::layout(style, Constraints::unbounded(), &measured)?;
+//!
+//! assert_eq!(result.size(), Size::new(78.0, 20.0));
+//! assert_eq!(result.children()[1].x, 48.0);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! ```
+//!
+//! [katang-style]: https://docs.rs/katang-style
 
 use katang_style::{AlignItems, FlexDirection, FlexWrap, JustifyContent, LayoutStyle, LengthUnit};
 
@@ -66,6 +113,9 @@ impl Constraints {
 }
 
 /// A child rectangle in the container's top-left-origin coordinate space.
+///
+/// The rectangle is expressed in logical pixels. Its `x` and `y` values are
+/// the top-left corner; `width` and `height` are the measured or stretched size.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Bounds {
     /// Left coordinate in logical pixels.
@@ -115,6 +165,9 @@ pub enum LayoutError {
 }
 
 /// Deterministic single-line row and column layout.
+///
+/// This type is stateless. Each call derives bounds only from its style,
+/// constraints, and measured child sizes.
 pub struct LinearLayout;
 
 impl LinearLayout {
