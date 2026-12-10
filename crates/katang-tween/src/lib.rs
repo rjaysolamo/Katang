@@ -1,5 +1,27 @@
 #![forbid(unsafe_code)]
 //! Typed, renderer-independent tween composition for Katang.
+//!
+//! A tween combines [`katang_core`] lifecycle timing, [`katang_easing`] curve
+//! sampling, and [`katang_interpolate`] value interpolation. The host supplies
+//! every timestamp; all calls must use the same monotonic millisecond clock.
+//!
+//! ```
+//! use katang_core::AnimationConfig;
+//! use katang_easing::Ease;
+//! use katang_tween::Tween;
+//!
+//! let mut tween = Tween::new(0.0_f64, 100.0, AnimationConfig::new(800.0))
+//!     .with_ease(Ease::OutCubic);
+//! tween.play(0.0);
+//! let frame = tween.tick(400.0).expect("active tween");
+//! assert_eq!(frame.value, 87.5);
+//! assert_eq!(frame.raw_progress, 0.5);
+//! assert_eq!(frame.progress, 0.875);
+//! ```
+//!
+//! The default easing is [`Ease::Linear`]. The returned frame exposes both raw
+//! and eased progress; overshooting curves may produce values outside the
+//! endpoint range. Clamp only at the host/property boundary when required.
 
 use katang_core::{Animation, AnimationConfig, AnimationDriver, AnimationFrame, AnimationState};
 use katang_easing::Ease;
