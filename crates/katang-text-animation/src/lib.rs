@@ -32,12 +32,6 @@ impl GlyphRange {
     pub const fn end(self) -> usize {
         self.end
     }
-
-    /// Returns the number of glyphs in the range.
-    #[must_use]
-    pub const fn len(self) -> usize {
-        self.end - self.start
-    }
 }
 
 /// The unit used to distribute stagger delays across a text run.
@@ -373,8 +367,11 @@ mod tests {
             plan.start_time_for_glyph(&layout, 4, f64::NAN),
             Err(TextAnimationError::InvalidStartTime)
         );
+        let overflow_plan =
+            TextAnimationPlan::new(TextGrouping::Word, f64::MAX, StaggerDirection::Forward)
+                .expect("finite interval");
         assert_eq!(
-            plan.start_time_for_glyph(&layout, 4, f64::MAX),
+            overflow_plan.start_time_for_glyph(&layout, 4, 100.0),
             Err(TextAnimationError::TimeOverflow)
         );
     }
