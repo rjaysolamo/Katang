@@ -33,6 +33,7 @@
 //! # Example
 //!
 //! ```
+//! # fn main() -> Result<(), katang_layout::LayoutError> {
 //! use katang_layout::{Constraints, LinearLayout, Size};
 //! use katang_style::{AlignItems, FlexDirection, LayoutStyle};
 //!
@@ -47,6 +48,8 @@
 //!
 //! assert_eq!(result.size(), Size::new(70.0, 20.0));
 //! assert_eq!(result.children()[1].x, 40.0);
+//! # Ok(())
+//! # }
 //! ```
 //!
 //! [katang-style]: https://docs.rs/katang-style
