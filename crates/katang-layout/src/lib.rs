@@ -37,20 +37,18 @@
 //! use katang_layout::{Constraints, LinearLayout, Size};
 //! use katang_style::{AlignItems, FlexDirection, LayoutStyle};
 //!
-//! let gap = Gap::new(Length::px(8.0)?)?;
 //! let style = LayoutStyle::new()
 //!     .direction(FlexDirection::Row)
-//!     .align_items(AlignItems::Center)
-//!     .gap(gap);
+//!     .align_items(AlignItems::Center);
 //! let measured = [Size::new(40.0, 20.0), Size::new(30.0, 10.0)];
-//! let result = LinearLayout::layout(style, Constraints::unbounded(), &measured)
-    .expect("valid measured sizes produce a layout");
+//! let result = LinearLayout::layout(style, Constraints::unbounded(), &measured)?;
 //!
 //! assert_eq!(result.size(), Size::new(70.0, 20.0));
 //! assert_eq!(result.children()[1].x, 40.0);
 //! # Ok(())
 //! # }
 //! ```
+//!
 //!
 //! [katang-style]: https://docs.rs/katang-style
 
