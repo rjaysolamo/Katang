@@ -1,6 +1,41 @@
 #![forbid(unsafe_code)]
 //! Validated, renderer-independent 2D cubic Bezier path geometry.
-
+//!
+//! A cubic segment uses four logical-coordinate points: start, two control
+//! points, and end. Its `sample` parameter is the Bezier parameter, not
+//! distance along the curve. Use `sample_at_distance` or
+//! `sample_at_distance_progress` when motion should advance by estimated
+//! arc length instead.
+//!
+//! Arc-length operations require a finite, positive absolute tolerance in the
+//! same coordinate units as the points. The implementation returns an error
+//! when its bounded subdivision cannot satisfy that tolerance; it does not
+//! silently return a lower-accuracy estimate. `PathMotion` estimates segment
+//! lengths at construction and uses the caller's monotonic millisecond clock
+//! when sampled.
+//!
+//! # Example
+//!
+//! ```
+//! use katang_interpolate::Point2;
+//! use katang_path::{PathBuilder, PathError};
+//!
+//! # fn main() -> Result<(), PathError> {
+//! let mut builder = PathBuilder::new(Point2 { x: 0.0, y: 0.0 })?;
+//! builder.cubic_to(
+//!     Point2 { x: 0.0, y: 10.0 },
+//!     Point2 { x: 10.0, y: 10.0 },
+//!     Point2 { x: 10.0, y: 0.0 },
+//! )?;
+//! let path = builder.build()?;
+//! let Some(segment) = path.segment(0) else {
+//!     return Err(PathError::EmptyPath);
+//! };
+//! let midpoint = segment.sample(0.5)?;
+//! assert!(midpoint.x.is_finite() && midpoint.y.is_finite());
+//! # Ok(())
+//! # }
+//! ```
 use katang_core::{Animation, AnimationConfig, AnimationState};
 use katang_easing::Ease;
 use katang_interpolate::Point2;

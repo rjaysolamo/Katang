@@ -1,6 +1,38 @@
 #![forbid(unsafe_code)]
 //! Typed, deterministic keyframe tracks with per-segment easing and playback composition.
-
+//!
+//! Keyframe positions are absolute offsets in milliseconds from the start of
+//! one iteration. The first keyframe must be at zero; later keyframes must be
+//! finite and strictly increasing. Each keyframe's `ease_to_next` controls
+//! only the segment that begins at that keyframe.
+//!
+//! The host owns the monotonic clock and calls `tick` with timestamps in the
+//! same millisecond clock domain used by `play`, `pause`, and `resume`.
+//! Repeats are additional iterations after the first. Alternating playback
+//! reverses every odd-numbered iteration; the final completed sample is the
+//! track's terminal endpoint.
+//!
+//! # Example
+//!
+//! ```
+//! use katang_easing::Ease;
+//! use katang_keyframes::{Keyframe, KeyframeError, KeyframeTrack, PlaybackConfig};
+//!
+//! # fn main() -> Result<(), KeyframeError> {
+//! let mut track = KeyframeTrack::new(vec![
+//!     Keyframe::new(0.0, 0.0_f64, Ease::OutCubic),
+//!     Keyframe::new(100.0, 10.0, Ease::Linear),
+//!     Keyframe::new(200.0, 20.0, Ease::Linear),
+//! ])?
+//! .with_playback(PlaybackConfig { repeat_count: 1, alternate: true })?;
+//! track.play(1_000.0);
+//! let Some(frame) = track.tick(1_050.0) else {
+//!     return Err(KeyframeError::InvalidPlayback);
+//! };
+//! assert!(frame.value > 0.0);
+//! # Ok(())
+//! # }
+//! ```
 use katang_core::{AnimationDriver, AnimationState};
 use katang_easing::Ease;
 use katang_interpolate::Interpolate;
