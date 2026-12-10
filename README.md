@@ -36,6 +36,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-scheduler` | Multi-animation scheduler with stable handles |
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
+| `katang-text-animation` | Renderer-independent glyph grouping and deterministic text stagger timing |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
 | `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
@@ -142,6 +143,13 @@ let mut track = KeyframeTrack::new(vec![
 track.play(0.0);
 let frame = track.tick(125.0);
 ```
+
+## Text animation
+
+The `katang-text-animation` crate consumes shaped glyph ranges from an external
+text stack and calculates deterministic per-glyph stagger start times. It can
+group by glyph, character cluster, word, or line, with forward or reverse order.
+Font shaping, rasterization, rendering, and frame timing remain outside KATANG.
 
 ## Visual effects
 

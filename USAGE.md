@@ -219,3 +219,44 @@ Choose an importance for each animation and apply the returned settings at the a
 - `DisableNonEssential` reduces essential motion and suppresses non-essential motion.
 
 Reduced settings shorten duration, reduce displacement, disable repetition, and omit decorative effects. Disabled settings tell the host not to present the animation. The policy returns descriptive values; it does not mutate a tween, spring, keyframe track, or renderer command. If an application does not resolve a policy, existing animation behavior is unchanged.
+
+
+## Text animation grouping and stagger
+
+The katang-text-animation crate accepts glyph ranges produced by your text
+shaping and layout system. It does not load fonts, shape text, rasterize glyphs,
+or own a frame clock.
+
+```rust
+use katang_text_animation::{
+    GlyphRange, StaggerDirection, TextAnimationPlan, TextGrouping, TextLayout,
+};
+
+let layout = TextLayout::new(
+    4,
+    vec![
+        GlyphRange::new(0, 1)?,
+        GlyphRange::new(1, 2)?,
+        GlyphRange::new(2, 3)?,
+        GlyphRange::new(3, 4)?,
+    ],
+    vec![GlyphRange::new(0, 2)?, GlyphRange::new(2, 4)?],
+    vec![GlyphRange::new(0, 4)?],
+)?;
+
+let plan = TextAnimationPlan::new(
+    TextGrouping::Word,
+    50.0,
+    StaggerDirection::Forward,
+)?;
+let first_start = plan.start_time_for_glyph(&layout, 0, 1_000.0)?;
+let second_word_start = plan.start_time_for_glyph(&layout, 2, 1_000.0)?;
+assert_eq!(first_start, Some(1_000.0));
+assert_eq!(second_word_start, Some(1_050.0));
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The host uses each returned timestamp to start its existing tween, spring, or
+keyframe animation. Character-cluster, word, and line ranges must each form an
+ordered, gap-free partition of the complete glyph run. This keeps shaping and
+layout semantics owned by the external text stack.

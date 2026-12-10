@@ -111,6 +111,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "katang-text-animation"
+version = "0.1.0"
+
+[[package]]
 name = "katang-timeline"
 version = "0.1.0"
 dependencies = [
