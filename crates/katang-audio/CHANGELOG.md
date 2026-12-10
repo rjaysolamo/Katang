@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.1](https://github.com/rjaysolamo/Katang/releases/tag/katang-audio-v0.1.1) - 2026-12-10
+
+### Added
+
+- *(audio)* add validated audio analysis samples
+- *(audio)* add audio analysis input crate
+
+### Fixed
+
+- *(audio)* apply rustfmt to audio sample primitives
+- *(audio)* correct sample freshness test and mapping bounds
+
+### Other
+
+- *(audio)* fix doctest error handling example
+- *(audio)* use tolerant floating-point example assertion
+- *(audio)* explain host integration and sample invariants
+- *(audio)* keep sample tests panic-free and mapping bounded
+- *(audio)* document host audio sample contract
