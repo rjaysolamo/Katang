@@ -152,6 +152,10 @@ text stack and calculates deterministic per-glyph stagger start times. It can
 group by glyph, character cluster, word, or line, with forward or reverse order.
 Font shaping, rasterization, rendering, and frame timing remain outside KATANG.
 
+## Gesture input
+
+The `katang-gesture` crate accepts host-translated pointer samples with monotonic timestamps and tracks single-pointer drag begin, movement, finish, and cancellation. It reports incremental and total displacement without owning platform event listeners or a clock. Swipe, multi-pointer, pinch, and rotation recognition remain separate follow-up work.
+
 ## Visual effects
 
 The `katang-visual` crate provides typed Rust values for visual parameters. It keeps effect data independent of a rendering backend and implements the shared interpolation trait for animatable values.
