@@ -1,0 +1,12 @@
+[workspace]
+# Release only packages whose history warrants a version update.
+# Feature commits advance the minor version while the workspace is pre-1.0.
+features_always_increment_minor = true
+release_always = true
+git_release_enable = false
+git_tag_enable = true
+changelog_update = true
+publish_timeout = "30m"
+
+[changelog]
+protect_breaking_commits = true
