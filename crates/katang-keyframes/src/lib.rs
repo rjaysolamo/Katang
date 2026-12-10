@@ -1,7 +1,5 @@
 #![forbid(unsafe_code)]
 //! Typed, deterministic keyframe tracks with per-segment easing and playback composition.
-
-//! Typed, deterministic keyframe tracks with per-segment easing and playback composition.
 //!
 //! Keyframe positions are absolute offsets in milliseconds from the start of
 //! one iteration. The first keyframe must be at zero; later keyframes must be
@@ -18,8 +16,9 @@
 //!
 //! ```
 //! use katang_easing::Ease;
-//! use katang_keyframes::{Keyframe, KeyframeTrack, PlaybackConfig};
+//! use katang_keyframes::{Keyframe, KeyframeError, KeyframeTrack, PlaybackConfig};
 //!
+//! # fn main() -> Result<(), KeyframeError> {
 //! let mut track = KeyframeTrack::new(vec![
 //!     Keyframe::new(0.0, 0.0_f64, Ease::OutCubic),
 //!     Keyframe::new(100.0, 10.0, Ease::Linear),
@@ -27,9 +26,12 @@
 //! ])?
 //! .with_playback(PlaybackConfig { repeat_count: 1, alternate: true })?;
 //! track.play(1_000.0);
-//! let frame = track.tick(1_050.0).expect("active track");
+//! let Some(frame) = track.tick(1_050.0) else {
+//!     return Err(KeyframeError::InvalidPlayback);
+//! };
 //! assert!(frame.value > 0.0);
-//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! # Ok(())
+//! # }
 //! ```
 use katang_core::{AnimationDriver, AnimationState};
 use katang_easing::Ease;
