@@ -168,10 +168,7 @@ impl TextLayout {
     }
 }
 
-fn validate_partition(
-    glyph_count: usize,
-    ranges: &[GlyphRange],
-) -> Result<(), TextAnimationError> {
+fn validate_partition(glyph_count: usize, ranges: &[GlyphRange]) -> Result<(), TextAnimationError> {
     if glyph_count == 0 {
         return if ranges.is_empty() {
             Ok(())
@@ -305,12 +302,8 @@ mod tests {
 
     #[test]
     fn character_clusters_can_cover_multiple_glyphs() {
-        let plan = TextAnimationPlan::new(
-            TextGrouping::Character,
-            20.0,
-            StaggerDirection::Forward,
-        )
-        .expect("valid plan");
+        let plan = TextAnimationPlan::new(TextGrouping::Character, 20.0, StaggerDirection::Forward)
+            .expect("valid plan");
         let layout = layout();
 
         assert_eq!(plan.delay_for_glyph(&layout, 0), Ok(Some(0.0)));
@@ -321,9 +314,8 @@ mod tests {
 
     #[test]
     fn word_grouping_assigns_one_delay_to_every_glyph_in_a_word() {
-        let plan =
-            TextAnimationPlan::new(TextGrouping::Word, 75.0, StaggerDirection::Forward)
-                .expect("valid plan");
+        let plan = TextAnimationPlan::new(TextGrouping::Word, 75.0, StaggerDirection::Forward)
+            .expect("valid plan");
         let layout = layout();
 
         assert_eq!(plan.delay_for_glyph(&layout, 0), Ok(Some(0.0)));
@@ -334,9 +326,8 @@ mod tests {
 
     #[test]
     fn reverse_stagger_starts_the_last_group_first() {
-        let plan =
-            TextAnimationPlan::new(TextGrouping::Word, 50.0, StaggerDirection::Reverse)
-                .expect("valid plan");
+        let plan = TextAnimationPlan::new(TextGrouping::Word, 50.0, StaggerDirection::Reverse)
+            .expect("valid plan");
         let layout = layout();
 
         assert_eq!(plan.delay_for_glyph(&layout, 0), Ok(Some(50.0)));
@@ -345,18 +336,16 @@ mod tests {
 
     #[test]
     fn glyph_grouping_staggers_each_glyph_independently() {
-        let plan =
-            TextAnimationPlan::new(TextGrouping::Glyph, 10.0, StaggerDirection::Forward)
-                .expect("valid plan");
+        let plan = TextAnimationPlan::new(TextGrouping::Glyph, 10.0, StaggerDirection::Forward)
+            .expect("valid plan");
 
         assert_eq!(plan.delay_for_glyph(&layout(), 4), Ok(Some(40.0)));
     }
 
     #[test]
     fn calculates_absolute_start_times_and_rejects_invalid_times() {
-        let plan =
-            TextAnimationPlan::new(TextGrouping::Word, 25.0, StaggerDirection::Forward)
-                .expect("valid plan");
+        let plan = TextAnimationPlan::new(TextGrouping::Word, 25.0, StaggerDirection::Forward)
+            .expect("valid plan");
         let layout = layout();
 
         assert_eq!(
@@ -397,11 +386,7 @@ mod tests {
     fn rejects_non_finite_or_negative_intervals() {
         for interval in [f64::NAN, f64::INFINITY, -1.0] {
             assert_eq!(
-                TextAnimationPlan::new(
-                    TextGrouping::Glyph,
-                    interval,
-                    StaggerDirection::Forward
-                ),
+                TextAnimationPlan::new(TextGrouping::Glyph, interval, StaggerDirection::Forward),
                 Err(TextAnimationError::InvalidInterval)
             );
         }
@@ -409,11 +394,10 @@ mod tests {
 
     #[test]
     fn out_of_range_glyphs_return_none_and_empty_text_is_supported() {
-        let empty = TextLayout::new(0, Vec::new(), Vec::new(), Vec::new())
-            .expect("empty text is valid");
-        let plan =
-            TextAnimationPlan::new(TextGrouping::Line, 10.0, StaggerDirection::Forward)
-                .expect("valid plan");
+        let empty =
+            TextLayout::new(0, Vec::new(), Vec::new(), Vec::new()).expect("empty text is valid");
+        let plan = TextAnimationPlan::new(TextGrouping::Line, 10.0, StaggerDirection::Forward)
+            .expect("valid plan");
 
         assert_eq!(plan.delay_for_glyph(&empty, 0), Ok(None));
         assert_eq!(plan.delay_for_glyph(&layout(), 6), Ok(None));
