@@ -1,7 +1,5 @@
 #![forbid(unsafe_code)]
 //! Validated, renderer-independent 2D cubic Bezier path geometry.
-
-//! Validated, renderer-independent 2D cubic Bezier path geometry.
 //!
 //! A cubic segment uses four logical-coordinate points: start, two control
 //! points, and end. Its `sample` parameter is the Bezier parameter, not
@@ -20,8 +18,9 @@
 //!
 //! ```
 //! use katang_interpolate::Point2;
-//! use katang_path::PathBuilder;
+//! use katang_path::{PathBuilder, PathError};
 //!
+//! # fn main() -> Result<(), PathError> {
 //! let mut builder = PathBuilder::new(Point2 { x: 0.0, y: 0.0 })?;
 //! builder.cubic_to(
 //!     Point2 { x: 0.0, y: 10.0 },
@@ -29,10 +28,13 @@
 //!     Point2 { x: 10.0, y: 0.0 },
 //! )?;
 //! let path = builder.build()?;
-//! let segment = path.segment(0).ok_or("missing segment")?;
+//! let Some(segment) = path.segment(0) else {
+//!     return Err(PathError::EmptyPath);
+//! };
 //! let midpoint = segment.sample(0.5)?;
 //! assert!(midpoint.x.is_finite() && midpoint.y.is_finite());
-//! # Ok::<(), Box<dyn std::error::Error>>(())
+//! # Ok(())
+//! # }
 //! ```
 use katang_core::{Animation, AnimationConfig, AnimationState};
 use katang_easing::Ease;
