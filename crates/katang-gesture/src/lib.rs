@@ -1,9 +1,78 @@
 #![forbid(unsafe_code)]
 //! Platform-neutral, deterministic pointer and drag primitives.
 //!
-//! Hosts translate native pointer or touch events into PointerSample values
+//! Hosts translate native pointer or touch events into [PointerSample] values
 //! and supply monotonic timestamps. Coordinates use the host's consistent
 //! logical-pixel space; this crate does not listen for events or own a clock.
+//!
+//! # Choosing a gesture tracker
+//!
+//! - [DragGesture] reports each movement sample's incremental [DragUpdate::delta]
+//!   and displacement from the original point in [DragUpdate::total_delta].
+//! - [SwipeGesture] recognizes a single-pointer swipe when the host calls
+//!   [SwipeGesture::finish]. Both the minimum distance and maximum duration
+//!   must pass; a failed recognition returns Ok(None).
+//! - [TwoPointerGesture] tracks the same two pointer identifiers and reports
+//!   centroid translation, distance-based scale, and signed rotation. A third
+//!   pointer is not tracked by this type.
+//!
+//! # Host event and time responsibilities
+//!
+//! Convert platform coordinates into one consistent logical-pixel space and
+//! pass the platform's monotonic event time in milliseconds to every sample.
+//! Samples for an active single-pointer drag or swipe must use its original
+//! pointer identifier and must not move backward in time. Two-pointer updates
+//! may come from either tracked identifier and must not precede the latest
+//! accepted timestamp for the pair. Equal timestamps are valid.
+//!
+//! Call finish when a gesture completes normally. Call cancel when the
+//! platform reports cancellation, capture loss, or another interruption; a
+//! cancelled gesture does not produce a final drag or swipe result. The host
+//! remains responsible for event listeners, pointer capture, coordinate
+//! conversion, frame scheduling, and deciding how gesture output affects UI.
+//!
+//! # Example: drag updates and swipe recognition
+//!
+//! This example uses logical pixels and host-supplied monotonic milliseconds.
+//!
+//! ~~~
+//! use katang_gesture::{DragGesture, PointerSample, SwipeConfig, SwipeGesture};
+//!
+//! # fn main() -> Result<(), katang_gesture::GestureError> {
+//! let mut drag = DragGesture::new();
+//! drag.begin(PointerSample::new(7, 10.0, 20.0, 100.0)?)?;
+//! let moved = drag.update(PointerSample::new(7, 18.0, 25.0, 116.0)?)?;
+//! assert_eq!(moved.delta.x(), 8.0);
+//! assert_eq!(moved.total_delta.y(), 5.0);
+//! let ended = drag.finish(PointerSample::new(7, 20.0, 28.0, 132.0)?)?;
+//! assert_eq!(ended.total_delta.x(), 10.0);
+//!
+//! let config = SwipeConfig::new(20.0, 300.0)?;
+//! let mut swipe = SwipeGesture::new(config);
+//! swipe.begin(PointerSample::new(9, 0.0, 0.0, 200.0)?)?;
+//! let recognized = swipe.finish(PointerSample::new(9, 30.0, 0.0, 320.0)?)?;
+//! assert!(recognized.is_some());
+//! # Ok(())
+//! # }
+//! ~~~
+//!
+//! # Two-pointer gesture output
+//!
+//! Start [TwoPointerGesture] with two distinct [PointerSample] values.
+//! Each subsequent [TwoPointerGesture::update] replaces the position for
+//! exactly one tracked pointer and returns the current [TwoPointerUpdate].
+//! scale is the current pointer distance divided by the initial distance;
+//! rotation_radians is the signed change in the pointer-pair axis, normalized
+//! to [-pi, pi]. The initial pointers must not occupy the same position.
+//! Releasing either tracked pointer ends the pair with [TwoPointerGesture::finish].
+//!
+//! # Validation and errors
+//!
+//! Constructors reject non-finite coordinates and invalid timestamps or swipe
+//! thresholds. Gesture operations return [GestureError] for inactive state,
+//! duplicate activation, pointer mismatch, invalid pointer pairs, and
+//! non-monotonic samples. A rejected sample does not advance the tracker's
+//! stored sample; the host can submit a valid sample or cancel the gesture.
 
 /// A point in the host-provided two-dimensional coordinate space.
 #[derive(Debug, Clone, Copy, PartialEq)]
