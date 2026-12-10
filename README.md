@@ -37,6 +37,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `katang-text-animation` | Renderer-independent glyph grouping and deterministic text stagger timing |
+| `katang-gesture` | Platform-neutral pointer samples and deterministic drag tracking |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
 | `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
@@ -150,6 +151,10 @@ The `katang-text-animation` crate consumes shaped glyph ranges from an external
 text stack and calculates deterministic per-glyph stagger start times. It can
 group by glyph, character cluster, word, or line, with forward or reverse order.
 Font shaping, rasterization, rendering, and frame timing remain outside KATANG.
+
+## Gesture input
+
+The `katang-gesture` crate accepts host-translated pointer samples with monotonic timestamps and tracks single-pointer drag begin, movement, finish, and cancellation. It reports incremental and total displacement without owning platform event listeners or a clock. Swipe, multi-pointer, pinch, and rotation recognition remain separate follow-up work.
 
 ## Visual effects
 

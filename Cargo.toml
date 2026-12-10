@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/katang-core",
     "crates/katang-easing",
+    "crates/katang-gesture",
     "crates/katang-interpolate",
     "crates/katang-transform",
     "crates/katang-tween",
@@ -22,6 +23,7 @@ members = [
 default-members = [
     "crates/katang-core",
     "crates/katang-easing",
+    "crates/katang-gesture",
     "crates/katang-interpolate",
     "crates/katang-transform",
     "crates/katang-tween",

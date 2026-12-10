@@ -1,0 +1,16 @@
+[package]
+name = "katang-gesture"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/katang-gesture"
+readme = "README.md"
+description = "Platform-neutral deterministic pointer and drag gesture primitives for Katang"
+
+[lints]
+workspace = true
