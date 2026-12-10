@@ -129,7 +129,8 @@ pub fn map_normalized(value: f64, minimum: f64, maximum: f64) -> Option<f64> {
     {
         return None;
     }
-    Some(minimum + (maximum - minimum) * value)
+    let mapped = minimum + (maximum - minimum) * value;
+    mapped.is_finite().then_some(mapped)
 }
 
 fn is_normalized(value: f64) -> bool {
@@ -177,12 +178,11 @@ mod tests {
 
     #[test]
     fn freshness_is_deterministic_and_rejects_future_or_stale_samples() {
-        let sample = AudioAnalysisSample::new(100.0, 0.5, bands())
-            .unwrap_or(FrequencyBands {
-                low: 0.2,
-                mid: 0.5,
-                high: 0.8,
-            });
+        let sample = AudioAnalysisSample {
+            timestamp_ms: 100.0,
+            envelope: 0.5,
+            bands: bands(),
+        };
         assert!(sample.is_fresh_at(125.0, 25.0));
         assert!(!sample.is_fresh_at(125.1, 25.0));
         assert!(!sample.is_fresh_at(99.0, 25.0));
