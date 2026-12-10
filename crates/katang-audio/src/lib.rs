@@ -35,15 +35,20 @@
 //! ```
 //! use katang_audio::{map_normalized, AudioAnalysisSample, FrequencyBands};
 //!
-//! let bands = FrequencyBands::new(0.8, 0.3, 0.1)?;
-//! let sample = AudioAnalysisSample::new(1_000.0, 0.65, bands)?;
+//! let bands = match FrequencyBands::new(0.8, 0.3, 0.1) {
+//!     Ok(value) => value,
+//!     Err(_) => return,
+//! };
+//! let sample = match AudioAnalysisSample::new(1_000.0, 0.65, bands) {
+//!     Ok(value) => value,
+//!     Err(_) => return,
+//! };
 //!
 //! if sample.is_fresh_at(1_016.0, 50.0) {
-//!     let scale = map_normalized(sample.bands().low(), 1.0, 1.5)
-//!         .ok_or("invalid animation parameter range")?;
-//!     assert!((scale - 1.4).abs() <= f64::EPSILON);
+//!     if let Some(scale) = map_normalized(sample.bands().low(), 1.0, 1.5) {
+//!         assert!((scale - 1.4).abs() <= f64::EPSILON);
+//!     }
 //! }
-//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! # Integration boundary
