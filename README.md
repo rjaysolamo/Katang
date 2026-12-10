@@ -37,6 +37,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-spring` | Analytical damped springs for scalar and 2D values |
 | `katang-keyframes` | Typed keyframe tracks with per-segment easing, repeat, and reverse playback |
 | `katang-text-animation` | Renderer-independent glyph grouping and deterministic text stagger timing |
+| `katang-gesture` | Platform-neutral pointer samples and deterministic drag tracking |
 | `katang-visual` | Renderer-independent colors, gradients, opacity, blur, shadows, and glow |
 | `katang-render` | Rendering contracts, host-driven frame timestamps, and deterministic CPU reference renderer |
 | `katang-runtime` | Platform-neutral runtime lifecycle, monotonic frame validation, and suspend/resume coordination |
