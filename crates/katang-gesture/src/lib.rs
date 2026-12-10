@@ -776,7 +776,8 @@ mod two_pointer_tests {
             .expect("move second pointer");
         assert_eq!(update.centroid.x(), 0.0);
         assert_eq!(update.centroid.y(), 10.0);
-        assert_eq!(update.translation.y(), 5.0);
+        assert_eq!(update.translation.x(), -5.0);
+        assert_eq!(update.translation.y(), 10.0);
         assert_eq!(update.scale, 2.0);
         assert!(
             (update.rotation_radians - std::f64::consts::FRAC_PI_2).abs() < 1e-12
