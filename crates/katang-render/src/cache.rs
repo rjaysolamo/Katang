@@ -162,7 +162,11 @@ impl<T> AssetCache<T> {
     /// Removes an entry and releases the cache's resource handle.
     pub fn remove(&mut self, id: AssetId) -> Option<Arc<T>> {
         let entry = self.entries.remove(&id)?;
-        if let Some(position) = self.least_recently_used.iter().position(|entry| *entry == id) {
+        if let Some(position) = self
+            .least_recently_used
+            .iter()
+            .position(|entry| *entry == id)
+        {
             self.least_recently_used.remove(position);
         }
         self.used_bytes -= entry.descriptor.byte_len();
