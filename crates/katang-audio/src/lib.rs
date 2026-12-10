@@ -129,8 +129,7 @@ pub fn map_normalized(value: f64, minimum: f64, maximum: f64) -> Option<f64> {
     {
         return None;
     }
-    let mapped = minimum + (maximum - minimum) * value;
-    mapped.is_finite().then_some(mapped)
+    Some((minimum * (1.0 - value) + maximum * value).clamp(minimum, maximum))
 }
 
 fn is_normalized(value: f64) -> bool {
@@ -142,11 +141,11 @@ mod tests {
     use super::{map_normalized, AudioAnalysisSample, AudioSampleError, FrequencyBands};
 
     fn bands() -> FrequencyBands {
-        FrequencyBands::new(0.2, 0.5, 0.8).unwrap_or(FrequencyBands {
+        FrequencyBands {
             low: 0.2,
             mid: 0.5,
             high: 0.8,
-        })
+        }
     }
 
     #[test]
@@ -196,5 +195,9 @@ mod tests {
         assert_eq!(map_normalized(1.0, -1.0, 1.0), Some(1.0));
         assert_eq!(map_normalized(1.1, 0.0, 1.0), None);
         assert_eq!(map_normalized(0.5, 2.0, 1.0), None);
+        assert_eq!(
+            map_normalized(0.5, -f64::MAX, f64::MAX),
+            Some(0.0)
+        );
     }
 }
