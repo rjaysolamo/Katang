@@ -49,7 +49,6 @@
 //! # }
 //! ```
 //!
-//!
 //! [katang-style]: https://docs.rs/katang-style
 
 use katang_style::{AlignItems, FlexDirection, FlexWrap, JustifyContent, LayoutStyle, LengthUnit};
