@@ -1,9 +1,61 @@
 #![forbid(unsafe_code)]
 //! Typed host-provided audio analysis inputs for deterministic animation.
 //!
-//! Audio capture, playback, DSP, and clock synchronization belong to the host.
-//! This crate validates supplied analysis values and never owns an audio
-//! device, thread, timer, or platform API.
+//! This crate is the boundary between a host's audio-analysis pipeline and
+//! KATANG animation code. It accepts already-computed values; it does not
+//! capture, decode, play, or analyze audio.
+//!
+//! # Host responsibilities
+//!
+//! The host is responsible for acquiring audio, computing the envelope and
+//! frequency-band levels, assigning timestamps from one monotonic clock
+//! domain, deciding how often to publish samples, and choosing an acceptable
+//! sample age.
+//!
+//! Timestamps passed to AudioAnalysisSample::new and
+//! AudioAnalysisSample::is_fresh_at must use the same host-defined monotonic
+//! clock domain and milliseconds as their unit. KATANG does not synchronize
+//! clocks or infer time from audio buffers.
+//!
+//! # Values and validation
+//!
+//! Envelope and band levels are finite normalized values in the inclusive
+//! range 0.0..=1.0. A timestamp must be finite and non-negative.
+//! Constructors return AudioSampleError when these invariants are not met.
+//!
+//! map_normalized maps a normalized input into an inclusive parameter range.
+//! It returns None for invalid inputs or bounds.
+//!
+//! # Example
+//!
+//! A host can provide one analysis sample and map its low-frequency level to
+//! an animation parameter. The example uses a synthetic sample; it does not
+//! open an audio device.
+//!
+//! ```
+//! use katang_audio::{map_normalized, AudioAnalysisSample, FrequencyBands};
+//!
+//! let bands = match FrequencyBands::new(0.8, 0.3, 0.1) {
+//!     Ok(value) => value,
+//!     Err(_) => return,
+//! };
+//! let sample = match AudioAnalysisSample::new(1_000.0, 0.65, bands) {
+//!     Ok(value) => value,
+//!     Err(_) => return,
+//! };
+//!
+//! if sample.is_fresh_at(1_016.0, 50.0) {
+//!     if let Some(scale) = map_normalized(sample.bands().low(), 1.0, 1.5) {
+//!         assert!((scale - 1.4).abs() <= f64::EPSILON);
+//!     }
+//! }
+//! ```
+//!
+//! # Integration boundary
+//!
+//! Feed the mapped value into an existing KATANG tween, keyframe, spring, or
+//! other animation primitive. Keep audio capture, DSP, device permissions,
+//! buffering, and platform APIs in the host application.
 
 /// Errors returned when an audio-analysis value is outside its valid domain.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,6 +67,10 @@ pub enum AudioSampleError {
 }
 
 /// Normalized low, mid, and high frequency-band levels.
+///
+/// Each level is finite and in the inclusive range 0.0..=1.0. The names
+/// identify host-defined bands; this crate does not prescribe crossover
+/// frequencies or an analysis algorithm.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FrequencyBands {
     low: f64,
@@ -24,6 +80,9 @@ pub struct FrequencyBands {
 
 impl FrequencyBands {
     /// Creates frequency-band levels in the inclusive range 0..=1.
+    ///
+    /// Returns AudioSampleError::InvalidNormalizedValue if any level is
+    /// non-finite or outside the normalized range.
     pub fn new(low: f64, mid: f64, high: f64) -> Result<Self, AudioSampleError> {
         if !is_normalized(low) || !is_normalized(mid) || !is_normalized(high) {
             return Err(AudioSampleError::InvalidNormalizedValue);
@@ -51,6 +110,9 @@ impl FrequencyBands {
 }
 
 /// One host-computed audio-analysis sample.
+///
+/// The sample is a value snapshot. It does not retain audio buffers or any
+/// connection to the host's audio device.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AudioAnalysisSample {
     timestamp_ms: f64,
@@ -61,6 +123,13 @@ pub struct AudioAnalysisSample {
 impl AudioAnalysisSample {
     /// Creates a sample with a finite, non-negative monotonic timestamp and
     /// normalized envelope and frequency-band values.
+    ///
+    /// The timestamp is expressed in milliseconds and must share a clock
+    /// domain with the value later supplied to is_fresh_at.
+    ///
+    /// Returns AudioSampleError::InvalidTimestamp for a non-finite or
+    /// negative timestamp, or AudioSampleError::InvalidNormalizedValue
+    /// when the envelope is outside 0..=1 or is non-finite.
     pub fn new(
         timestamp_ms: f64,
         envelope: f64,
@@ -101,7 +170,8 @@ impl AudioAnalysisSample {
     ///
     /// Both timestamps must use the same host-defined monotonic clock domain.
     /// A non-finite or negative time/age, a timestamp in the future, or a
-    /// sample older than max_age_ms returns false.
+    /// sample older than max_age_ms returns false. A sample exactly
+    /// max_age_ms old is considered fresh.
     #[must_use]
     pub fn is_fresh_at(self, now_ms: f64, max_age_ms: f64) -> bool {
         if !now_ms.is_finite()
@@ -118,8 +188,9 @@ impl AudioAnalysisSample {
 
 /// Maps a normalized input into an inclusive parameter range.
 ///
-/// Returns None when the input or range is non-finite, the input is outside
-/// 0..=1, or the minimum exceeds the maximum.
+/// The input must be finite and in 0..=1. Both bounds must be finite, and
+/// minimum must not exceed maximum. Equal bounds are valid and always
+/// produce that bound. Returns None when any precondition is not met.
 #[must_use]
 pub fn map_normalized(value: f64, minimum: f64, maximum: f64) -> Option<f64> {
     if !is_normalized(value) || !minimum.is_finite() || !maximum.is_finite() || minimum > maximum {
