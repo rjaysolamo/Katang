@@ -17,9 +17,9 @@ name = "sampling"
 harness = false
 
 [dependencies]
-katang-core = { path = "../katang-core", version = "0.1.0" }
-katang-easing = { path = "../katang-easing", version = "0.1.0" }
-katang-interpolate = { path = "../katang-interpolate", version = "0.1.0" }
+katang-core = { path = "../katang-core", version = "0.1.1" }
+katang-easing = { path = "../katang-easing", version = "0.1.1" }
+katang-interpolate = { path = "../katang-interpolate", version = "0.1.1" }
 
 [lints]
 workspace = true

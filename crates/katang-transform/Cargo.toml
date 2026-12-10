@@ -13,7 +13,7 @@ readme = "README.md"
 description = "Renderer-independent 2D and 3D transform primitives for Katang"
 
 [dependencies]
-katang-interpolate = { version = "0.1.0", path = "../katang-interpolate" }
+katang-interpolate = { version = "0.1.1", path = "../katang-interpolate" }
 
 [lints]
 workspace = true

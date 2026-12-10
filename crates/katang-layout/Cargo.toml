@@ -13,7 +13,7 @@ readme = "README.md"
 description = "Deterministic renderer-independent layout geometry for Katang"
 
 [dependencies]
-katang-style = { version = "0.1.0", path = "../katang-style" }
+katang-style = { version = "0.1.1", path = "../katang-style" }
 
 [lints]
 workspace = true
