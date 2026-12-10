@@ -47,7 +47,7 @@ Early development. Public APIs may change. The shared Rust core and foundational
 | `katang-audio` | Validated host-provided audio envelope and frequency-band samples for reactive animation |
 | `katang-wasm` | Browser-host timestamp and lifecycle adapter for WebAssembly builds |
 
-See [the audio-reactive integration guide](docs/AUDIO_REACTIVE.md) for host responsibilities and a complete sample flow.
+See [the audio-reactive integration guide](docs/AUDIO_REACTIVE.md) for host responsibilities and a complete sample flow. See [the animation primitives guide](docs/ANIMATION_PRIMITIVES.md) for lifecycle, easing, interpolation, tween, and timeline composition.
 
 ## Quick start
 
