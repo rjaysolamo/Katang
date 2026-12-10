@@ -1,5 +1,27 @@
 #![forbid(unsafe_code)]
 //! Browser-independent timeline primitives.
+//!
+//! A timeline starts each contained [`katang_core::Animation`] at the supplied
+//! host timestamp plus its entry offset. The host continues to advance all
+//! entries with timestamps from that same monotonic millisecond clock.
+//!
+//! ```
+//! use katang_core::{Animation, AnimationConfig};
+//! use katang_timeline::Timeline;
+//!
+//! let mut timeline = Timeline::new();
+//! timeline.add(0.0, Animation::new(AnimationConfig::new(100.0)));
+//! timeline.add(50.0, Animation::new(AnimationConfig::new(100.0)));
+//! timeline.play(1_000.0);
+//! let frames = timeline.tick(1_050.0);
+//! assert_eq!(frames.len(), 2);
+//! assert_eq!(frames[0].1.progress, 0.5);
+//! assert_eq!(frames[1].1.progress, 0.0);
+//! ```
+//!
+//! Offsets adjust child start timestamps; they do not add labels, sequencing
+//! rules, repeat behavior, or conflict resolution. Those capabilities are not
+//! part of this timeline API.
 
 use katang_core::{Animation, AnimationFrame};
 
