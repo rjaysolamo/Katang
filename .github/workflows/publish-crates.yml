@@ -60,4 +60,4 @@ jobs:
       - name: Publish eligible crate versions to crates.io
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: release-plz release
+        run: release-plz release --git-token "$GITHUB_TOKEN" --forge github
