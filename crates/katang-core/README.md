@@ -38,6 +38,15 @@ let config = AnimationConfig::new(800.0);
 
 Higher-level animation composition is available through crates such as `katang-tween`, `katang-easing`, and `katang-scheduler`.
 
+## Accessibility and reduced motion
+
+The crate exposes host-provided `MotionPreference`, application-selected
+`MotionPolicy`, and per-animation `MotionImportance` values. Resolve them
+explicitly at the application boundary; the crate does not detect platform
+settings or automatically alter animations. See the
+[animation primitives guide](../../docs/ANIMATION_PRIMITIVES.md#accessibility-and-reduced-motion)
+for policy behavior and an integration example.
+
 ## Timing model
 
 The host application owns the event loop and supplies monotonic timestamps. `katang-core` does not create timers, spawn threads, or manage a platform frame clock. Keep timestamps in a consistent unit (milliseconds when using the APIs shown in the workspace examples).
