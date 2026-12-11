@@ -76,6 +76,9 @@ case "$command" in
     render-example)
         cargo run -p katang-render --example cpu_frame
         ;;
+    runtime-example)
+        cargo run -p katang-runtime --example host_driven_animation
+        ;;
     help|-h|--help)
         usage
         ;;
