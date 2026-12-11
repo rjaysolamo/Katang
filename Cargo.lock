@@ -97,27 +97,27 @@ dependencies = [
 
 [[package]]
 name = "katang-audio"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "katang-core"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "katang-easing"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "katang-gesture"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "katang-interpolate"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "katang-keyframes"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-easing",
@@ -127,14 +127,14 @@ dependencies = [
 
 [[package]]
 name = "katang-layout"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-style",
 ]
 
 [[package]]
 name = "katang-path"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-easing",
@@ -143,14 +143,14 @@ dependencies = [
 
 [[package]]
 name = "katang-render"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-visual",
 ]
 
 [[package]]
 name = "katang-runtime"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-render",
@@ -159,7 +159,7 @@ dependencies = [
 
 [[package]]
 name = "katang-scheduler"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-easing",
@@ -168,7 +168,7 @@ dependencies = [
 
 [[package]]
 name = "katang-spring"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-interpolate",
@@ -177,7 +177,7 @@ dependencies = [
 
 [[package]]
 name = "katang-style"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-easing",
@@ -188,25 +188,25 @@ dependencies = [
 
 [[package]]
 name = "katang-text-animation"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "katang-timeline"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
 ]
 
 [[package]]
 name = "katang-transform"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-interpolate",
 ]
 
 [[package]]
 name = "katang-tween"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-core",
  "katang-easing",
@@ -215,14 +215,14 @@ dependencies = [
 
 [[package]]
 name = "katang-visual"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-interpolate",
 ]
 
 [[package]]
 name = "katang-wasm"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "katang-render",
  "katang-runtime",

@@ -13,7 +13,7 @@ readme = "README.md"
 description = "Deterministic timeline primitives for Katang"
 
 [dependencies]
-katang-core = { version = "0.1.1", path = "../katang-core" }
+katang-core = { version = "0.1.2", path = "../katang-core" }
 
 [lints]
 workspace = true

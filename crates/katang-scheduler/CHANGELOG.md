@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.2](https://github.com/rjaysolamo/Katang/compare/katang-scheduler-v0.1.0...katang-scheduler-v0.1.2) - 2026-12-11
+
+### Other
+
+- *(scheduler)* add typed scheduling guide
+- *(release)* update crate versions
+- *(release)* update crate versions
+
 ## [0.1.1](https://github.com/rjaysolamo/Katang/compare/katang-scheduler-v0.1.0...katang-scheduler-v0.1.1) - 2026-12-10
 
 ### Other

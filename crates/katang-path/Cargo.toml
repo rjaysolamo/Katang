@@ -13,9 +13,9 @@ readme = "README.md"
 description = "Typed, deterministic 2D path geometry for Katang"
 
 [dependencies]
-katang-core = { version = "0.1.1", path = "../katang-core" }
-katang-easing = { version = "0.1.1", path = "../katang-easing" }
-katang-interpolate = { version = "0.1.1", path = "../katang-interpolate" }
+katang-core = { version = "0.1.2", path = "../katang-core" }
+katang-easing = { version = "0.1.2", path = "../katang-easing" }
+katang-interpolate = { version = "0.1.2", path = "../katang-interpolate" }
 
 [lints]
 workspace = true

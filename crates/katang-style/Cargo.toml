@@ -12,10 +12,10 @@ documentation = "https://docs.rs/katang-style"
 readme = "README.md"
 description = "Typed, renderer-independent styling primitives for Katang"
 [dependencies]
-katang-core = { version = "0.1.1", path = "../katang-core" }
-katang-easing = { version = "0.1.1", path = "../katang-easing" }
-katang-interpolate = { version = "0.1.1", path = "../katang-interpolate" }
-katang-tween = { version = "0.1.1", path = "../katang-tween" }
-katang-visual = { version = "0.1.1", path = "../katang-visual" }
+katang-core = { version = "0.1.2", path = "../katang-core" }
+katang-easing = { version = "0.1.2", path = "../katang-easing" }
+katang-interpolate = { version = "0.1.2", path = "../katang-interpolate" }
+katang-tween = { version = "0.1.2", path = "../katang-tween" }
+katang-visual = { version = "0.1.2", path = "../katang-visual" }
 [lints]
 workspace = true
