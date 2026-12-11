@@ -102,6 +102,54 @@ assert_eq!(frames[1].1.progress, 0.0);
 
 The current API is intentionally small. It does not implement labels, sequential chaining, repeats, or conflict resolution. Do not build an application contract around those capabilities until they are added and documented.
 
+## Accessibility and reduced motion
+
+The `katang-core` motion policy keeps the host preference separate from the
+application's decision about how each animation should behave. The host reads
+its platform accessibility setting and translates it to
+`MotionPreference::Full` or `MotionPreference::Reduced`; KATANG does not
+inspect operating-system or browser settings.
+
+Applications choose a policy and classify each animation as
+`MotionImportance::Essential` or `MotionImportance::NonEssential`:
+
+- `ReduceAll` reduces both essential and non-essential motion.
+- `ReduceNonEssential` preserves essential motion and reduces non-essential motion.
+- `DisableNonEssential` reduces essential motion and disables non-essential motion.
+
+Resolve the two inputs at the application boundary:
+
+```rust
+use katang_core::{
+    AnimationConfig, MotionImportance, MotionPolicy, MotionPreference,
+    ReducedMotionBehavior,
+};
+
+let policy = MotionPolicy::new(ReducedMotionBehavior::ReduceNonEssential);
+let settings = policy.resolve(
+    MotionPreference::Reduced, // supplied by the host
+    MotionImportance::NonEssential, // chosen by the application
+);
+
+if settings.enabled {
+    let config = AnimationConfig::new(800.0 * settings.duration_scale);
+    // Use config to create the animation. Apply displacement_scale to the
+    // animated offset or amplitude at the property boundary.
+    let _ = config;
+}
+
+// Check allow_repetition before scheduling another cycle.
+// Check allow_decorative_effects before adding optional visual effects.
+```
+
+`MotionSettings::FULL`, `REDUCED`, and `DISABLED` describe deterministic
+adjustments; they do not mutate an existing animation or scheduler. When no
+policy is supplied, keep the application's existing animation configuration
+unchanged. For disabled motion, applications should present the final state
+without starting the animation. Hosts remain responsible for deciding which
+animations are essential and for mapping native or web accessibility settings
+to the typed preference.
+
 ## Host and renderer boundary
 
 Katang does not create a window, timer, thread, browser callback, mobile lifecycle observer, or GPU resource. The host:
