@@ -1,3 +1,11 @@
+//! Demonstrates advancing a scheduled animation with host-provided frame timestamps.
+//!
+//! Run from the workspace root with:
+//!
+//! ```bash
+//! cargo run -p katang-runtime --example host_driven_animation
+//! ```
+
 use std::error::Error;
 
 use katang_core::{Animation, AnimationConfig, AnimationFrame};
@@ -5,24 +13,19 @@ use katang_render::FrameTimestamp;
 use katang_runtime::{NativeRuntime, ScheduledRuntime};
 
 fn main() -> Result<(), Box<dyn Error>> {
-    let mut runtime = NativeRuntime::new(ScheduledRuntime::new(
-        |_, frame: AnimationFrame| {
-            println!(
-                "animation progress: {:.0}% (completed: {})",
-                frame.progress * 100.0,
-                frame.completed
-            );
-        },
-    ));
+    let mut runtime = NativeRuntime::new(ScheduledRuntime::new(|_, frame: AnimationFrame| {
+        println!(
+            "animation progress: {:.0}% (completed: {})",
+            frame.progress * 100.0,
+            frame.completed
+        );
+    }));
 
     let handle = runtime
         .callback_mut()
         .scheduler_mut()
         .add(Animation::new(AnimationConfig::new(100.0)))?;
-    runtime
-        .callback_mut()
-        .scheduler_mut()
-        .play(&handle, 0.0)?;
+    runtime.callback_mut().scheduler_mut().play(&handle, 0.0)?;
 
     runtime.start();
 
