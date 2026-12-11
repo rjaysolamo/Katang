@@ -20,7 +20,7 @@ cargo add katang-runtime
 
 ## Usage
 
-See the [API documentation](https://docs.rs/katang-runtime) and workspace native runtime examples for lifecycle setup and frame integration.
+Run the deterministic host-driven scheduler example from the workspace root:\n\n```bash\ncargo run -p katang-runtime --example host_driven_animation\n```\n\nThe example uses fixed monotonic nanosecond timestamps to demonstrate how a host feeds frames into `NativeRuntime` and how `ScheduledRuntime` samples an animation. A real application must replace the fixed sequence with timestamps from its own monotonic frame clock. See the [runtime lifecycle guide](../../docs/RUNTIME_LIFECYCLE.md) and [API documentation](https://docs.rs/katang-runtime) for lifecycle setup and frame integration.
 
 ## Design boundary
 
