@@ -39,6 +39,10 @@ graphics API's clip-space depth convention.
 
 These projection primitives are renderer-independent. Perspective projection uses a right-handed negative-Z camera convention and maps depth to the selected clip interval. They do not own a viewport, window, surface, or camera controller.
 
+## Camera view transforms
+
+The `camera` module provides a validated `CameraView` from a world-space position and orientation. It builds the inverse rigid-pose view matrix and composes it with a projection matrix as `projection * view`. Camera poses use the same right-handed, negative-Z-forward convention and column-major matrix contract as the projection module. Camera scale is intentionally excluded; use the scene graph for scaled objects.
+
 ## Scene graph
 
 The `scene` module provides an owned `SceneGraph`. Nodes store a local `Transform3D`, a parent handle, and children in insertion order. New nodes begin as roots. Use `set_parent` to attach, reparent, or detach a node.
