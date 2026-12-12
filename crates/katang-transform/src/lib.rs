@@ -3,6 +3,9 @@
 
 use katang_interpolate::{lerp_f64, Interpolate};
 
+/// Bounded, deterministic position constraint solving.
+pub mod constraint;
+
 /// Renderer-independent camera poses and view matrices.
 pub mod camera;
 
