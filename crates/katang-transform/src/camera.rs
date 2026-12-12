@@ -4,8 +4,8 @@
 //! Z. View matrices use column-major storage and column vectors, matching the
 //! matrix contract in the `projection` module.
 
-use crate::{Quaternion, Vec3};
 use crate::projection::Mat4;
+use crate::{Quaternion, Vec3};
 
 /// Errors returned when a camera pose cannot produce a finite view matrix.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,14 +56,9 @@ impl CameraView {
         {
             return Err(CameraError::NonFinitePosition);
         }
-        if ![
-            orientation.x,
-            orientation.y,
-            orientation.z,
-            orientation.w,
-        ]
-        .into_iter()
-        .all(f64::is_finite)
+        if ![orientation.x, orientation.y, orientation.z, orientation.w]
+            .into_iter()
+            .all(f64::is_finite)
         {
             return Err(CameraError::NonFiniteOrientation);
         }
@@ -138,7 +133,11 @@ impl CameraView {
             translation[2],
             1.0,
         ]);
-        if matrix.as_column_major().iter().all(|value| value.is_finite()) {
+        if matrix
+            .as_column_major()
+            .iter()
+            .all(|value| value.is_finite())
+        {
             Ok(matrix)
         } else {
             Err(CameraError::NumericalOverflow)
@@ -184,12 +183,9 @@ mod tests {
 
     #[test]
     fn view_matrix_applies_inverse_camera_translation() {
-        let view = camera(
-            Vec3::new(0.0, 0.0, 5.0),
-            Quaternion::IDENTITY,
-        )
-        .matrix()
-        .expect("translated view matrix");
+        let view = camera(Vec3::new(0.0, 0.0, 5.0), Quaternion::IDENTITY)
+            .matrix()
+            .expect("translated view matrix");
         assert_eq!(
             view.transform_homogeneous([0.0, 0.0, 0.0, 1.0]),
             [0.0, 0.0, -5.0, 1.0]
@@ -198,10 +194,8 @@ mod tests {
 
     #[test]
     fn view_matrix_applies_inverse_camera_rotation() {
-        let orientation = Quaternion::from_axis_angle(
-            Vec3::new(0.0, 1.0, 0.0),
-            std::f64::consts::FRAC_PI_2,
-        );
+        let orientation =
+            Quaternion::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), std::f64::consts::FRAC_PI_2);
         let view = camera(Vec3::default(), orientation)
             .matrix()
             .expect("rotated view matrix");
