@@ -457,7 +457,7 @@ mod tests {
         assert_eq!(
             OrthographicProjection::new(
                 0.0,
-                f64::MIN_POSITIVE,
+                f64::from_bits(1),
                 -1.0,
                 1.0,
                 1.0,
