@@ -31,14 +31,13 @@ Matrix multiplication follows `a.multiply(b)`, which applies `b` first and
 then `a`. The documented camera convention is right-handed with cameras
 looking along negative Z.
 
-`OrthographicProjection` validates finite bounds and near/far distances.
+`OrthographicProjection` validates finite bounds and near/far distances. `PerspectiveProjection` validates a vertical field of view in radians, a positive width-to-height aspect ratio, and near/far distances. Both projection types explicitly select their clip-space depth interval.
 Near and far are positive distances, corresponding to camera-space Z values
 `-near` and `-far`. Select `ClipDepthRange::ZeroToOne` or
 `ClipDepthRange::NegativeOneToOne` explicitly; the crate does not assume a
 graphics API's clip-space depth convention.
 
-This first projection slice is renderer-independent. It does not own a
-viewport, window, surface, or camera controller.
+These projection primitives are renderer-independent. Perspective projection uses a right-handed negative-Z camera convention and maps depth to the selected clip interval. They do not own a viewport, window, surface, or camera controller.
 
 ## Scene graph
 
