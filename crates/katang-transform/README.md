@@ -24,6 +24,22 @@ cargo add katang-transform
 
 This is a TRS contract, not a full matrix decomposition: combining non-uniform scale and rotation can mathematically produce shear, which is not represented by `Transform3D`.
 
+## Projection matrices
+
+The `projection` module provides a column-major `Mat4` using column vectors.
+Matrix multiplication follows `a.multiply(b)`, which applies `b` first and
+then `a`. The documented camera convention is right-handed with cameras
+looking along negative Z.
+
+`OrthographicProjection` validates finite bounds and near/far distances.
+Near and far are positive distances, corresponding to camera-space Z values
+`-near` and `-far`. Select `ClipDepthRange::ZeroToOne` or
+`ClipDepthRange::NegativeOneToOne` explicitly; the crate does not assume a
+graphics API's clip-space depth convention.
+
+This first projection slice is renderer-independent. It does not own a
+viewport, window, surface, or camera controller.
+
 ## Scene graph
 
 The `scene` module provides an owned `SceneGraph`. Nodes store a local `Transform3D`, a parent handle, and children in insertion order. New nodes begin as roots. Use `set_parent` to attach, reparent, or detach a node.
