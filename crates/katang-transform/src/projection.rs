@@ -265,7 +265,10 @@ impl PerspectiveProjection {
             ClipDepthRange::ZeroToOne => far / depth,
             ClipDepthRange::NegativeOneToOne => (far + near) / depth,
         };
-        let depth_offset = depth_scale * near;
+        let depth_offset = match depth_range {
+            ClipDepthRange::ZeroToOne => depth_scale * near,
+            ClipDepthRange::NegativeOneToOne => 2.0 * (near * (far / depth)),
+        };
         if ![focal_length, focal_length / aspect_ratio, depth_scale, depth_offset]
             .into_iter()
             .all(f64::is_finite)
@@ -309,7 +312,12 @@ impl PerspectiveProjection {
             ClipDepthRange::ZeroToOne => self.far / depth,
             ClipDepthRange::NegativeOneToOne => (self.far + self.near) / depth,
         };
-        let depth_offset = depth_scale * self.near;
+        let depth_offset = match self.depth_range {
+            ClipDepthRange::ZeroToOne => depth_scale * self.near,
+            ClipDepthRange::NegativeOneToOne => {
+                2.0 * (self.near * (self.far / depth))
+            }
+        };
 
         Mat4::from_column_major([
             focal_length / self.aspect_ratio,
