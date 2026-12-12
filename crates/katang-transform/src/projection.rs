@@ -109,7 +109,9 @@ impl std::fmt::Display for ProjectionError {
             Self::InvalidHorizontalBounds => "right must be greater than left",
             Self::InvalidVerticalBounds => "top must be greater than bottom",
             Self::InvalidDepthRange => "near must be positive and far must be greater than near",
-            Self::InvalidFieldOfView => "vertical field of view must be between zero and PI radians",
+            Self::InvalidFieldOfView => {
+                "vertical field of view must be between zero and PI radians"
+            }
             Self::InvalidAspectRatio => "aspect ratio must be positive",
             Self::NumericalOverflow => "projection matrix coefficients must be finite",
         };
@@ -216,7 +218,6 @@ impl OrthographicProjection {
     }
 }
 
-
 /// A perspective projection defined by a vertical field of view and aspect ratio.
 ///
 /// The camera convention is right-handed and looks along negative Z. The
@@ -269,9 +270,14 @@ impl PerspectiveProjection {
             ClipDepthRange::ZeroToOne => depth_scale * near,
             ClipDepthRange::NegativeOneToOne => 2.0 * (near * (far / depth)),
         };
-        if ![focal_length, focal_length / aspect_ratio, depth_scale, depth_offset]
-            .into_iter()
-            .all(f64::is_finite)
+        if ![
+            focal_length,
+            focal_length / aspect_ratio,
+            depth_scale,
+            depth_offset,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
         {
             return Err(ProjectionError::NumericalOverflow);
         }
@@ -314,9 +320,7 @@ impl PerspectiveProjection {
         };
         let depth_offset = match self.depth_range {
             ClipDepthRange::ZeroToOne => depth_scale * self.near,
-            ClipDepthRange::NegativeOneToOne => {
-                2.0 * (self.near * (self.far / depth))
-            }
+            ClipDepthRange::NegativeOneToOne => 2.0 * (self.near * (self.far / depth))
         };
 
         Mat4::from_column_major([
@@ -443,13 +447,8 @@ mod tests {
             (ClipDepthRange::ZeroToOne, 0.0, 1.0),
             (ClipDepthRange::NegativeOneToOne, -1.0, 1.0),
         ] {
-            let projection = PerspectiveProjection::new(
-                std::f64::consts::FRAC_PI_2,
-                1.0,
-                1.0,
-                11.0,
-                range,
-            );
+            let projection =
+                PerspectiveProjection::new(std::f64::consts::FRAC_PI_2, 1.0, 1.0, 11.0, range);
             let matrix = match projection {
                 Ok(value) => value.matrix(),
                 Err(error) => panic!("test perspective projection should be valid: {error}"),
@@ -486,7 +485,13 @@ mod tests {
             Err(ProjectionError::InvalidFieldOfView)
         );
         assert_eq!(
-            PerspectiveProjection::new(std::f64::consts::PI, 1.0, 1.0, 10.0, ClipDepthRange::ZeroToOne),
+            PerspectiveProjection::new(
+                std::f64::consts::PI,
+                1.0,
+                1.0,
+                10.0,
+                ClipDepthRange::ZeroToOne
+            ),
             Err(ProjectionError::InvalidFieldOfView)
         );
         assert_eq!(
@@ -502,5 +507,4 @@ mod tests {
             Err(ProjectionError::InvalidDepthRange)
         );
     }
-
 }
