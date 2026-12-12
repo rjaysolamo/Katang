@@ -3,6 +3,9 @@
 
 use katang_interpolate::{lerp_f64, Interpolate};
 
+/// Validated projection parameters and renderer-independent matrices.
+pub mod projection;
+
 /// Hierarchical scene graph primitives.
 pub mod scene;
 
