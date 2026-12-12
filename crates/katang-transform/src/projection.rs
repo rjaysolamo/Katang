@@ -92,7 +92,7 @@ pub enum ProjectionError {
     InvalidHorizontalBounds,
     /// The top bound must be greater than the bottom bound.
     InvalidVerticalBounds,
-    /// Near must be non-negative and far must be greater than near.
+    /// Near must be positive and far must be greater than near.
     InvalidDepthRange,
 }
 
@@ -102,7 +102,7 @@ impl std::fmt::Display for ProjectionError {
             Self::NonFiniteParameter => "projection parameters must be finite",
             Self::InvalidHorizontalBounds => "right must be greater than left",
             Self::InvalidVerticalBounds => "top must be greater than bottom",
-            Self::InvalidDepthRange => "near must be non-negative and far must be greater than near",
+            Self::InvalidDepthRange => "near must be positive and far must be greater than near",
         };
         formatter.write_str(message)
     }
@@ -150,7 +150,11 @@ impl OrthographicProjection {
         if top <= bottom || !(top - bottom).is_finite() {
             return Err(ProjectionError::InvalidVerticalBounds);
         }
-        if near < 0.0 || far <= near || !(far - near).is_finite() {
+        if near <= 0.0
+            || far <= near
+            || !(far - near).is_finite()
+            || (depth_range == ClipDepthRange::NegativeOneToOne && !(far + near).is_finite())
+        {
             return Err(ProjectionError::InvalidDepthRange);
         }
 
@@ -197,8 +201,8 @@ impl OrthographicProjection {
             0.0,
             depth_scale,
             0.0,
-            -(self.right + self.left) / width,
-            -(self.top + self.bottom) / height,
+            -(self.right / width + self.left / width),
+            -(self.top / height + self.bottom / height),
             depth_offset,
             1.0,
         ])
