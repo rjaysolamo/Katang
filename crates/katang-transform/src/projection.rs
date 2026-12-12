@@ -27,7 +27,9 @@ pub struct Mat4 {
 impl Mat4 {
     /// The identity matrix.
     pub const IDENTITY: Self = Self {
-        elements: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+        elements: [
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ],
     };
 
     /// Creates a matrix from column-major elements.
@@ -224,8 +226,12 @@ mod tests {
 
     #[test]
     fn matrix_multiplication_applies_right_hand_operand_first() {
-        let scale = Mat4::from_column_major([2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0]);
-        let translation = Mat4::from_column_major([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 3.0, 0.0, 0.0, 1.0]);
+        let scale = Mat4::from_column_major([
+            2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0,
+        ]);
+        let translation = Mat4::from_column_major([
+            1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 3.0, 0.0, 0.0, 1.0,
+        ]);
         let result = scale
             .multiply(translation)
             .transform_homogeneous([1.0, 0.0, 0.0, 1.0]);
