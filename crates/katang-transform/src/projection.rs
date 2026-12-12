@@ -169,7 +169,7 @@ impl OrthographicProjection {
             return Err(ProjectionError::InvalidDepthRange);
         }
 
-        Ok(Self {
+        let projection = Self {
             left,
             right,
             bottom,
@@ -177,7 +177,18 @@ impl OrthographicProjection {
             near,
             far,
             depth_range,
-        })
+        };
+
+        if projection
+            .matrix()
+            .as_column_major()
+            .iter()
+            .all(|value| value.is_finite())
+        {
+            Ok(projection)
+        } else {
+            Err(ProjectionError::NumericalOverflow)
+        }
     }
 
     /// Returns the clip-space depth interval.
@@ -441,6 +452,22 @@ mod tests {
             Err(ProjectionError::InvalidDepthRange)
         );
     }
+    #[test]
+    fn orthographic_projection_rejects_matrix_overflow() {
+        assert_eq!(
+            OrthographicProjection::new(
+                0.0,
+                f64::MIN_POSITIVE,
+                -1.0,
+                1.0,
+                1.0,
+                10.0,
+                ClipDepthRange::ZeroToOne,
+            ),
+            Err(ProjectionError::NumericalOverflow)
+        );
+    }
+
     #[test]
     fn perspective_projection_maps_near_and_far_depth_boundaries() {
         for (range, near_expected, far_expected) in [
