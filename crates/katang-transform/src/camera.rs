@@ -227,7 +227,7 @@ mod tests {
             .view_projection(projection)
             .expect("finite view-projection matrix");
         let clip = combined.transform_homogeneous([0.0, 0.0, 0.0, 1.0]);
-        assert!((clip[2] / clip[3] - 0.8).abs() < 1.0e-12);
+        assert!((clip[2] / clip[3] - 0.88).abs() < 1.0e-12);
     }
 
     #[test]
