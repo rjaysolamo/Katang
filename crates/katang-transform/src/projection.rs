@@ -94,6 +94,12 @@ pub enum ProjectionError {
     InvalidVerticalBounds,
     /// Near must be positive and far must be greater than near.
     InvalidDepthRange,
+    /// The vertical field of view must be between zero and PI radians.
+    InvalidFieldOfView,
+    /// The aspect ratio must be positive.
+    InvalidAspectRatio,
+    /// Valid parameters produced a non-finite matrix coefficient.
+    NumericalOverflow,
 }
 
 impl std::fmt::Display for ProjectionError {
@@ -103,6 +109,11 @@ impl std::fmt::Display for ProjectionError {
             Self::InvalidHorizontalBounds => "right must be greater than left",
             Self::InvalidVerticalBounds => "top must be greater than bottom",
             Self::InvalidDepthRange => "near must be positive and far must be greater than near",
+            Self::InvalidFieldOfView => {
+                "vertical field of view must be between zero and PI radians"
+            }
+            Self::InvalidAspectRatio => "aspect ratio must be positive",
+            Self::NumericalOverflow => "projection matrix coefficients must be finite",
         };
         formatter.write_str(message)
     }
@@ -207,9 +218,137 @@ impl OrthographicProjection {
     }
 }
 
+/// A perspective projection defined by a vertical field of view and aspect ratio.
+///
+/// The camera convention is right-handed and looks along negative Z. The
+/// vertical field of view is measured in radians; aspect ratio is width /
+/// height. Near and far are positive camera-space distances.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PerspectiveProjection {
+    fov_y_radians: f64,
+    aspect_ratio: f64,
+    near: f64,
+    far: f64,
+    depth_range: ClipDepthRange,
+}
+
+impl PerspectiveProjection {
+    /// Creates a validated perspective projection.
+    pub fn new(
+        fov_y_radians: f64,
+        aspect_ratio: f64,
+        near: f64,
+        far: f64,
+        depth_range: ClipDepthRange,
+    ) -> Result<Self, ProjectionError> {
+        if ![fov_y_radians, aspect_ratio, near, far]
+            .into_iter()
+            .all(f64::is_finite)
+        {
+            return Err(ProjectionError::NonFiniteParameter);
+        }
+        if fov_y_radians <= 0.0 || fov_y_radians >= std::f64::consts::PI {
+            return Err(ProjectionError::InvalidFieldOfView);
+        }
+        if aspect_ratio <= 0.0 {
+            return Err(ProjectionError::InvalidAspectRatio);
+        }
+        if near <= 0.0 || far <= near || !(far - near).is_finite() {
+            return Err(ProjectionError::InvalidDepthRange);
+        }
+        if depth_range == ClipDepthRange::NegativeOneToOne && !(far + near).is_finite() {
+            return Err(ProjectionError::InvalidDepthRange);
+        }
+
+        let focal_length = 1.0 / (fov_y_radians * 0.5).tan();
+        let depth = near - far;
+        let depth_scale = match depth_range {
+            ClipDepthRange::ZeroToOne => far / depth,
+            ClipDepthRange::NegativeOneToOne => (far + near) / depth,
+        };
+        let depth_offset = match depth_range {
+            ClipDepthRange::ZeroToOne => depth_scale * near,
+            ClipDepthRange::NegativeOneToOne => 2.0 * (near * (far / depth)),
+        };
+        if ![
+            focal_length,
+            focal_length / aspect_ratio,
+            depth_scale,
+            depth_offset,
+        ]
+        .into_iter()
+        .all(f64::is_finite)
+        {
+            return Err(ProjectionError::NumericalOverflow);
+        }
+
+        Ok(Self {
+            fov_y_radians,
+            aspect_ratio,
+            near,
+            far,
+            depth_range,
+        })
+    }
+
+    /// Returns the vertical field of view in radians.
+    #[must_use]
+    pub const fn fov_y_radians(self) -> f64 {
+        self.fov_y_radians
+    }
+
+    /// Returns the width-to-height aspect ratio.
+    #[must_use]
+    pub const fn aspect_ratio(self) -> f64 {
+        self.aspect_ratio
+    }
+
+    /// Returns the clip-space depth interval.
+    #[must_use]
+    pub const fn depth_range(self) -> ClipDepthRange {
+        self.depth_range
+    }
+
+    /// Builds the right-handed perspective projection matrix.
+    #[must_use]
+    pub fn matrix(self) -> Mat4 {
+        let focal_length = 1.0 / (self.fov_y_radians * 0.5).tan();
+        let depth = self.near - self.far;
+        let depth_scale = match self.depth_range {
+            ClipDepthRange::ZeroToOne => self.far / depth,
+            ClipDepthRange::NegativeOneToOne => (self.far + self.near) / depth,
+        };
+        let depth_offset = match self.depth_range {
+            ClipDepthRange::ZeroToOne => depth_scale * self.near,
+            ClipDepthRange::NegativeOneToOne => 2.0 * (self.near * (self.far / depth)),
+        };
+
+        Mat4::from_column_major([
+            focal_length / self.aspect_ratio,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            focal_length,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            depth_scale,
+            -1.0,
+            0.0,
+            0.0,
+            depth_offset,
+            0.0,
+        ])
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{ClipDepthRange, Mat4, OrthographicProjection, ProjectionError};
+    use super::{
+        ClipDepthRange, Mat4, OrthographicProjection, PerspectiveProjection, ProjectionError,
+    };
 
     fn projection(depth_range: ClipDepthRange) -> OrthographicProjection {
         match OrthographicProjection::new(-2.0, 2.0, -1.0, 1.0, 1.0, 11.0, depth_range) {
@@ -299,6 +438,72 @@ mod tests {
                 10.0,
                 ClipDepthRange::ZeroToOne
             ),
+            Err(ProjectionError::InvalidDepthRange)
+        );
+    }
+    #[test]
+    fn perspective_projection_maps_near_and_far_depth_boundaries() {
+        for (range, near_expected, far_expected) in [
+            (ClipDepthRange::ZeroToOne, 0.0, 1.0),
+            (ClipDepthRange::NegativeOneToOne, -1.0, 1.0),
+        ] {
+            let projection =
+                PerspectiveProjection::new(std::f64::consts::FRAC_PI_2, 1.0, 1.0, 11.0, range);
+            let matrix = match projection {
+                Ok(value) => value.matrix(),
+                Err(error) => panic!("test perspective projection should be valid: {error}"),
+            };
+            let near = matrix.transform_homogeneous([0.0, 0.0, -1.0, 1.0]);
+            let far = matrix.transform_homogeneous([0.0, 0.0, -11.0, 1.0]);
+            assert!((near[2] / near[3] - near_expected).abs() < 1.0e-12);
+            assert!((far[2] / far[3] - far_expected).abs() < 1.0e-12);
+        }
+    }
+
+    #[test]
+    fn perspective_projection_applies_aspect_ratio_and_field_of_view() {
+        let projection = match PerspectiveProjection::new(
+            std::f64::consts::FRAC_PI_2,
+            2.0,
+            1.0,
+            10.0,
+            ClipDepthRange::ZeroToOne,
+        ) {
+            Ok(value) => value.matrix(),
+            Err(error) => panic!("test perspective projection should be valid: {error}"),
+        };
+        let horizontal = projection.transform_homogeneous([2.0, 0.0, -1.0, 1.0]);
+        let vertical = projection.transform_homogeneous([0.0, 1.0, -1.0, 1.0]);
+        assert!((horizontal[0] / horizontal[3] - 1.0).abs() < 1.0e-12);
+        assert!((vertical[1] / vertical[3] - 1.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn perspective_projection_rejects_invalid_parameters() {
+        assert_eq!(
+            PerspectiveProjection::new(0.0, 1.0, 1.0, 10.0, ClipDepthRange::ZeroToOne),
+            Err(ProjectionError::InvalidFieldOfView)
+        );
+        assert_eq!(
+            PerspectiveProjection::new(
+                std::f64::consts::PI,
+                1.0,
+                1.0,
+                10.0,
+                ClipDepthRange::ZeroToOne
+            ),
+            Err(ProjectionError::InvalidFieldOfView)
+        );
+        assert_eq!(
+            PerspectiveProjection::new(1.0, 0.0, 1.0, 10.0, ClipDepthRange::ZeroToOne),
+            Err(ProjectionError::InvalidAspectRatio)
+        );
+        assert_eq!(
+            PerspectiveProjection::new(1.0, 1.0, 0.0, 10.0, ClipDepthRange::ZeroToOne),
+            Err(ProjectionError::InvalidDepthRange)
+        );
+        assert_eq!(
+            PerspectiveProjection::new(1.0, 1.0, 10.0, 10.0, ClipDepthRange::ZeroToOne),
             Err(ProjectionError::InvalidDepthRange)
         );
     }
