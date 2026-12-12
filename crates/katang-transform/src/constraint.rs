@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Bounded, deterministic position constraints for coordinated motion.
 
-use std::collections::VecDeque;
+use std::collections::BTreeSet;
 
 use crate::Vec3;
 
@@ -147,20 +147,20 @@ impl ConstraintGraph {
             }
         }
 
-        let mut ready = VecDeque::with_capacity(count);
+        let mut ready = BTreeSet::new();
         for (index, degree) in indegree.iter().enumerate() {
             if *degree == 0 {
-                ready.push_back(index);
+                ready.insert(index);
             }
         }
 
         let mut order = Vec::with_capacity(count);
-        while let Some(index) = ready.pop_front() {
+        while let Some(index) = ready.pop_first() {
             order.push(index);
             for successor in &successors[index] {
                 indegree[*successor] -= 1;
                 if indegree[*successor] == 0 {
-                    ready.push_back(*successor);
+                    ready.insert(*successor);
                 }
             }
         }
