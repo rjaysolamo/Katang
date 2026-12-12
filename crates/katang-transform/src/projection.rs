@@ -53,12 +53,13 @@ impl Mat4 {
     #[must_use]
     pub fn multiply(self, other: Self) -> Self {
         let mut elements = [0.0; 16];
-        for column in 0..4 {
-            for row in 0..4 {
-                for index in 0..4 {
-                    elements[column * 4 + row] +=
-                        self.elements[index * 4 + row] * other.elements[column * 4 + index];
-                }
+        for (column, output_column) in elements.chunks_exact_mut(4).enumerate() {
+            let offset = column * 4;
+            for (row, output) in output_column.iter_mut().enumerate() {
+                *output = self.elements[row] * other.elements[offset]
+                    + self.elements[4 + row] * other.elements[offset + 1]
+                    + self.elements[8 + row] * other.elements[offset + 2]
+                    + self.elements[12 + row] * other.elements[offset + 3];
             }
         }
         Self { elements }
@@ -67,11 +68,13 @@ impl Mat4 {
     /// Transforms a homogeneous column vector [x, y, z, w].
     #[must_use]
     pub fn transform_homogeneous(self, vector: [f64; 4]) -> [f64; 4] {
+        let [x, y, z, w] = vector;
         let mut result = [0.0; 4];
-        for row in 0..4 {
-            for column in 0..4 {
-                result[row] += self.elements[column * 4 + row] * vector[column];
-            }
+        for (row, output) in result.iter_mut().enumerate() {
+            *output = self.elements[row] * x
+                + self.elements[4 + row] * y
+                + self.elements[8 + row] * z
+                + self.elements[12 + row] * w;
         }
         result
     }
