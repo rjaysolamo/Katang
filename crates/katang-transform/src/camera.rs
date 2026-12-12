@@ -6,6 +6,7 @@
 
 use crate::projection::Mat4;
 use crate::{Quaternion, Vec3};
+use katang_interpolate::Interpolate;
 
 /// Errors returned when a camera pose cannot produce a finite view matrix.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -43,6 +44,28 @@ impl std::error::Error for CameraError {}
 pub struct CameraView {
     position: Vec3,
     orientation: Quaternion,
+}
+
+impl Interpolate for CameraView {
+    fn interpolate(from: Self, to: Self, progress: f64) -> Self {
+        let progress = if progress.is_finite() {
+            progress.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        let interpolate_component = |start: f64, end: f64| {
+            start * (1.0 - progress) + end * progress
+        };
+
+        Self {
+            position: Vec3::new(
+                interpolate_component(from.position.x, to.position.x),
+                interpolate_component(from.position.y, to.position.y),
+                interpolate_component(from.position.z, to.position.z),
+            ),
+            orientation: from.orientation.slerp(to.orientation, progress),
+        }
+    }
 }
 
 impl CameraView {
@@ -170,6 +193,7 @@ mod tests {
     use super::{CameraError, CameraView};
     use crate::projection::{ClipDepthRange, PerspectiveProjection};
     use crate::{Quaternion, Vec3};
+    use katang_interpolate::Interpolate;
 
     fn camera(position: Vec3, orientation: Quaternion) -> CameraView {
         match CameraView::new(position, orientation) {
@@ -275,6 +299,44 @@ mod tests {
             ),
             Err(CameraError::DegenerateOrientation)
         );
+    }
+
+    #[test]
+    fn interpolates_camera_position_and_orientation() {
+        let from = camera(Vec3::default(), Quaternion::IDENTITY);
+        let to = camera(
+            Vec3::new(10.0, 20.0, 30.0),
+            Quaternion::from_axis_angle(
+                Vec3::new(0.0, 1.0, 0.0),
+                std::f64::consts::PI,
+            ),
+        );
+        let middle = CameraView::interpolate(from, to, 0.5);
+
+        assert_eq!(middle.position(), Vec3::new(5.0, 10.0, 15.0));
+        let rotated = middle.orientation().rotate_vector(Vec3::new(0.0, 0.0, -1.0));
+        assert!((rotated.x.abs() - 1.0).abs() < 1.0e-10);
+        assert!(rotated.y.abs() < 1.0e-10);
+        assert!(rotated.z.abs() < 1.0e-10);
+    }
+
+    #[test]
+    fn camera_interpolation_avoids_subtraction_overflow() {
+        let from = camera(Vec3::new(-f64::MAX, 0.0, 0.0), Quaternion::IDENTITY);
+        let to = camera(Vec3::new(f64::MAX, 0.0, 0.0), Quaternion::IDENTITY);
+
+        assert_eq!(
+            CameraView::interpolate(from, to, 0.5).position(),
+            Vec3::default()
+        );
+    }
+
+    #[test]
+    fn non_finite_camera_interpolation_progress_returns_start() {
+        let from = camera(Vec3::new(1.0, 2.0, 3.0), Quaternion::IDENTITY);
+        let to = camera(Vec3::new(4.0, 5.0, 6.0), Quaternion::IDENTITY);
+
+        assert_eq!(CameraView::interpolate(from, to, f64::NAN), from);
     }
 
     #[test]
