@@ -320,7 +320,7 @@ impl PerspectiveProjection {
         };
         let depth_offset = match self.depth_range {
             ClipDepthRange::ZeroToOne => depth_scale * self.near,
-            ClipDepthRange::NegativeOneToOne => 2.0 * (self.near * (self.far / depth))
+            ClipDepthRange::NegativeOneToOne => 2.0 * (self.near * (self.far / depth)),
         };
 
         Mat4::from_column_major([
