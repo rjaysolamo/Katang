@@ -150,7 +150,11 @@ impl CameraView {
     /// transformed into camera space and then into clip space.
     pub fn view_projection(self, projection: Mat4) -> Result<Mat4, CameraError> {
         let matrix = projection.multiply(self.matrix()?);
-        if matrix.as_column_major().iter().all(|value| value.is_finite()) {
+        if matrix
+            .as_column_major()
+            .iter()
+            .all(|value| value.is_finite())
+        {
             Ok(matrix)
         } else {
             Err(CameraError::NumericalOverflow)
@@ -272,9 +276,11 @@ mod tests {
 
     #[test]
     fn rejects_view_matrix_overflow() {
+        let orientation =
+            Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f64::consts::FRAC_PI_4);
         let view = camera(
             Vec3::new(f64::MAX, f64::MAX, f64::MAX),
-            Quaternion::IDENTITY,
+            orientation,
         );
         assert_eq!(view.matrix(), Err(CameraError::NumericalOverflow));
     }
