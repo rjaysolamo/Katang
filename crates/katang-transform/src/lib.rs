@@ -3,6 +3,9 @@
 
 use katang_interpolate::{lerp_f64, Interpolate};
 
+/// Renderer-independent camera poses and view matrices.
+pub mod camera;
+
 /// Validated projection parameters and renderer-independent matrices.
 pub mod projection;
 
