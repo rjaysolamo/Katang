@@ -68,6 +68,9 @@ impl CameraView {
             .hypot(orientation.y)
             .hypot(orientation.z)
             .hypot(orientation.w);
+        if !magnitude.is_finite() {
+            return Err(CameraError::NumericalOverflow);
+        }
         if magnitude <= f64::EPSILON {
             return Err(CameraError::DegenerateOrientation);
         }
@@ -271,6 +274,21 @@ mod tests {
                 }
             ),
             Err(CameraError::DegenerateOrientation)
+        );
+    }
+
+    #[test]
+    fn rejects_orientation_magnitude_overflow() {
+        let orientation = Quaternion {
+            x: f64::MAX,
+            y: f64::MAX,
+            z: f64::MAX,
+            w: f64::MAX,
+        };
+
+        assert_eq!(
+            CameraView::new(Vec3::default(), orientation),
+            Err(CameraError::NumericalOverflow)
         );
     }
 
