@@ -508,6 +508,73 @@ mod tests {
         assert_eq!(renderer.output(), &before);
     }
 
+    fn render_pixel(source: Color, destination: Color) -> super::Pixel {
+        let mut renderer = CpuRenderer::new(RenderSize::new(1, 1)).expect("valid target");
+        let mut frame = RenderFrame::new();
+        frame.push(DrawCommand::Clear(destination));
+        frame.push(DrawCommand::FillRect {
+            rect: Rect::new(0.0, 0.0, 1.0, 1.0),
+            color: source,
+        });
+        renderer
+            .render(&frame)
+            .expect("render succeeds")
+            .pixel(0, 0)
+            .expect("inside")
+    }
+
+    #[test]
+    fn transparent_source_over_transparent_destination_stays_transparent() {
+        assert_eq!(
+            render_pixel(
+                Color::new(1.0, 0.5, 0.25, 0.0),
+                Color::new(0.2, 0.4, 0.6, 0.0),
+            ),
+            super::Pixel::default()
+        );
+    }
+
+    #[test]
+    fn transparent_source_preserves_translucent_destination() {
+        let destination = Color::new(0.0, 0.0, 1.0, 0.5);
+        assert_eq!(
+            render_pixel(Color::new(1.0, 0.0, 0.0, 0.0), destination),
+            super::Pixel::from_color(destination)
+        );
+    }
+
+    #[test]
+    fn translucent_source_over_translucent_destination_has_exact_rgba() {
+        assert_eq!(
+            render_pixel(
+                Color::new(1.0, 0.0, 0.0, 0.5),
+                Color::new(0.0, 0.0, 1.0, 0.5),
+            ),
+            super::Pixel {
+                red: 170,
+                green: 0,
+                blue: 85,
+                alpha: 192,
+            }
+        );
+    }
+
+    #[test]
+    fn opaque_source_replaces_translucent_destination_color() {
+        assert_eq!(
+            render_pixel(
+                Color::new(0.25, 0.5, 0.75, 1.0),
+                Color::new(1.0, 0.0, 0.0, 0.5),
+            ),
+            super::Pixel {
+                red: 64,
+                green: 128,
+                blue: 191,
+                alpha: 255,
+            }
+        );
+    }
+
     #[test]
     fn timestamp_subtraction_is_checked() {
         let earlier = FrameTimestamp::from_nanos(10);
