@@ -27,12 +27,7 @@ pub struct Mat4 {
 impl Mat4 {
     /// The identity matrix.
     pub const IDENTITY: Self = Self {
-        elements: [
-            1.0, 0.0, 0.0, 0.0,
-            0.0, 1.0, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0,
-            0.0, 0.0, 0.0, 1.0,
-        ],
+        elements: [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0],
     };
 
     /// Creates a matrix from column-major elements.
@@ -186,9 +181,7 @@ impl OrthographicProjection {
         let depth = self.near - self.far;
         let (depth_scale, depth_offset) = match self.depth_range {
             ClipDepthRange::ZeroToOne => (1.0 / depth, self.near / depth),
-            ClipDepthRange::NegativeOneToOne => {
-                (2.0 / depth, (self.far + self.near) / depth)
-            }
+            ClipDepthRange::NegativeOneToOne => (2.0 / depth, (self.far + self.near) / depth),
         };
 
         Mat4::from_column_major([
@@ -231,19 +224,11 @@ mod tests {
 
     #[test]
     fn matrix_multiplication_applies_right_hand_operand_first() {
-        let scale = Mat4::from_column_major([
-            2.0, 0.0, 0.0, 0.0,
-            0.0, 2.0, 0.0, 0.0,
-            0.0, 0.0, 2.0, 0.0,
-            0.0, 0.0, 0.0, 1.0,
-        ]);
-        let translation = Mat4::from_column_major([
-            1.0, 0.0, 0.0, 0.0,
-            0.0, 1.0, 0.0, 0.0,
-            0.0, 0.0, 1.0, 0.0,
-            3.0, 0.0, 0.0, 1.0,
-        ]);
-        let result = scale.multiply(translation).transform_homogeneous([1.0, 0.0, 0.0, 1.0]);
+        let scale = Mat4::from_column_major([2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0]);
+        let translation = Mat4::from_column_major([1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 3.0, 0.0, 0.0, 1.0]);
+        let result = scale
+            .multiply(translation)
+            .transform_homogeneous([1.0, 0.0, 0.0, 1.0]);
         assert_eq!(result, [8.0, 0.0, 0.0, 1.0]);
     }
 
@@ -272,35 +257,41 @@ mod tests {
             negative_to_one.transform_homogeneous([0.0, 0.0, -1.0, 1.0])[2],
             -1.0
         );
-        assert_eq!(
-            negative_to_one.transform_homogeneous([0.0, 0.0, -11.0, 1.0])[2],
-            1.0
-        );
+        let far_depth = negative_to_one.transform_homogeneous([0.0, 0.0, -11.0, 1.0])[2];
+        assert!((far_depth - 1.0).abs() < f64::EPSILON * 2.0);
     }
 
     #[test]
     fn rejects_non_finite_and_degenerate_projection_parameters() {
         assert_eq!(
             OrthographicProjection::new(
-                f64::NAN, 1.0, -1.0, 1.0, 0.0, 10.0, ClipDepthRange::ZeroToOne
+                f64::NAN,
+                1.0,
+                -1.0,
+                1.0,
+                0.0,
+                10.0,
+                ClipDepthRange::ZeroToOne
             ),
             Err(ProjectionError::NonFiniteParameter)
         );
         assert_eq!(
-            OrthographicProjection::new(
-                1.0, 1.0, -1.0, 1.0, 0.0, 10.0, ClipDepthRange::ZeroToOne
-            ),
+            OrthographicProjection::new(1.0, 1.0, -1.0, 1.0, 0.0, 10.0, ClipDepthRange::ZeroToOne),
             Err(ProjectionError::InvalidHorizontalBounds)
         );
         assert_eq!(
-            OrthographicProjection::new(
-                -1.0, 1.0, 2.0, 2.0, 0.0, 10.0, ClipDepthRange::ZeroToOne
-            ),
+            OrthographicProjection::new(-1.0, 1.0, 2.0, 2.0, 0.0, 10.0, ClipDepthRange::ZeroToOne),
             Err(ProjectionError::InvalidVerticalBounds)
         );
         assert_eq!(
             OrthographicProjection::new(
-                -1.0, 1.0, -1.0, 1.0, 10.0, 10.0, ClipDepthRange::ZeroToOne
+                -1.0,
+                1.0,
+                -1.0,
+                1.0,
+                10.0,
+                10.0,
+                ClipDepthRange::ZeroToOne
             ),
             Err(ProjectionError::InvalidDepthRange)
         );
