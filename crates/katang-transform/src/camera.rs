@@ -278,10 +278,7 @@ mod tests {
     fn rejects_view_matrix_overflow() {
         let orientation =
             Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, 1.0), std::f64::consts::FRAC_PI_4);
-        let view = camera(
-            Vec3::new(f64::MAX, f64::MAX, f64::MAX),
-            orientation,
-        );
+        let view = camera(Vec3::new(f64::MAX, f64::MAX, f64::MAX), orientation);
         assert_eq!(view.matrix(), Err(CameraError::NumericalOverflow));
     }
 }
