@@ -41,7 +41,7 @@ These projection primitives are renderer-independent. Perspective projection use
 
 ## Camera view transforms
 
-The `camera` module provides a validated `CameraView` from a world-space position and orientation. It builds the inverse rigid-pose view matrix and composes it with a projection matrix as `projection * view`. Camera poses use the same right-handed, negative-Z-forward convention and column-major matrix contract as the projection module. Camera scale is intentionally excluded; use the scene graph for scaled objects.
+The `camera` module provides a validated `CameraView` from a world-space position and orientation. It builds the inverse rigid-pose view matrix and composes it with a projection matrix as `projection * view`. Camera poses use the same right-handed, negative-Z-forward convention and column-major matrix contract as the projection module. Camera scale is intentionally excluded; use the scene graph for scaled objects. `CameraView` implements `katang_interpolate::Interpolate`: positions are linearly blended and orientations use shortest-arc quaternion spherical interpolation. Finite progress is clamped to the unit interval; non-finite progress returns the starting pose. The interpolation keeps finite endpoint positions finite even when subtracting opposite extreme values would overflow.
 
 ## Scene graph
 
