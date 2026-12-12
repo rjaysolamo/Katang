@@ -53,9 +53,8 @@ impl Interpolate for CameraView {
         } else {
             0.0
         };
-        let interpolate_component = |start: f64, end: f64| {
-            start * (1.0 - progress) + end * progress
-        };
+        let interpolate_component =
+            |start: f64, end: f64| start * (1.0 - progress) + end * progress;
 
         Self {
             position: Vec3::new(
@@ -306,15 +305,14 @@ mod tests {
         let from = camera(Vec3::default(), Quaternion::IDENTITY);
         let to = camera(
             Vec3::new(10.0, 20.0, 30.0),
-            Quaternion::from_axis_angle(
-                Vec3::new(0.0, 1.0, 0.0),
-                std::f64::consts::PI,
-            ),
+            Quaternion::from_axis_angle(Vec3::new(0.0, 1.0, 0.0), std::f64::consts::PI),
         );
         let middle = CameraView::interpolate(from, to, 0.5);
 
         assert_eq!(middle.position(), Vec3::new(5.0, 10.0, 15.0));
-        let rotated = middle.orientation().rotate_vector(Vec3::new(0.0, 0.0, -1.0));
+        let rotated = middle
+            .orientation()
+            .rotate_vector(Vec3::new(0.0, 0.0, -1.0));
         assert!((rotated.x.abs() - 1.0).abs() < 1.0e-10);
         assert!(rotated.y.abs() < 1.0e-10);
         assert!(rotated.z.abs() < 1.0e-10);
