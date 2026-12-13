@@ -33,12 +33,6 @@ pub enum ConstraintError {
     DegenerateDirection,
     /// Constraint evaluation produced a non-finite position.
     NonFiniteResult,
-    /// A fixed distance is negative or non-finite.
-    InvalidDistance,
-    /// A fixed-distance target has no defined direction from its anchor.
-    DegenerateDirection,
-    /// Constraint evaluation produced a non-finite position.
-    NonFiniteResult,
 }
 
 /// A deterministic graph of same-coordinate-space position alignments.
