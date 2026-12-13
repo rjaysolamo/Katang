@@ -361,7 +361,9 @@ mod tests {
             Err(ConstraintError::InvalidDistance)
         );
         let coincident = graph.add_position(Vec3::default()).expect("position");
-        graph.set_distance(anchor, coincident, 2.0).expect("distance constraint");
+        graph
+            .set_distance(anchor, coincident, 2.0)
+            .expect("distance constraint");
         assert_eq!(graph.solve(), Err(ConstraintError::DegenerateDirection));
         assert_eq!(graph.position(coincident), Ok(Vec3::default()));
     }
