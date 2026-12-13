@@ -50,8 +50,15 @@ pub struct ConstraintGraph {
 
 #[derive(Debug, Clone, Copy)]
 enum PositionConstraint {
-    Alignment { source: PositionId, target: PositionId },
-    FixedDistance { anchor: PositionId, target: PositionId, distance: f64 },
+    Alignment {
+        source: PositionId,
+        target: PositionId,
+    },
+    FixedDistance {
+        anchor: PositionId,
+        target: PositionId,
+        distance: f64,
+    },
 }
 
 impl PositionConstraint {
@@ -140,18 +147,23 @@ impl ConstraintGraph {
         }
 
         let constraint_index = self.constraints.len();
-        self.constraints.push(PositionConstraint::Alignment { source, target });
+        self.constraints
+            .push(PositionConstraint::Alignment { source, target });
         self.writers[target.0] = Some(constraint_index);
         Ok(())
     }
-
 
     /// Adds a constraint that places `target` at a fixed distance from `anchor`.
     ///
     /// The direction is taken from the target's current position away from the
     /// anchor. A coincident pair is rejected because it has no defined direction.
     /// The distance must be finite and non-negative.
-    pub fn set_distance(&mut self, anchor: PositionId, target: PositionId, distance: f64) -> Result<(), ConstraintError> {
+    pub fn set_distance(
+        &mut self,
+        anchor: PositionId,
+        target: PositionId,
+        distance: f64,
+    ) -> Result<(), ConstraintError> {
         if anchor.0 >= self.positions.len() || target.0 >= self.positions.len() {
             return Err(ConstraintError::InvalidPosition);
         }
@@ -168,7 +180,11 @@ impl ConstraintGraph {
             return Err(ConstraintError::CapacityExceeded);
         }
         let constraint_index = self.constraints.len();
-        self.constraints.push(PositionConstraint::FixedDistance { anchor, target, distance });
+        self.constraints.push(PositionConstraint::FixedDistance {
+            anchor,
+            target,
+            distance,
+        });
         self.writers[target.0] = Some(constraint_index);
         Ok(())
     }
@@ -216,7 +232,13 @@ impl ConstraintGraph {
             let target = constraint.target();
             let position = match constraint {
                 PositionConstraint::Alignment { source, .. } => next_positions[source.0],
-                PositionConstraint::FixedDistance { anchor, distance, .. } => fixed_distance_position(next_positions[anchor.0], next_positions[target.0], distance)?,
+                PositionConstraint::FixedDistance {
+                    anchor, distance, ..
+                } => fixed_distance_position(
+                    next_positions[anchor.0],
+                    next_positions[target.0],
+                    distance,
+                )?,
             };
             next_positions[target.0] = position;
         }
@@ -225,14 +247,32 @@ impl ConstraintGraph {
     }
 }
 
-fn fixed_distance_position(anchor: Vec3, target: Vec3, distance: f64) -> Result<Vec3, ConstraintError> {
-    if distance == 0.0 { return Ok(anchor); }
-    let delta = Vec3::new(target.x - anchor.x, target.y - anchor.y, target.z - anchor.z);
+fn fixed_distance_position(
+    anchor: Vec3,
+    target: Vec3,
+    distance: f64,
+) -> Result<Vec3, ConstraintError> {
+    if distance == 0.0 {
+        return Ok(anchor);
+    }
+    let delta = Vec3::new(
+        target.x - anchor.x,
+        target.y - anchor.y,
+        target.z - anchor.z,
+    );
     validate_position(delta).map_err(|_| ConstraintError::NonFiniteResult)?;
     let length = delta.x.hypot(delta.y).hypot(delta.z);
-    if !length.is_finite() { return Err(ConstraintError::NonFiniteResult); }
-    if length <= f64::EPSILON { return Err(ConstraintError::DegenerateDirection); }
-    let position = Vec3::new(anchor.x + delta.x / length * distance, anchor.y + delta.y / length * distance, anchor.z + delta.z / length * distance);
+    if !length.is_finite() {
+        return Err(ConstraintError::NonFiniteResult);
+    }
+    if length <= f64::EPSILON {
+        return Err(ConstraintError::DegenerateDirection);
+    }
+    let position = Vec3::new(
+        anchor.x + delta.x / length * distance,
+        anchor.y + delta.y / length * distance,
+        anchor.z + delta.z / length * distance,
+    );
     validate_position(position).map_err(|_| ConstraintError::NonFiniteResult)?;
     Ok(position)
 }
@@ -292,9 +332,15 @@ mod tests {
     #[test]
     fn places_target_at_fixed_distance_from_anchor() {
         let mut graph = ConstraintGraph::new();
-        let anchor = graph.add_position(Vec3::new(1.0, 2.0, 3.0)).expect("position");
-        let target = graph.add_position(Vec3::new(4.0, 2.0, 3.0)).expect("position");
-        graph.set_distance(anchor, target, 5.0).expect("distance constraint");
+        let anchor = graph
+            .add_position(Vec3::new(1.0, 2.0, 3.0))
+            .expect("position");
+        let target = graph
+            .add_position(Vec3::new(4.0, 2.0, 3.0))
+            .expect("position");
+        graph
+            .set_distance(anchor, target, 5.0)
+            .expect("distance constraint");
         graph.solve().expect("valid constraint");
         assert_eq!(graph.position(target), Ok(Vec3::new(6.0, 2.0, 3.0)));
     }
@@ -303,9 +349,17 @@ mod tests {
     fn rejects_invalid_fixed_distances_and_degenerate_directions() {
         let mut graph = ConstraintGraph::new();
         let anchor = graph.add_position(Vec3::default()).expect("position");
-        let target = graph.add_position(Vec3::new(1.0, 0.0, 0.0)).expect("position");
-        assert_eq!(graph.set_distance(anchor, target, f64::NAN), Err(ConstraintError::InvalidDistance));
-        assert_eq!(graph.set_distance(anchor, target, -1.0), Err(ConstraintError::InvalidDistance));
+        let target = graph
+            .add_position(Vec3::new(1.0, 0.0, 0.0))
+            .expect("position");
+        assert_eq!(
+            graph.set_distance(anchor, target, f64::NAN),
+            Err(ConstraintError::InvalidDistance)
+        );
+        assert_eq!(
+            graph.set_distance(anchor, target, -1.0),
+            Err(ConstraintError::InvalidDistance)
+        );
         let coincident = graph.add_position(Vec3::default()).expect("position");
         graph.set_distance(anchor, coincident, 2.0).expect("distance constraint");
         assert_eq!(graph.solve(), Err(ConstraintError::DegenerateDirection));
@@ -315,10 +369,16 @@ mod tests {
     #[test]
     fn fixed_distance_constraints_follow_anchor_dependencies() {
         let mut graph = ConstraintGraph::new();
-        let source = graph.add_position(Vec3::new(2.0, 0.0, 0.0)).expect("position");
+        let source = graph
+            .add_position(Vec3::new(2.0, 0.0, 0.0))
+            .expect("position");
         let anchor = graph.add_position(Vec3::default()).expect("position");
-        let target = graph.add_position(Vec3::new(0.0, 3.0, 0.0)).expect("position");
-        graph.set_distance(anchor, target, 4.0).expect("distance constraint");
+        let target = graph
+            .add_position(Vec3::new(2.0, 3.0, 0.0))
+            .expect("position");
+        graph
+            .set_distance(anchor, target, 4.0)
+            .expect("distance constraint");
         graph.align(source, anchor).expect("alignment");
         graph.solve().expect("acyclic graph");
         assert_eq!(graph.position(anchor), Ok(Vec3::new(2.0, 0.0, 0.0)));
