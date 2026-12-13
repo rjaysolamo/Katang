@@ -89,11 +89,7 @@ impl ConstraintGraph {
     }
 
     /// Replaces a position's current value.
-    pub fn set_position(
-        &mut self,
-        id: PositionId,
-        position: Vec3,
-    ) -> Result<(), ConstraintError> {
+    pub fn set_position(&mut self, id: PositionId, position: Vec3) -> Result<(), ConstraintError> {
         validate_position(position)?;
         let value = self
             .positions
@@ -108,11 +104,7 @@ impl ConstraintGraph {
     /// Both positions must use the same coordinate space. Each target may
     /// have only one writer. Constraints can be added in any order; evaluation
     /// resolves producer dependencies when solve is called.
-    pub fn align(
-        &mut self,
-        source: PositionId,
-        target: PositionId,
-    ) -> Result<(), ConstraintError> {
+    pub fn align(&mut self, source: PositionId, target: PositionId) -> Result<(), ConstraintError> {
         if source.0 >= self.positions.len() || target.0 >= self.positions.len() {
             return Err(ConstraintError::InvalidPosition);
         }
@@ -195,7 +187,9 @@ mod tests {
     #[test]
     fn resolves_chained_constraints_independent_of_insertion_order() {
         let mut graph = ConstraintGraph::new();
-        let source = graph.add_position(Vec3::new(1.0, 2.0, 3.0)).expect("position");
+        let source = graph
+            .add_position(Vec3::new(1.0, 2.0, 3.0))
+            .expect("position");
         let middle = graph.add_position(Vec3::default()).expect("position");
         let target = graph.add_position(Vec3::default()).expect("position");
 
@@ -212,11 +206,15 @@ mod tests {
         let mut graph = ConstraintGraph::new();
         let first_source = graph.add_position(Vec3::new(1.0, 0.0, 0.0)).expect("position");
         let first_target = graph.add_position(Vec3::default()).expect("position");
-        let second_source = graph.add_position(Vec3::new(2.0, 0.0, 0.0)).expect("position");
+        let second_source = graph
+            .add_position(Vec3::new(2.0, 0.0, 0.0))
+            .expect("position");
         let second_target = graph.add_position(Vec3::default()).expect("position");
 
         graph.align(first_source, first_target).expect("alignment");
-        graph.align(second_source, second_target).expect("alignment");
+        graph
+            .align(second_source, second_target)
+            .expect("alignment");
         graph.solve().expect("acyclic graph");
 
         assert_eq!(graph.position(first_target), Ok(Vec3::new(1.0, 0.0, 0.0)));
@@ -240,8 +238,12 @@ mod tests {
     #[test]
     fn detects_cycles_without_mutating_positions() {
         let mut graph = ConstraintGraph::new();
-        let first = graph.add_position(Vec3::new(1.0, 0.0, 0.0)).expect("position");
-        let second = graph.add_position(Vec3::new(2.0, 0.0, 0.0)).expect("position");
+        let first = graph
+            .add_position(Vec3::new(1.0, 0.0, 0.0))
+            .expect("position");
+        let second = graph
+            .add_position(Vec3::new(2.0, 0.0, 0.0))
+            .expect("position");
 
         graph.align(first, second).expect("first alignment");
         graph.align(second, first).expect("second alignment");
@@ -274,7 +276,9 @@ mod tests {
     fn enforces_position_and_constraint_limits() {
         let mut positions = ConstraintGraph::new();
         for _ in 0..MAX_POSITIONS {
-            positions.add_position(Vec3::default()).expect("within limit");
+            positions
+                .add_position(Vec3::default())
+                .expect("within limit");
         }
         assert_eq!(
             positions.add_position(Vec3::default()),
