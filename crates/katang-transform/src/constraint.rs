@@ -37,10 +37,12 @@ pub enum ConstraintError {
 
 /// A deterministic graph of same-coordinate-space position alignments.
 ///
-/// Each constraint copies one source position into one target position.
-/// Constraints are evaluated in dependency order, with insertion order as
-/// the stable tie-break among otherwise-ready constraints. A solve is atomic:
-/// cycles are detected before any graph positions are changed.
+/// Each constraint writes one target position from its source or anchor.
+/// All positions use the graph's shared coordinate space; fixed distances use
+/// Euclidean units in that space. Constraints are evaluated in dependency
+/// order, with insertion order as the stable tie-break among otherwise-ready
+/// constraints. A solve is atomic: any cycle or evaluation error leaves every
+/// stored position unchanged.
 #[derive(Debug, Clone, Default)]
 pub struct ConstraintGraph {
     positions: Vec<Vec3>,
@@ -155,9 +157,11 @@ impl ConstraintGraph {
 
     /// Adds a constraint that places `target` at a fixed distance from `anchor`.
     ///
-    /// The direction is taken from the target's current position away from the
-    /// anchor. A coincident pair is rejected because it has no defined direction.
-    /// The distance must be finite and non-negative.
+    /// The direction is sampled from the target's current position away from
+    /// the anchor when the constraint is evaluated, after its dependencies.
+    /// Distance is Euclidean in the graph's shared coordinate space. A
+    /// coincident pair is rejected because it has no defined direction. The
+    /// distance must be finite and non-negative.
     pub fn set_distance(
         &mut self,
         anchor: PositionId,
@@ -385,6 +389,51 @@ mod tests {
         graph.solve().expect("acyclic graph");
         assert_eq!(graph.position(anchor), Ok(Vec3::new(2.0, 0.0, 0.0)));
         assert_eq!(graph.position(target), Ok(Vec3::new(2.0, 4.0, 0.0)));
+    }
+
+    #[test]
+    fn repeated_solves_are_deterministic_and_idempotent() {
+        let mut graph = ConstraintGraph::new();
+        let anchor = graph
+            .add_position(Vec3::new(1.0, 2.0, 3.0))
+            .expect("position");
+        let target = graph
+            .add_position(Vec3::new(4.0, 2.0, 3.0))
+            .expect("position");
+        graph
+            .set_distance(anchor, target, 5.0)
+            .expect("distance constraint");
+
+        graph.solve().expect("first solve");
+        let first_result = graph.position(target);
+        graph.solve().expect("second solve");
+
+        assert_eq!(first_result, Ok(Vec3::new(6.0, 2.0, 3.0)));
+        assert_eq!(graph.position(target), first_result);
+    }
+
+    #[test]
+    fn evaluation_failure_does_not_commit_partial_positions() {
+        let mut graph = ConstraintGraph::new();
+        let source = graph
+            .add_position(Vec3::new(3.0, 0.0, 0.0))
+            .expect("position");
+        let aligned = graph.add_position(Vec3::default()).expect("position");
+        let anchor = graph
+            .add_position(Vec3::new(-f64::MAX, 0.0, 0.0))
+            .expect("position");
+        let target = graph
+            .add_position(Vec3::new(f64::MAX, 0.0, 0.0))
+            .expect("position");
+
+        graph.align(source, aligned).expect("alignment");
+        graph
+            .set_distance(anchor, target, 1.0)
+            .expect("distance constraint");
+
+        assert_eq!(graph.solve(), Err(ConstraintError::NonFiniteResult));
+        assert_eq!(graph.position(aligned), Ok(Vec3::default()));
+        assert_eq!(graph.position(target), Ok(Vec3::new(f64::MAX, 0.0, 0.0)));
     }
 
     #[test]
