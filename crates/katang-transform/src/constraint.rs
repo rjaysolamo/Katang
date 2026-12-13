@@ -204,7 +204,9 @@ mod tests {
     #[test]
     fn preserves_insertion_order_for_independent_constraints() {
         let mut graph = ConstraintGraph::new();
-        let first_source = graph.add_position(Vec3::new(1.0, 0.0, 0.0)).expect("position");
+        let first_source = graph
+            .add_position(Vec3::new(1.0, 0.0, 0.0))
+            .expect("position");
         let first_target = graph.add_position(Vec3::default()).expect("position");
         let second_source = graph
             .add_position(Vec3::new(2.0, 0.0, 0.0))
