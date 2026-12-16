@@ -1,4 +1,4 @@
-![KATANG project preview](https://github.com/user-attachments/assets/24cd9a15-86c7-4ed7-97ce-59949f9eaf19)
+https://github.com/user-attachments/assets/24cd9a15-86c7-4ed7-97ce-59949f9eaf19
 
 # KATANG
 
