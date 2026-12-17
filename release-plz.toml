@@ -1,8 +1,6 @@
 [workspace]
-# Release only when a release-plz PR is merged.
+# Publish only after the corresponding release-plz PR is merged.
 release_always = false
-# Feature commits advance the minor version while the workspace is pre-1.0.
-features_always_increment_minor = true
 git_release_enable = false
 git_tag_enable = true
 changelog_update = true
