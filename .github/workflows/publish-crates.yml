@@ -7,10 +7,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: crates-io-publish-main
-  cancel-in-progress: false
-
 env:
   CARGO_TERM_COLOR: always
 
@@ -19,45 +15,54 @@ jobs:
     name: Run full repository CI
     uses: ./.github/workflows/ci.yml
 
-  publish:
-    name: Version and publish workspace crates
+  release:
+    name: Publish eligible workspace crates
     needs: ci
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      pull-requests: read
       id-token: write
     steps:
-      - name: Check out latest main
+      - name: Check out repository
         uses: actions/checkout@v7
         with:
-          ref: main
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Cache Cargo
-        uses: Swatinem/rust-cache@v2
-
-      - name: Install release-plz
-        run: cargo install release-plz --locked
-
-      - name: Calculate crate versions and changelogs
-        run: release-plz update
-
-      - name: Commit generated release metadata
-        run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "chore(release): update crate versions"
-            git push origin HEAD:main
-          else
-            echo "No crate version or changelog updates are required."
-          fi
-
-      - name: Publish eligible crate versions to crates.io
+      - name: Publish unpublished crate versions
+        uses: release-plz/action@v0.5
+        with:
+          command: release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: release-plz release --git-token "$GITHUB_TOKEN" --forge github
+
+  release-pr:
+    name: Prepare next crate releases
+    needs: ci
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: release-plz-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Create or update release pull request
+        uses: release-plz/action@v0.5
+        with:
+          command: release-pr
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
