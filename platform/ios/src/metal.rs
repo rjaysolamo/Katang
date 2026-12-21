@@ -179,7 +179,7 @@ fn valid_rect(rect: Rect) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{prepare_frame, MetalPrepareError, MetalRectVertices, PreparedCommand};
+    use super::{MetalPrepareError, MetalRectVertices, PreparedCommand, prepare_frame};
     use katang_render::{DrawCommand, Pixel, Rect, RenderFrame, RenderSize};
     use katang_visual::Color;
 
