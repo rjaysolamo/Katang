@@ -20,6 +20,10 @@ Commands:
   example           Run the typed tween example
   scheduler-example Run the multi-animation scheduler example
   spring-example    Run the analytical spring example
+  render-example    Run the CPU renderer example
+  runtime-example   Run the host-driven runtime example
+  wasm-check        Build the WebAssembly adapter for wasm32-unknown-unknown
+  bench             Run the scheduler, CPU renderer, and tween benchmarks
   help              Show this help
 
 Examples:
@@ -27,6 +31,10 @@ Examples:
   ./tools/katang.sh example
   ./tools/katang.sh scheduler-example
   ./tools/katang.sh spring-example
+  ./tools/katang.sh render-example
+  ./tools/katang.sh runtime-example
+  ./tools/katang.sh wasm-check
+  ./tools/katang.sh bench
 USAGE
 }
 
@@ -78,6 +86,15 @@ case "$command" in
         ;;
     runtime-example)
         cargo run -p katang-runtime --example host_driven_animation
+        ;;
+    wasm-check)
+        rustup target add wasm32-unknown-unknown
+        cargo build -p katang-wasm --target wasm32-unknown-unknown --release
+        ;;
+    bench)
+        cargo bench -p katang-scheduler --bench tick
+        cargo bench -p katang-render --bench cpu
+        cargo bench -p katang-tween --bench sampling
         ;;
     help|-h|--help)
         usage
