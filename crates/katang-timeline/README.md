@@ -28,3 +28,6 @@ See the [API documentation](https://docs.rs/katang-timeline) for the current tim
 ## License
 
 MIT OR Apache-2.0.
+
+
+When `play` computes an entry's absolute start time, the result must remain finite. Entries whose finite start timestamp plus offset overflows are reset and skipped for that play call; other entries still start normally.

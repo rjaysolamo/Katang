@@ -68,7 +68,12 @@ impl Timeline {
         }
         self.started_at_ms = Some(now_ms);
         for entry in &mut self.entries {
-            entry.animation.play(now_ms + entry.offset_ms);
+            let entry_start_ms = now_ms + entry.offset_ms;
+            if entry_start_ms.is_finite() {
+                entry.animation.play(entry_start_ms);
+            } else {
+                entry.animation.reset();
+            }
         }
     }
 
@@ -115,5 +120,19 @@ mod tests {
         assert_eq!(first.len(), 2);
         assert!((first[0].1.progress - 0.5).abs() < f64::EPSILON);
         assert_eq!(first[1].1.progress, 0.0);
+    }
+
+    #[test]
+    fn overflowing_entry_start_is_skipped_without_blocking_valid_entries() {
+        let mut timeline = Timeline::new();
+        timeline.add(f64::MAX, Animation::new(AnimationConfig::new(100.0)));
+        timeline.add(0.0, Animation::new(AnimationConfig::new(100.0)));
+
+        timeline.play(f64::MAX);
+
+        let frames = timeline.tick(f64::MAX);
+        assert_eq!(frames.len(), 1);
+        assert_eq!(frames[0].0, 1);
+        assert_eq!(frames[0].1.progress, 0.0);
     }
 }
