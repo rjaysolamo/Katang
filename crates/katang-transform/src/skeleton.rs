@@ -120,7 +120,8 @@ impl Skeleton {
     ///
     /// The bind transform is retained separately from the mutable pose.
     /// Invalid names, duplicate names, invalid parents, and non-finite
-    /// transforms are rejected before the hierarchy is changed.
+    /// transforms are rejected before the hierarchy is changed. Rotation
+    /// quaternions must be non-zero and are normalized on insertion.
     pub fn add_joint(
         &mut self,
         name: impl Into<String>,
@@ -295,7 +296,10 @@ mod tests {
             vec![root, hand, finger]
         );
         assert_eq!(
-            skeleton.world_transform(finger).expect("finger world").translation,
+            skeleton
+                .world_transform(finger)
+                .expect("finger world")
+                .translation,
             Vec3::new(6.0, 0.0, 0.0)
         );
     }
@@ -331,7 +335,12 @@ mod tests {
                 "zero-rotation",
                 None,
                 Transform3D {
-                    rotation: Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+                    rotation: Quaternion {
+                        x: 0.0,
+                        y: 0.0,
+                        z: 0.0,
+                        w: 0.0,
+                    },
                     ..Transform3D::IDENTITY
                 }
             ),
@@ -384,22 +393,38 @@ mod tests {
                 "joint",
                 None,
                 Transform3D {
-                    rotation: Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 2.0 },
+                    rotation: Quaternion {
+                        x: 0.0,
+                        y: 0.0,
+                        z: 0.0,
+                        w: 2.0,
+                    },
                     ..Transform3D::IDENTITY
                 },
             )
             .expect("valid rotation");
-        assert_eq!(skeleton.bind_transform(joint).expect("bind").rotation, Quaternion::IDENTITY);
+        assert_eq!(
+            skeleton.bind_transform(joint).expect("bind").rotation,
+            Quaternion::IDENTITY
+        );
         skeleton
             .set_local_pose(
                 joint,
                 Transform3D {
-                    rotation: Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 4.0 },
+                    rotation: Quaternion {
+                        x: 0.0,
+                        y: 0.0,
+                        z: 0.0,
+                        w: 4.0,
+                    },
                     ..Transform3D::IDENTITY
                 },
             )
             .expect("pose");
-        assert_eq!(skeleton.local_pose(joint).expect("local").rotation, Quaternion::IDENTITY);
+        assert_eq!(
+            skeleton.local_pose(joint).expect("local").rotation,
+            Quaternion::IDENTITY
+        );
     }
 
     #[test]
@@ -447,6 +472,8 @@ mod tests {
             .expect("planar joint");
         let world = skeleton.world_transform(joint).expect("world");
         assert_eq!(world.translation, Vec3::new(1.0, 2.0, 0.0));
-        assert!((world.rotation.z - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
+        assert!(
+            (world.rotation.z - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12
+        );
     }
 }
