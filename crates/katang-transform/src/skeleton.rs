@@ -311,7 +311,7 @@ mod tests {
             skeleton.add_joint("  ", None, Transform3D::IDENTITY),
             Err(SkeletonError::EmptyName)
         );
-        let root = skeleton
+        let _root = skeleton
             .add_joint("root", None, Transform3D::IDENTITY)
             .expect("root");
         assert_eq!(
