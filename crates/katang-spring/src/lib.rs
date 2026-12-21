@@ -121,6 +121,8 @@ pub enum SpringError {
     NonFiniteValue,
     /// A timestamp was non-finite or moved backwards.
     InvalidTimestamp,
+    /// Spring arithmetic produced a non-finite intermediate or sample.
+    NumericalOverflow,
 }
 
 /// Physical parameters for a damped spring.
@@ -147,7 +149,10 @@ impl SpringConfig {
         }
         let omega = (stiffness / mass).sqrt();
         let damping_ratio = (damping / mass) / (2.0 * omega);
-        if !omega.is_finite() || !damping_ratio.is_finite() {
+        if !omega.is_finite()
+            || !damping_ratio.is_finite()
+            || damping_ratio > f64::MAX.sqrt()
+        {
             return Err(SpringError::InvalidConfig);
         }
         Ok(Self {
@@ -293,7 +298,9 @@ impl<T: SpringValue> Spring<T> {
             if !now_ms.is_finite() || now_ms < previous_ms {
                 return Err(SpringError::InvalidTimestamp);
             }
-            self.advance(now_ms);
+            if !self.advance(now_ms)? {
+                return Err(SpringError::InvalidTimestamp);
+            }
         }
         self.target = target;
         if self.state == AnimationState::Completed {
@@ -318,7 +325,9 @@ impl<T: SpringValue> Spring<T> {
 
     /// Samples and pauses the spring.
     pub fn pause(&mut self, now_ms: f64) {
-        if self.state != AnimationState::Running || !self.advance(now_ms) {
+        if self.state != AnimationState::Running
+            || !matches!(self.advance(now_ms), Ok(true))
+        {
             return;
         }
         if self.state != AnimationState::Running {
@@ -353,7 +362,7 @@ impl<T: SpringValue> Spring<T> {
 
     /// Advances the spring and returns its current sample.
     pub fn tick(&mut self, now_ms: f64) -> Option<SpringFrame<T>> {
-        if !self.advance(now_ms) {
+        if !matches!(self.advance(now_ms), Ok(true)) {
             return None;
         }
         Some(SpringFrame {
@@ -363,23 +372,22 @@ impl<T: SpringValue> Spring<T> {
         })
     }
 
-    fn advance(&mut self, now_ms: f64) -> bool {
+    fn advance(&mut self, now_ms: f64) -> Result<bool, SpringError> {
         if self.state != AnimationState::Running || !now_ms.is_finite() {
-            return false;
+            return Ok(false);
         }
         let Some(previous_ms) = self.last_tick_ms else {
-            return false;
+            return Err(SpringError::InvalidTimestamp);
         };
         if now_ms < previous_ms {
-            return false;
+            return Ok(false);
         }
         let dt = (now_ms - previous_ms) / 1000.0;
         if !dt.is_finite() {
-            return false;
+            return Err(SpringError::NumericalOverflow);
         }
-        self.last_tick_ms = Some(now_ms);
         if dt == 0.0 {
-            return true;
+            return Ok(true);
         }
 
         let displacement = self.position.sub(self.target);
@@ -387,18 +395,32 @@ impl<T: SpringValue> Spring<T> {
         let zeta = (self.config.damping / self.config.mass) / (2.0 * omega);
         let (next_displacement, next_velocity) =
             solve_damped(displacement, self.velocity, omega, zeta, dt);
-        self.position = self.target.add(next_displacement);
+        let next_position = self.target.add(next_displacement);
+        if !next_displacement.is_finite()
+            || !next_velocity.is_finite()
+            || !next_position.is_finite()
+        {
+            return Err(SpringError::NumericalOverflow);
+        }
+
+        let remaining = next_position.sub(self.target).magnitude();
+        let speed = next_velocity.magnitude();
+        if !remaining.is_finite() || !speed.is_finite() {
+            return Err(SpringError::NumericalOverflow);
+        }
+
+        // Commit state only after every computed component has been validated.
+        self.last_tick_ms = Some(now_ms);
+        self.position = next_position;
         self.velocity = next_velocity;
 
-        if self.position.sub(self.target).magnitude() <= self.config.rest_delta
-            && self.velocity.magnitude() <= self.config.rest_speed
-        {
+        if remaining <= self.config.rest_delta && speed <= self.config.rest_speed {
             self.position = self.target;
             self.velocity = self.velocity.scale(0.0);
             self.state = AnimationState::Completed;
             self.last_tick_ms = None;
         }
-        true
+        Ok(true)
     }
 }
 
@@ -472,6 +494,42 @@ mod tests {
 
     fn config(damping: f64) -> SpringConfig {
         SpringConfig::new(1.0, 100.0, damping).expect("valid config")
+    }
+
+    #[test]
+    fn rejects_damping_ratio_that_overflows_the_closed_form_solver() {
+        assert_eq!(
+            SpringConfig::new(1.0, 1.0, 1.0e200),
+            Err(SpringError::InvalidConfig)
+        );
+    }
+
+    #[test]
+    fn numerical_overflow_does_not_mutate_running_spring_state() {
+        let mut spring =
+            Spring::new(f64::MAX, -f64::MAX, config(20.0)).expect("finite endpoints");
+        spring.play(0.0);
+
+        assert_eq!(spring.tick(100.0), None);
+        assert_eq!(spring.value(), f64::MAX);
+        assert_eq!(spring.velocity(), 0.0);
+        assert_eq!(spring.state(), AnimationState::Running);
+    }
+
+    #[test]
+    fn retargeting_propagates_numerical_overflow_without_mutation() {
+        let mut spring =
+            Spring::new(f64::MAX, -f64::MAX, config(20.0)).expect("finite endpoints");
+        spring.play(0.0);
+
+        assert_eq!(
+            spring.set_target(0.0, 100.0),
+            Err(SpringError::NumericalOverflow)
+        );
+        assert_eq!(spring.target(), -f64::MAX);
+        assert_eq!(spring.value(), f64::MAX);
+        assert_eq!(spring.velocity(), 0.0);
+        assert_eq!(spring.state(), AnimationState::Running);
     }
 
     #[test]
