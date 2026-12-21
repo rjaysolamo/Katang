@@ -15,6 +15,9 @@ pub mod projection;
 /// Hierarchical scene graph primitives.
 pub mod scene;
 
+/// Named skeletal joints and deterministic pose evaluation.
+pub mod skeleton;
+
 /// A three-dimensional vector.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Vec3 {
