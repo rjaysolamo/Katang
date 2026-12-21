@@ -12,6 +12,8 @@
 //! rotation around Z, and unit Z scale); all values remain in engine units.
 
 use std::collections::HashMap;
+use std::hash::{Hash, Hasher};
+use std::sync::Arc;
 
 use crate::Transform3D;
 use crate::scene::{NodeId, SceneGraph, SceneGraphError};
@@ -20,8 +22,26 @@ use crate::scene::{NodeId, SceneGraph, SceneGraphError};
 ///
 /// IDs are allocated by the owning skeleton and are not interchangeable
 /// between skeleton instances.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct JointId(NodeId);
+#[derive(Debug, Clone)]
+pub struct JointId {
+    owner: Arc<()>,
+    node: NodeId,
+}
+
+impl PartialEq for JointId {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.owner, &other.owner) && self.node == other.node
+    }
+}
+
+impl Eq for JointId {}
+
+impl Hash for JointId {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        (Arc::as_ptr(&self.owner) as usize).hash(state);
+        self.node.hash(state);
+    }
+}
 
 /// Errors returned by skeletal hierarchy and pose operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,6 +86,7 @@ impl std::error::Error for SkeletonError {}
 /// its hierarchy; it does not load assets or allocate renderer resources.
 #[derive(Debug, Default)]
 pub struct Skeleton {
+    identity: Arc<()>,
     graph: SceneGraph,
     names_by_id: HashMap<JointId, String>,
     ids_by_name: HashMap<String, JointId>,
@@ -116,6 +137,10 @@ impl Skeleton {
         self.names_by_id.len()
     }
 
+    fn contains_joint(&self, joint: &JointId) -> bool {
+        Arc::ptr_eq(&self.identity, &joint.owner) && self.names_by_id.contains_key(joint)
+    }
+
     /// Adds a joint with a local bind transform and optional parent.
     ///
     /// The bind transform is retained separately from the mutable pose.
@@ -125,7 +150,7 @@ impl Skeleton {
     pub fn add_joint(
         &mut self,
         name: impl Into<String>,
-        parent: Option<JointId>,
+        parent: Option<&JointId>,
         bind_transform: Transform3D,
     ) -> Result<JointId, SkeletonError> {
         let name = name.into();
@@ -137,22 +162,25 @@ impl Skeleton {
         }
         let bind_transform = validated_transform(bind_transform)?;
         if let Some(parent_id) = parent {
-            if !self.names_by_id.contains_key(&parent_id) {
+            if !self.contains_joint(parent_id) {
                 return Err(SkeletonError::InvalidJoint);
             }
         }
 
         let node_id = self.graph.add_node(bind_transform);
         if let Some(parent_id) = parent {
-            if let Err(error) = self.graph.set_parent(node_id, Some(parent_id.0)) {
+            if let Err(error) = self.graph.set_parent(node_id, Some(parent_id.node)) {
                 let _ = self.graph.remove_subtree(node_id);
                 return Err(SkeletonError::Graph(error));
             }
         }
 
-        let joint_id = JointId(node_id);
-        let _ = self.names_by_id.insert(joint_id, name.clone());
-        let _ = self.ids_by_name.insert(name, joint_id);
+        let joint_id = JointId {
+            owner: Arc::clone(&self.identity),
+            node: node_id,
+        };
+        let _ = self.names_by_id.insert(joint_id.clone(), name.clone());
+        let _ = self.ids_by_name.insert(name, joint_id.clone());
         let _ = self.bind_transforms.insert(joint_id, bind_transform);
         Ok(joint_id)
     }
@@ -160,25 +188,28 @@ impl Skeleton {
     /// Looks up a joint by its exact, case-sensitive name.
     #[must_use]
     pub fn joint_id(&self, name: &str) -> Option<JointId> {
-        self.ids_by_name.get(name).copied()
+        self.ids_by_name.get(name).cloned()
     }
 
     /// Returns a joint's name.
-    pub fn joint_name(&self, joint: JointId) -> Result<&str, SkeletonError> {
+    pub fn joint_name(&self, joint: &JointId) -> Result<&str, SkeletonError> {
         self.names_by_id
-            .get(&joint)
+             .get(joint)
             .map(String::as_str)
             .ok_or(SkeletonError::InvalidJoint)
     }
 
     /// Returns the joint's parent, or None for a root joint.
-    pub fn parent(&self, joint: JointId) -> Result<Option<JointId>, SkeletonError> {
-        if !self.names_by_id.contains_key(&joint) {
+    pub fn parent(&self, joint: &JointId) -> Result<Option<JointId>, SkeletonError> {
+        if !self.contains_joint(joint) {
             return Err(SkeletonError::InvalidJoint);
         }
         self.graph
-            .parent(joint.0)
-            .map(|parent| parent.map(JointId))
+            .parent(joint.node)
+            .map(|parent| parent.map(|node| JointId {
+                owner: Arc::clone(&self.identity),
+                node,
+            }))
             .map_err(SkeletonError::Graph)
     }
 
@@ -187,41 +218,41 @@ impl Skeleton {
     /// A cycle or invalid joint leaves the hierarchy unchanged.
     pub fn set_parent(
         &mut self,
-        joint: JointId,
-        parent: Option<JointId>,
+        joint: &JointId,
+        parent: Option<&JointId>,
     ) -> Result<(), SkeletonError> {
-        if !self.names_by_id.contains_key(&joint)
-            || parent.is_some_and(|parent_id| !self.names_by_id.contains_key(&parent_id))
+        if !self.contains_joint(joint)
+            || parent.is_some_and(|parent_id| !self.contains_joint(parent_id))
         {
             return Err(SkeletonError::InvalidJoint);
         }
         self.graph
-            .set_parent(joint.0, parent.map(|parent_id| parent_id.0))
+            .set_parent(joint.node, parent.map(|parent_id| parent_id.node))
             .map_err(SkeletonError::Graph)
     }
 
     /// Returns the joint's original local bind transform.
-    pub fn bind_transform(&self, joint: JointId) -> Result<Transform3D, SkeletonError> {
+    pub fn bind_transform(&self, joint: &JointId) -> Result<Transform3D, SkeletonError> {
         self.bind_transforms
-            .get(&joint)
+            .get(joint)
             .copied()
             .ok_or(SkeletonError::InvalidJoint)
     }
 
     /// Returns the joint's current local pose transform.
-    pub fn local_pose(&self, joint: JointId) -> Result<Transform3D, SkeletonError> {
+    pub fn local_pose(&self, joint: &JointId) -> Result<Transform3D, SkeletonError> {
         if !self.names_by_id.contains_key(&joint) {
             return Err(SkeletonError::InvalidJoint);
         }
         self.graph
-            .local_transform(joint.0)
+            .local_transform(joint.node)
             .map_err(SkeletonError::Graph)
     }
 
     /// Replaces a joint's current local pose without changing its bind pose.
     pub fn set_local_pose(
         &mut self,
-        joint: JointId,
+        joint: &JointId,
         transform: Transform3D,
     ) -> Result<(), SkeletonError> {
         if !self.names_by_id.contains_key(&joint) {
@@ -229,23 +260,23 @@ impl Skeleton {
         }
         let transform = validated_transform(transform)?;
         self.graph
-            .set_local_transform(joint.0, transform)
+            .set_local_transform(joint.node, transform)
             .map_err(SkeletonError::Graph)
     }
 
     /// Restores one joint's local pose to its original bind transform.
-    pub fn reset_joint(&mut self, joint: JointId) -> Result<(), SkeletonError> {
+    pub fn reset_joint(&mut self, joint: &JointId) -> Result<(), SkeletonError> {
         let bind = self.bind_transform(joint)?;
         self.set_local_pose(joint, bind)
     }
 
     /// Calculates one joint's world transform from root to leaf.
-    pub fn world_transform(&self, joint: JointId) -> Result<Transform3D, SkeletonError> {
+    pub fn world_transform(&self, joint: &JointId) -> Result<Transform3D, SkeletonError> {
         if !self.names_by_id.contains_key(&joint) {
             return Err(SkeletonError::InvalidJoint);
         }
         self.graph
-            .world_transform(joint.0)
+            .world_transform(joint.node)
             .map_err(SkeletonError::Graph)
     }
 
@@ -260,7 +291,15 @@ impl Skeleton {
         }
         Ok(worlds
             .into_iter()
-            .map(|(node_id, transform)| (JointId(node_id), transform))
+            .map(|(node, transform)| {
+                (
+                    JointId {
+                        owner: Arc::clone(&self.identity),
+                        node,
+                    },
+                    transform,
+                )
+            })
             .collect())
     }
 }
