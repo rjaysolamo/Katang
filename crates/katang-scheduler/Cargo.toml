@@ -17,11 +17,11 @@ name = "tick"
 harness = false
 
 [dependencies]
-katang-core = { path = "../katang-core", version = "0.1.2" }
+katang-core = { path = "../katang-core", version = "0.1.3" }
 
 [dev-dependencies]
-katang-tween = { path = "../katang-tween", version = "0.1.2" }
-katang-easing = { path = "../katang-easing", version = "0.1.2" }
+katang-tween = { path = "../katang-tween", version = "0.1.3" }
+katang-easing = { path = "../katang-easing", version = "0.1.3" }
 
 [lints]
 workspace = true
