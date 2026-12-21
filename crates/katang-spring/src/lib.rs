@@ -510,8 +510,7 @@ mod tests {
 
     #[test]
     fn numerical_overflow_does_not_mutate_running_spring_state() {
-        let mut spring =
-            Spring::new(f64::MAX, -f64::MAX, config(20.0)).expect("finite endpoints");
+        let mut spring = Spring::new(f64::MAX, -f64::MAX, config(20.0)).expect("finite endpoints");
         spring.play(0.0);
 
         assert_eq!(spring.tick(100.0), None);
