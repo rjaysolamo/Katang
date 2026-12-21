@@ -546,7 +546,9 @@ mod tests {
             translation: Vec3::new(f64::MAX, 0.0, 0.0),
             ..Transform3D::IDENTITY
         });
-        graph.set_parent(child, Some(root)).expect("valid hierarchy");
+        graph
+            .set_parent(child, Some(root))
+            .expect("valid hierarchy");
 
         assert_eq!(
             graph.world_transform(child),
