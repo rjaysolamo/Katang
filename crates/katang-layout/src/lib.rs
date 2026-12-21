@@ -389,19 +389,11 @@ fn from_axes(main: f64, cross: f64, row: bool) -> Size {
 }
 
 fn axis(size: Size, row: bool) -> f64 {
-    if row {
-        size.width
-    } else {
-        size.height
-    }
+    if row { size.width } else { size.height }
 }
 
 fn cross_axis(size: Size, row: bool) -> f64 {
-    if row {
-        size.height
-    } else {
-        size.width
-    }
+    if row { size.height } else { size.width }
 }
 
 #[cfg(test)]
