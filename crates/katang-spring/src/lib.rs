@@ -149,10 +149,7 @@ impl SpringConfig {
         }
         let omega = (stiffness / mass).sqrt();
         let damping_ratio = (damping / mass) / (2.0 * omega);
-        if !omega.is_finite()
-            || !damping_ratio.is_finite()
-            || damping_ratio > f64::MAX.sqrt()
-        {
+        if !omega.is_finite() || !damping_ratio.is_finite() || damping_ratio > f64::MAX.sqrt() {
             return Err(SpringError::InvalidConfig);
         }
         Ok(Self {
@@ -325,9 +322,7 @@ impl<T: SpringValue> Spring<T> {
 
     /// Samples and pauses the spring.
     pub fn pause(&mut self, now_ms: f64) {
-        if self.state != AnimationState::Running
-            || !matches!(self.advance(now_ms), Ok(true))
-        {
+        if self.state != AnimationState::Running || !matches!(self.advance(now_ms), Ok(true)) {
             return;
         }
         if self.state != AnimationState::Running {
@@ -521,8 +516,7 @@ mod tests {
 
     #[test]
     fn retargeting_propagates_numerical_overflow_without_mutation() {
-        let mut spring =
-            Spring::new(f64::MAX, -f64::MAX, config(20.0)).expect("finite endpoints");
+        let mut spring = Spring::new(f64::MAX, -f64::MAX, config(20.0)).expect("finite endpoints");
         spring.play(0.0);
 
         assert_eq!(
