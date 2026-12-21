@@ -13,8 +13,8 @@
 
 use std::collections::HashMap;
 
-use crate::scene::{NodeId, SceneGraph, SceneGraphError};
 use crate::Transform3D;
+use crate::scene::{NodeId, SceneGraph, SceneGraphError};
 
 /// Stable, skeleton-local identity for one joint.
 ///
