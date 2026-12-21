@@ -255,7 +255,7 @@ impl Skeleton {
         joint: &JointId,
         transform: Transform3D,
     ) -> Result<(), SkeletonError> {
-        if !self.names_by_id.contains_key(&joint) {
+        if !self.contains_joint(joint) {
             return Err(SkeletonError::InvalidJoint);
         }
         let transform = validated_transform(transform)?;
@@ -272,7 +272,7 @@ impl Skeleton {
 
     /// Calculates one joint's world transform from root to leaf.
     pub fn world_transform(&self, joint: &JointId) -> Result<Transform3D, SkeletonError> {
-        if !self.names_by_id.contains_key(&joint) {
+        if !self.contains_joint(joint) {
             return Err(SkeletonError::InvalidJoint);
         }
         self.graph
