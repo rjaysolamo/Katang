@@ -76,7 +76,7 @@ let mut skeleton = Skeleton::new();
 let root = skeleton.add_joint("root", None, Transform3D::IDENTITY)?;
 let hand = skeleton.add_joint(
     "hand",
-    Some(root),
+    Some(&root),
     Transform3D {
         translation: Vec3::new(1.0, 0.0, 0.0),
         ..Transform3D::IDENTITY
