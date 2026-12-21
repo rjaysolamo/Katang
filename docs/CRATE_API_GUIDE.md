@@ -17,7 +17,7 @@ guides linked below; it does not define additional APIs or promise backend capab
 | [katang-spring](https://docs.rs/katang-spring) | Analytical damped motion toward a target | Use its documented spring parameters and sample using the same host clock domain. |
 | [katang-keyframes](https://docs.rs/katang-keyframes) | Authored multi-segment value tracks and repeat/reverse playback | Keyframe offsets are finite, strictly increasing milliseconds; the first offset is zero. |
 | [katang-path](https://docs.rs/katang-path) | Validated 2D cubic Bezier geometry and path sampling | Bezier parameter progress is not distance progress; bounded arc-length estimation can return an error if tolerance is not met. |
-| [katang-transform](https://docs.rs/katang-transform) | Renderer-independent spatial vectors, rotations, and transforms | Supplies math and interpolation values, not a scene renderer. |
+| [katang-transform](https://docs.rs/katang-transform) | Renderer-independent spatial vectors, rotations, transforms, scene graphs, and named skeletal pose evaluation | Supplies transform math and hierarchy data, not mesh skinning or a scene renderer. |
 | [katang-visual](https://docs.rs/katang-visual) | Typed colors, opacity, gradients, blur, shadows, and glow values | Describes visual parameters; a backend decides how to render them. |
 | [katang-style](https://docs.rs/katang-style) | Semantic themes, typography, responsive values, component styles, and transitions | Style intent is not CSS generation, text shaping, event handling, or layout calculation. |
 | [katang-layout](https://docs.rs/katang-layout) | Single-line row/column geometry from measured child sizes | The host measures and renders children; wrapping and non-pixel gap resolution are unsupported. |
