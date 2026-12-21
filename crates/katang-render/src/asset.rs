@@ -173,7 +173,10 @@ mod tests {
         assert!(loading.is_loading());
         assert_eq!(ready.as_ready(), Some(&42));
         assert_eq!(failed.as_error(), Some(&"decode failed"));
-        assert_eq!(failed.map(str::len), AssetLoadState::Failed(13));
+        assert_eq!(
+            failed.map(|value| value.to_string()),
+            AssetLoadState::Failed("decode failed")
+        );
     }
 
     #[test]
