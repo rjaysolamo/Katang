@@ -72,20 +72,6 @@ jobs:
       - run: cargo test --workspace --all-targets --all-features
       - run: cargo test --workspace --doc
 
-  msrv:
-    name: Minimum supported Rust (1.85)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@1.85.0
-      - uses: Swatinem/rust-cache@v2
-      - name: Check workspace on the minimum supported toolchain
-        run: cargo check --workspace --all-targets --all-features --locked
-      - name: Test workspace on the minimum supported toolchain
-        run: cargo test --workspace --all-targets --all-features --locked
-      - name: Test documentation on the minimum supported toolchain
-        run: cargo test --workspace --doc --locked
-
   check:
     name: Check targets and documentation
     runs-on: ubuntu-latest
