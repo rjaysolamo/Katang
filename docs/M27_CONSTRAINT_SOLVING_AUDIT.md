@@ -52,8 +52,10 @@ In `crates/katang-transform/src/constraint.rs`:
   non-negative Euclidean distance from the anchor in the graph's shared
   coordinate space. For a positive distance, direction comes from the target's
   current position away from the anchor after dependencies have been evaluated.
-  A coincident pair has no direction and returns `DegenerateDirection`; a
-  zero distance collapses the target to the anchor.
+  For a positive distance, a coincident pair has no direction and returns
+  `DegenerateDirection`; zero distance collapses a distinct target handle to
+  the anchor without requiring a direction. A constraint cannot target its
+  own anchor handle.
 - Each target has at most one writer. This avoids implicit last-writer-wins
   behavior.
 - `solve` uses a stable topological order. Among ready constraints, insertion
