@@ -4,9 +4,9 @@ Issue: [#100 — Add typed constraint solving for coordinated animation](https:/
 
 ## Scope and decision
 
-KATANG already has typed spatial transforms, a hierarchical scene graph, and deterministic animation sampling. It does not currently have a constraint representation, a dependency graph between constrained values, or a solver/evaluation contract.
+KATANG has typed spatial transforms, a hierarchical scene graph, deterministic animation sampling, and a bounded position-constraint graph in `crates/katang-transform/src/constraint.rs`. The current solver is intentionally narrower than a general scene/property solver: it operates on graph-local `Vec3` positions in one shared coordinate space and does not mutate `SceneGraph`.
 
-**Do not turn M27 into a general-purpose optimization or CAD solver.** The first implementation should be a bounded, deterministic, one-pass constraint graph for explicitly defined relationships. Iterative convergence and geometric constraints with ambiguous semantics should remain out of the first slice.
+**Do not turn M27 into a general-purpose optimization or CAD solver.** The implemented first slice is a bounded, deterministic, one-pass position graph. It supports alignment and fixed Euclidean distance with explicit coordinate-space and degeneracy behavior. Iterative convergence, look-at orientation, and implicit scene-property writes remain deferred.
 
 ## Existing implementation
 
@@ -41,40 +41,66 @@ This is a tree hierarchy, not a general constraint dependency graph. Its cycle c
 
 These components determine animated values and when they are sampled. None defines precedence when multiple relationships attempt to write the same property, nor a dependency order between constrained outputs.
 
+## Implemented constraint contract
+
+In `crates/katang-transform/src/constraint.rs`:
+
+- `ConstraintGraph` owns up to 1,024 finite `Vec3` positions and up to 256 constraints.
+- `PositionId` is a graph-local typed handle; invalid indices are rejected.
+- `align(source, target)` copies a source position to its target.
+- `set_distance(anchor, target, distance)` places the target at a finite,
+  non-negative Euclidean distance from the anchor in the graph's shared
+  coordinate space. For a positive distance, direction comes from the target's
+  current position away from the anchor after dependencies have been evaluated.
+  A coincident pair has no direction and returns `DegenerateDirection`; a
+  zero distance collapses the target to the anchor.
+- Each target has at most one writer. This avoids implicit last-writer-wins
+  behavior.
+- `solve` uses a stable topological order. Among ready constraints, insertion
+  order is the tie-break. Dependency cycles fail before evaluation.
+- Evaluation writes into temporary position storage and commits only after the
+  complete pass succeeds. Invalid values and numerical overflow do not leave
+  partial updates.
+- The fixed-distance direction calculation scales its vector before measuring
+  length. It must preserve valid subnormal directions and vectors whose
+  mathematical length exceeds the finite `f64` range; it also avoids
+  overflowing endpoint subtraction where a finite direction can still be
+  calculated.
+
+The graph deliberately does not write into `SceneGraph`, represent rotation or
+scale constraints, or run iterative convergence. Applications explicitly copy
+the resulting position values into their own scene/application state.
+
 ## Capability boundary
 
-| Capability | Existing KATANG support | M27 gap |
+| Capability | Current support | Remaining boundary |
 | --- | --- | --- |
-| Typed 3D position and rotation | `Vec3`, `Quaternion`, `Transform3D` | Reuse as constraint values |
-| Hierarchical parent/child transforms | `SceneGraph` | Do not duplicate |
-| Deterministic hierarchy traversal | Stable depth-first order | General dependency ordering |
-| Hierarchy cycle rejection | `SceneGraph::set_parent` | Constraint dependency cycle detection |
-| Animated typed values | Tween and keyframe tracks | Define constraint inputs/outputs |
-| Property write precedence | Not defined | Reject conflicting writers or define explicit priority |
-| Constraint evaluation | Not present | Typed, bounded evaluation contract |
-| Iterative convergence | Not present | Defer until a concrete need and policy exist |
+| Typed spatial values | `Vec3`, `Quaternion`, `Transform3D` | No generic property-value system |
+| Hierarchical transforms | `SceneGraph` with deterministic traversal | Constraint graph does not mutate scene hierarchy |
+| Position references | Graph-local `PositionId` handles | No cross-graph references |
+| Constraint relationships | Alignment and fixed Euclidean distance | No look-at, rotation, scale, or arbitrary callbacks |
+| Dependency ordering | Stable one-pass topological evaluation | No iterative solver or convergence policy |
+| Writer precedence | Duplicate writers rejected | No priorities or last-writer-wins |
+| Failure atomicity | Temporary output buffer; commit on full success | No partial-result mode |
+| Work bounds | 1,024 positions and 256 constraints | Limits are fixed constants in this initial API |
 
-## Recommended first implementation boundary
+## Tests and validation
 
-1. Keep the solver independent of renderer and platform crates. Reuse existing transform types rather than adding another scene graph.
-2. Represent constraint references with typed, graph-scoped handles. Do not use property-name strings as runtime identifiers.
-3. Make each constraint declare its read dependencies and exactly one output. Reject duplicate writers for the same output in the initial model; implicit last-writer-wins behavior would make results depend on insertion order.
-4. Build a deterministic dependency order. Use a documented stable tie-break (for example, insertion order among currently ready nodes) and reject cycles with a typed error before applying any outputs.
-5. Evaluate a single pass in that order. Bound the number of constraints and dependency edges at construction or insertion; do not hide unbounded iterative loops inside `solve`.
-6. Calculate outputs into temporary storage and commit only after the complete pass succeeds. Invalid inputs or numerical overflow must not leave a partially updated set of constrained values.
-7. Start with a relationship whose semantics are unambiguous, such as aligning one typed position component to another in the same coordinate space. Fixed distance needs an explicit coincident-point policy and coordinate-space definition; look-at needs a forward-axis, up-axis, handedness, and degenerate-direction policy. Defer those until those contracts are explicit.
-8. Do not add tolerances or convergence settings to a one-pass solver. If a later iterative constraint type is justified, define its iteration cap, convergence test, tolerance units, and non-convergence result as part of that separate design.
-
-## Tests required before expanding the model
+The constraint module covers:
 
 - Stable evaluation order for independent and chained constraints.
-- Cycles and duplicate output writers fail explicitly.
-- Invalid handles and non-finite values fail without partial output mutation.
-- Same graph and input values produce identical outputs.
-- Constraint and dependency-edge limits are enforced.
-- A minimal supported constraint demonstrates the documented coordinate-space semantics.
-- Scene hierarchy behavior and existing transform composition remain unchanged.
+- Cycle and duplicate-writer rejection.
+- Invalid handles, non-finite inputs, invalid distances, and degenerate directions.
+- Atomic failure without partial output mutation.
+- Repeatable, idempotent solves.
+- Position and constraint capacity limits.
+- Alignment and fixed-distance coordinate-space semantics.
+- Subnormal directions, oversized vector lengths, and endpoint subtraction
+  overflow for fixed-distance normalization.
+
+Scene hierarchy tests remain separate and continue to cover parent cycles,
+generational handles, deterministic traversal, and transform composition.
 
 ## Verification status
 
-This is a source audit and documentation-only contribution. No Rust source, public API, dependency, or runtime behavior is changed. No local Rust checks were run for this documentation-only slice; CI is the validation source.
+The initial bounded position solver is implemented in the shared `katang-transform` crate. This branch hardens fixed-distance normalization for extreme finite and subnormal values and adds regression tests. No dependency or platform API is added. CI is the verification source; no local Cargo command is claimed.
