@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! Renderer-independent spatial types and interpolation for Katang.
 
-use katang_interpolate::{lerp_f64, Interpolate};
+use katang_interpolate::{Interpolate, lerp_f64};
 
 /// Bounded, deterministic position constraint solving.
 pub mod constraint;
