@@ -444,7 +444,7 @@ mod tests {
             .expect("position");
         let aligned = graph.add_position(Vec3::default()).expect("position");
         let anchor = graph
-            .add_position(Vec3::new(-f64::MAX, 0.0, 0.0))
+            .add_position(Vec3::new(f64::MAX * 0.75, 0.0, 0.0))
             .expect("position");
         let target = graph
             .add_position(Vec3::new(f64::MAX, 0.0, 0.0))
@@ -452,7 +452,7 @@ mod tests {
 
         graph.align(source, aligned).expect("alignment");
         graph
-            .set_distance(anchor, target, 1.0)
+            .set_distance(anchor, target, f64::MAX)
             .expect("distance constraint");
 
         assert_eq!(graph.solve(), Err(ConstraintError::NonFiniteResult));
