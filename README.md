@@ -49,7 +49,7 @@ Automated CI covers host-independent behavior, browser integration, and platform
 | `katang-audio` | Validated host-provided audio envelope and frequency-band samples for reactive animation |
 | `katang-wasm` | Browser-host timestamp and lifecycle adapter for WebAssembly builds |
 
-See the [crate selection and API usage guide](docs/CRATE_API_GUIDE.md) for crate responsibilities, timing contracts, validation behavior, and platform boundaries. See [the audio-reactive integration guide](docs/AUDIO_REACTIVE.md) for host responsibilities and a complete sample flow. See [the animation primitives guide](docs/ANIMATION_PRIMITIVES.md) for lifecycle, easing, interpolation, tween, timeline, and reduced-motion integration. See [the springs, keyframes, and paths guide](docs/SPRINGS_KEYFRAMES_PATHS.md) for target-driven motion, authored tracks, and curve sampling. See the [runtime lifecycle guide](docs/RUNTIME_LIFECYCLE.md) for host frame callbacks, lifecycle transitions, and scheduler integration.
+See the [API stability and compatibility policy](API_STABILITY.md). See the [crate selection and API usage guide](docs/CRATE_API_GUIDE.md) for crate responsibilities, timing contracts, validation behavior, and platform boundaries. See [the audio-reactive integration guide](docs/AUDIO_REACTIVE.md) for host responsibilities and a complete sample flow. See [the animation primitives guide](docs/ANIMATION_PRIMITIVES.md) for lifecycle, easing, interpolation, tween, timeline, and reduced-motion integration. See [the springs, keyframes, and paths guide](docs/SPRINGS_KEYFRAMES_PATHS.md) for target-driven motion, authored tracks, and curve sampling. See the [runtime lifecycle guide](docs/RUNTIME_LIFECYCLE.md) for host frame callbacks, lifecycle transitions, and scheduler integration.
 
 ## Quick start
 
@@ -251,7 +251,7 @@ Compare results only on the same machine, Rust toolchain, build profile, and pow
 
 ### CPU renderer baseline
 
-A dependency-free benchmark measures the CPU reference renderer at a fixed 640×360 target with 10, 100, and 500 filled rectangles. It reports average nanoseconds per frame and is intended for same-machine comparisons, not portable performance claims or CI thresholds.
+A dependency-free benchmark measures the CPU reference renderer at a fixed 640×360 target with 10, 100, and 500 filled rectangles. It reports median nanoseconds per frame across five measured runs after one warm-up and is intended for same-machine comparisons, not portable performance claims or CI thresholds.
 
 Run it with:
 
@@ -261,7 +261,7 @@ cargo bench -p katang-render --bench cpu
 
 ### Typed tween and interpolation baseline
 
-A dependency-free benchmark measures scalar and `Point2` interpolation separately from complete eased tween sampling. Each case runs 100,000 samples and reports average nanoseconds per sample.
+A dependency-free benchmark measures scalar and `Point2` interpolation separately from complete eased tween sampling. Each case runs 100,000 samples and reports median nanoseconds per sample across five measured runs after one warm-up.
 
 Run it with:
 
