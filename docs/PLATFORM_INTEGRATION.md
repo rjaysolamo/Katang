@@ -68,6 +68,8 @@ for the remaining device-only validation.
 
 **Alpha and pixel contract:** [Metal alpha-compositing contract](../platform/ios/ALPHA_COMPOSITING.md)
 
+**Physical-device procedure:** [iOS Metal device validation](../platform/ios/DEVICE_VALIDATION.md)
+
 Requirements and ownership:
 
 - iOS 13.0 or later; Rust 1.85 or later.
