@@ -51,6 +51,10 @@ cargo machete
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for tool installation and explanations.
 
+## Public API compatibility
+
+Before changing a public API or documented behavior, follow [API_STABILITY.md](API_STABILITY.md). Identify affected crates, compatibility impact, migration notes, and the intended release increment in the pull request.
+
 ## Pull requests
 
 - Use a clear, descriptive title.
