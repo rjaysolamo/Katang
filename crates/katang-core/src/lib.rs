@@ -115,6 +115,9 @@ pub struct Animation {
 
 impl Animation {
     /// Creates an idle animation.
+    ///
+    /// Duration and delay are normalized to finite, non-negative values even
+    /// when the public configuration fields were initialized directly.
     #[must_use]
     pub fn new(mut config: AnimationConfig) -> Self {
         // AnimationConfig has public fields for ergonomic construction, so
