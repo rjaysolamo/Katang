@@ -1,6 +1,6 @@
-# Contributing to Katang
+# Contributing to KATANG
 
-Thanks for helping improve Katang.
+Thanks for helping improve KATANG.
 
 ## Before opening a pull request
 
@@ -13,7 +13,9 @@ Thanks for helping improve Katang.
 
 ## Rust requirements
 
-- Use the stable toolchain declared in `rust-toolchain.toml`.
+- KATANG uses the Rust 2024 edition and supports Rust 1.85 or newer.
+- Use the stable toolchain declared in `rust-toolchain.toml` for normal development.
+- Check MSRV-sensitive changes with Rust 1.85.0.
 - Keep `unsafe` code forbidden unless maintainers explicitly approve a documented architectural need.
 - Prefer simple, readable Rust over abstraction layers that do not solve a current problem.
 - Use standard Rust error handling. Fallible public functions should return `Result<T, E>`; a crate may expose a short `Result<T>` alias when it has one clear crate-level error type.
@@ -32,6 +34,13 @@ cargo test --workspace --all-targets --all-features
 cargo test --workspace --doc
 cargo check --workspace --all-targets --all-features
 cargo doc --workspace --no-deps
+```
+
+When changing manifests, edition-sensitive code, or dependencies, also validate the declared MSRV:
+
+```bash
+cargo +1.85.0 check --workspace --all-targets --all-features
+cargo +1.85.0 test --workspace --all-targets --all-features
 ```
 
 For WebAssembly changes:

@@ -1,14 +1,10 @@
 #![forbid(unsafe_code)]
 //! Renderer-independent visual values and effect parameters for Katang.
 
-use katang_interpolate::{lerp_f64, Interpolate, Point2};
+use katang_interpolate::{Interpolate, Point2, lerp_f64};
 
 fn finite_or_zero(value: f64) -> f64 {
-    if value.is_finite() {
-        value
-    } else {
-        0.0
-    }
+    if value.is_finite() { value } else { 0.0 }
 }
 
 fn unit(value: f64) -> f64 {

@@ -10,6 +10,8 @@ Fast. Precise. Powerful. Everywhere.
 
 KATANG is an experimental, Rust-native animation engine designed around a platform-independent core, deterministic time progression, typed interpolation, and thin platform runtimes.
 
+**Toolchain:** KATANG uses the Rust 2024 edition and requires Rust 1.85 or newer. The CI pipeline checks the Rust 1.85 MSRV as well as current stable.
+
 ## Status
 
 KATANG is under active development and its public APIs may change. The repository includes a shared Rust animation core, a deterministic CPU reference renderer, a WebAssembly browser host with Canvas 2D integration, and native Android GLES and iOS Metal rendering adapters.

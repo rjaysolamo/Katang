@@ -172,7 +172,7 @@ pub fn compare_to_cpu(
 
 #[cfg(test)]
 mod tests {
-    use super::{compare_to_cpu, standard_parity_cases, ParityError};
+    use super::{ParityError, compare_to_cpu, standard_parity_cases};
     use katang_render::{CpuRenderer, Pixel, RenderBackend, RenderSize};
 
     #[test]

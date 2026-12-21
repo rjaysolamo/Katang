@@ -41,8 +41,8 @@ mod android_host {
     use std::time::Duration;
 
     use android_activity::{
-        input::{InputEvent, MotionAction},
         AndroidApp, InputStatus, MainEvent, PollEvent,
+        input::{InputEvent, MotionAction},
     };
     use katang_android::{GlesRenderer, NativeWindow};
     use katang_visual::Color;

@@ -10,7 +10,7 @@ mod render_validation;
 mod renderer_lifecycle;
 
 pub use render_parity::{
-    compare_to_cpu, standard_parity_cases, ParityCase, ParityError, ParityReport, ParityResult,
+    ParityCase, ParityError, ParityReport, ParityResult, compare_to_cpu, standard_parity_cases,
 };
 
 pub use renderer_lifecycle::{
@@ -52,7 +52,7 @@ mod android {
     use std::collections::HashMap;
     use std::ffi::c_void;
     use std::marker::PhantomData;
-    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::ptr::NonNull;
     use std::rc::Rc;
     use std::sync::atomic::{AtomicUsize, Ordering};

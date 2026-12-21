@@ -2,9 +2,9 @@
 
 use katang_render::{DrawCommand, Pixel, RenderFrame};
 
-use super::gles_readback::{read_pixels, GlesReadbackError};
+use super::gles_readback::{GlesReadbackError, read_pixels};
 use super::gles_renderer::{GlesRenderer, GlesRendererError};
-use super::render_parity::{compare_to_cpu, standard_parity_cases, ParityError, ParityResult};
+use super::render_parity::{ParityError, ParityResult, compare_to_cpu, standard_parity_cases};
 use super::render_validation::is_valid_rect;
 
 /// Errors returned by the on-device CPU/GPU parity suite.

@@ -260,12 +260,16 @@ mod tests {
             .expect("animation starts");
 
         runtime.start();
-        assert!(runtime
-            .on_frame(FrameTimestamp::from_nanos(50_000_000))
-            .expect("first frame"));
-        assert!(!runtime
-            .on_frame(FrameTimestamp::from_nanos(100_000_000))
-            .expect("completion frame"));
+        assert!(
+            runtime
+                .on_frame(FrameTimestamp::from_nanos(50_000_000))
+                .expect("first frame")
+        );
+        assert!(
+            !runtime
+                .on_frame(FrameTimestamp::from_nanos(100_000_000))
+                .expect("completion frame")
+        );
         assert_eq!(*samples.borrow(), [0.5, 1.0]);
         assert!(!runtime.frame_requested());
     }
@@ -288,13 +292,17 @@ mod tests {
             .expect("animation starts");
 
         runtime.start();
-        assert!(runtime
-            .on_frame(FrameTimestamp::from_nanos(10_000_000))
-            .expect("delayed frame"));
+        assert!(
+            runtime
+                .on_frame(FrameTimestamp::from_nanos(10_000_000))
+                .expect("delayed frame")
+        );
         assert!(samples.borrow().is_empty());
-        assert!(runtime
-            .on_frame(FrameTimestamp::from_nanos(75_000_000))
-            .expect("active frame"));
+        assert!(
+            runtime
+                .on_frame(FrameTimestamp::from_nanos(75_000_000))
+                .expect("active frame")
+        );
         assert_eq!(*samples.borrow(), [0.5]);
     }
 

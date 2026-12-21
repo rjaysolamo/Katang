@@ -79,7 +79,7 @@ impl Interpolate for Point2 {
 
 #[cfg(test)]
 mod tests {
-    use super::{lerp_f64, Interpolate, Point2};
+    use super::{Interpolate, Point2, lerp_f64};
 
     #[test]
     fn interpolates_midpoint() {

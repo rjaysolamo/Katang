@@ -136,7 +136,7 @@ pub fn compare_pixels(
 
 #[cfg(target_os = "ios")]
 mod ios {
-    use super::{compare_pixels, MetalParityError, MetalReadbackError, PixelMismatch};
+    use super::{MetalParityError, MetalReadbackError, PixelMismatch, compare_pixels};
     use crate::metal::prepare_frame;
     use crate::metal_encoder::encode_composited_frame;
     use crate::metal_pipeline::MetalPipeline;
@@ -277,7 +277,7 @@ pub use ios::{readback_bgra8, validate_frame};
 
 #[cfg(test)]
 mod tests {
-    use super::{compare_pixels, PixelComparisonError, PixelMismatch};
+    use super::{PixelComparisonError, PixelMismatch, compare_pixels};
     use katang_render::Pixel;
 
     #[test]

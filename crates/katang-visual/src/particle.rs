@@ -354,10 +354,12 @@ mod tests {
         assert_eq!(system.particles()[0].age_seconds(), 0.0);
         assert_eq!(system.update(1.0), Ok(()));
         assert_eq!(system.particles().len(), 2);
-        assert!(system
-            .particles()
-            .iter()
-            .all(|particle| particle.age_seconds() == 0.0));
+        assert!(
+            system
+                .particles()
+                .iter()
+                .all(|particle| particle.age_seconds() == 0.0)
+        );
     }
 
     #[test]

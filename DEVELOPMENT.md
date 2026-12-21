@@ -1,16 +1,24 @@
 # Rust development and tooling
 
-This guide documents the small, practical Rust toolchain used by Katang. CI runs the same core checks so contributors can reproduce failures locally.
+This guide documents the Rust 2024 toolchain used by KATANG. CI checks both the minimum supported Rust version and the current stable toolchain.
 
 ## Toolchain
 
-The repository pins the stable channel and the required components in `rust-toolchain.toml`:
+KATANG uses the Rust 2024 edition and declares Rust 1.85 as its minimum supported Rust version (MSRV). The repository's `rust-toolchain.toml` selects stable for day-to-day development and installs the required components:
 
 - `rustfmt` for consistent formatting.
 - `clippy` for static linting.
 - `wasm32-unknown-unknown` for compiling the WebAssembly binding.
 
-Install or update the toolchain with:
+Install the minimum supported toolchain when checking MSRV compatibility:
+
+```bash
+rustup toolchain install 1.85.0 --component rustfmt --component clippy --target wasm32-unknown-unknown
+cargo +1.85.0 check --workspace --all-targets --all-features
+cargo +1.85.0 test --workspace --all-targets --all-features
+```
+
+Install or update the stable development toolchain with:
 
 ```bash
 rustup toolchain install stable --component rustfmt --component clippy --target wasm32-unknown-unknown
@@ -86,7 +94,7 @@ These are separate checks; passing one does not imply the others passed.
 
 ## Error-handling conventions
 
-Katang is a library workspace. Keep errors explicit and close to the crate that owns them.
+KATANG is a library workspace. Keep errors explicit and close to the crate that owns them.
 
 - Use the standard library's `Result<T, E>` for operations that can genuinely fail.
 - When a crate has one small, clear error type, it may expose `pub type Result<T> = std::result::Result<T, Error>;` to keep signatures short.
@@ -151,4 +159,3 @@ cargo bench -p katang-tween --bench sampling
 ```
 
 The benchmark runs 100,000 samples for each of four cases: scalar interpolation, `Point2` interpolation, eased scalar tween sampling, and eased `Point2` tween sampling. It performs one warm-up run and reports median nanoseconds per sample across five measured runs. Compare only under the same machine, toolchain, build profile, and power conditions; results are not correctness tests or CI thresholds.
-
