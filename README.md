@@ -12,7 +12,9 @@ KATANG is an experimental, Rust-native animation engine designed around a platfo
 
 ## Status
 
-Early development. Public APIs may change. The shared Rust core and foundational animation primitives are under active development. Browser rendering, GPU backends, and native mobile integrations are planned milestones.
+KATANG is under active development and its public APIs may change. The repository includes a shared Rust animation core, a deterministic CPU reference renderer, a WebAssembly browser host with Canvas 2D integration, and native Android GLES and iOS Metal rendering adapters.
+
+Automated CI covers host-independent behavior, browser integration, and platform-target compilation/linting. Physical-device GPU parity is tracked separately: the Android GLES and iOS Metal validation issues remain open until results are captured on actual devices. Do not interpret cross-compilation or host tests as proof of physical-GPU correctness.
 
 ## Design principles
 
