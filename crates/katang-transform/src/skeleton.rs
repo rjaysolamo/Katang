@@ -194,7 +194,7 @@ impl Skeleton {
     /// Returns a joint's name.
     pub fn joint_name(&self, joint: &JointId) -> Result<&str, SkeletonError> {
         self.names_by_id
-             .get(joint)
+            .get(joint)
             .map(String::as_str)
             .ok_or(SkeletonError::InvalidJoint)
     }
@@ -241,7 +241,7 @@ impl Skeleton {
 
     /// Returns the joint's current local pose transform.
     pub fn local_pose(&self, joint: &JointId) -> Result<Transform3D, SkeletonError> {
-        if !self.names_by_id.contains_key(&joint) {
+        if !self.contains_joint(joint) {
             return Err(SkeletonError::InvalidJoint);
         }
         self.graph
@@ -323,20 +323,20 @@ mod tests {
             .add_joint("root", None, translated(1.0, 0.0, 0.0))
             .expect("root");
         let hand = skeleton
-            .add_joint("hand", Some(root), translated(2.0, 0.0, 0.0))
+            .add_joint("hand", Some(&root), translated(2.0, 0.0, 0.0))
             .expect("hand");
         let finger = skeleton
-            .add_joint("finger", Some(hand), translated(3.0, 0.0, 0.0))
+            .add_joint("finger", Some(&hand), translated(3.0, 0.0, 0.0))
             .expect("finger");
 
         let pose = skeleton.evaluate_pose().expect("valid pose");
         assert_eq!(
-            pose.iter().map(|(joint, _)| *joint).collect::<Vec<_>>(),
-            vec![root, hand, finger]
+            pose.iter().map(|(joint, _)| joint.clone()).collect::<Vec<_>>(),
+            vec![root.clone(), hand.clone(), finger.clone()]
         );
         assert_eq!(
             skeleton
-                .world_transform(finger)
+                .world_transform(&finger)
                 .expect("finger world")
                 .translation,
             Vec3::new(6.0, 0.0, 0.0)
@@ -362,7 +362,7 @@ mod tests {
             .add_joint("foreign", None, Transform3D::IDENTITY)
             .expect("foreign root");
         assert_eq!(
-            skeleton.add_joint("invalid-parent", Some(foreign_root), Transform3D::IDENTITY),
+            skeleton.add_joint("invalid-parent", Some(&foreign_root), Transform3D::IDENTITY),
             Err(SkeletonError::InvalidJoint)
         );
         assert_eq!(
@@ -394,17 +394,17 @@ mod tests {
             .add_joint("root", None, Transform3D::IDENTITY)
             .expect("root");
         let child = skeleton
-            .add_joint("child", Some(root), Transform3D::IDENTITY)
+            .add_joint("child", Some(&root), Transform3D::IDENTITY)
             .expect("child");
 
-        assert_eq!(skeleton.joint_id("child"), Some(child));
-        assert_eq!(skeleton.joint_name(root), Ok("root"));
-        assert_eq!(skeleton.parent(child), Ok(Some(root)));
+        assert_eq!(skeleton.joint_id("child"), Some(child.clone()));
+        assert_eq!(skeleton.joint_name(&root), Ok("root"));
+        assert_eq!(skeleton.parent(&child), Ok(Some(root)));
         assert_eq!(
-            skeleton.set_parent(root, Some(child)),
+            skeleton.set_parent(&root, Some(&child)),
             Err(SkeletonError::Graph(crate::scene::SceneGraphError::Cycle))
         );
-        assert_eq!(skeleton.parent(root), Ok(None));
+        assert_eq!(skeleton.parent(&root), Ok(None));
     }
 
     #[test]
@@ -415,12 +415,12 @@ mod tests {
         skeleton
             .set_local_pose(joint, translated(9.0, 8.0, 7.0))
             .expect("pose");
-        assert_eq!(skeleton.bind_transform(joint), Ok(bind));
+        assert_eq!(skeleton.bind_transform(&joint), Ok(bind));
         assert_eq!(
-            skeleton.local_pose(joint).expect("local"),
+            skeleton.local_pose(&joint).expect("local"),
             translated(9.0, 8.0, 7.0)
         );
-        skeleton.reset_joint(joint).expect("reset");
+        skeleton.reset_joint(&joint).expect("reset");
         assert_eq!(skeleton.local_pose(joint), Ok(bind));
     }
 
@@ -448,7 +448,7 @@ mod tests {
         );
         skeleton
             .set_local_pose(
-                joint,
+                &joint,
                 Transform3D {
                     rotation: Quaternion {
                         x: 0.0,
@@ -473,7 +473,7 @@ mod tests {
             .add_joint("joint", None, Transform3D::IDENTITY)
             .expect("joint");
         assert_eq!(
-            skeleton.set_local_pose(joint, translated(0.0, f64::INFINITY, 0.0)),
+            skeleton.set_local_pose(&joint, translated(0.0, f64::INFINITY, 0.0)),
             Err(SkeletonError::NonFiniteTransform)
         );
         assert_eq!(skeleton.local_pose(joint), Ok(Transform3D::IDENTITY));
@@ -486,10 +486,10 @@ mod tests {
             .add_joint("root", None, translated(f64::MAX, 0.0, 0.0))
             .expect("root");
         let child = skeleton
-            .add_joint("child", Some(root), translated(f64::MAX, 0.0, 0.0))
+            .add_joint("child", Some(&root), translated(f64::MAX, 0.0, 0.0))
             .expect("child");
         let overflow = SkeletonError::Graph(crate::scene::SceneGraphError::NumericalOverflow);
-        assert_eq!(skeleton.world_transform(child), Err(overflow));
+        assert_eq!(skeleton.world_transform(&child), Err(overflow));
         assert_eq!(skeleton.evaluate_pose(), Err(overflow));
     }
 
@@ -509,7 +509,7 @@ mod tests {
                 },
             )
             .expect("planar joint");
-        let world = skeleton.world_transform(joint).expect("world");
+        let world = skeleton.world_transform(&joint).expect("world");
         assert_eq!(world.translation, Vec3::new(1.0, 2.0, 0.0));
         assert!((world.rotation.z - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
     }
