@@ -259,23 +259,43 @@ fn fixed_distance_position(
     if distance == 0.0 {
         return Ok(anchor);
     }
-    let delta = Vec3::new(
+
+    let mut delta = Vec3::new(
         target.x - anchor.x,
         target.y - anchor.y,
         target.z - anchor.z,
     );
-    validate_position(delta).map_err(|_| ConstraintError::NonFiniteResult)?;
-    let length = delta.x.hypot(delta.y).hypot(delta.z);
-    if !length.is_finite() {
-        return Err(ConstraintError::NonFiniteResult);
+    if !delta.x.is_finite() || !delta.y.is_finite() || !delta.z.is_finite() {
+        // Halving both endpoints preserves direction while preventing an
+        // otherwise representable direction from overflowing during subtraction.
+        delta = Vec3::new(
+            target.x * 0.5 - anchor.x * 0.5,
+            target.y * 0.5 - anchor.y * 0.5,
+            target.z * 0.5 - anchor.z * 0.5,
+        );
     }
-    if length <= f64::EPSILON {
+
+    let scale = delta.x.abs().max(delta.y.abs()).max(delta.z.abs());
+    if scale == 0.0 {
         return Err(ConstraintError::DegenerateDirection);
     }
+    if !scale.is_finite() {
+        return Err(ConstraintError::NonFiniteResult);
+    }
+
+    // Normalize after scaling by the largest component. This avoids both
+    // underflow for subnormal directions and overflow in the vector length.
+    let scaled = Vec3::new(delta.x / scale, delta.y / scale, delta.z / scale);
+    let length = scaled.x.hypot(scaled.y).hypot(scaled.z);
+    if !length.is_finite() || length == 0.0 {
+        return Err(ConstraintError::NonFiniteResult);
+    }
+    let direction = Vec3::new(scaled.x / length, scaled.y / length, scaled.z / length);
+
     let position = Vec3::new(
-        anchor.x + delta.x / length * distance,
-        anchor.y + delta.y / length * distance,
-        anchor.z + delta.z / length * distance,
+        anchor.x + direction.x * distance,
+        anchor.y + direction.y * distance,
+        anchor.z + direction.z * distance,
     );
     validate_position(position).map_err(|_| ConstraintError::NonFiniteResult)?;
     Ok(position)
@@ -350,6 +370,24 @@ mod tests {
     }
 
     #[test]
+    fn zero_fixed_distance_collapses_target_without_a_direction() {
+        let mut graph = ConstraintGraph::new();
+        let anchor = graph
+            .add_position(Vec3::new(1.0, 2.0, 3.0))
+            .expect("position");
+        let target = graph
+            .add_position(Vec3::new(4.0, 5.0, 6.0))
+            .expect("position");
+
+        graph
+            .set_distance(anchor, target, 0.0)
+            .expect("zero distance");
+        graph.solve().expect("zero distance needs no direction");
+
+        assert_eq!(graph.position(target), Ok(Vec3::new(1.0, 2.0, 3.0)));
+    }
+
+    #[test]
     fn rejects_invalid_fixed_distances_and_degenerate_directions() {
         let mut graph = ConstraintGraph::new();
         let anchor = graph.add_position(Vec3::default()).expect("position");
@@ -420,7 +458,7 @@ mod tests {
             .expect("position");
         let aligned = graph.add_position(Vec3::default()).expect("position");
         let anchor = graph
-            .add_position(Vec3::new(-f64::MAX, 0.0, 0.0))
+            .add_position(Vec3::new(f64::MAX * 0.75, 0.0, 0.0))
             .expect("position");
         let target = graph
             .add_position(Vec3::new(f64::MAX, 0.0, 0.0))
@@ -428,12 +466,69 @@ mod tests {
 
         graph.align(source, aligned).expect("alignment");
         graph
-            .set_distance(anchor, target, 1.0)
+            .set_distance(anchor, target, f64::MAX)
             .expect("distance constraint");
 
         assert_eq!(graph.solve(), Err(ConstraintError::NonFiniteResult));
         assert_eq!(graph.position(aligned), Ok(Vec3::default()));
         assert_eq!(graph.position(target), Ok(Vec3::new(f64::MAX, 0.0, 0.0)));
+    }
+
+    #[test]
+    fn fixed_distance_accepts_nonzero_subnormal_directions() {
+        let mut graph = ConstraintGraph::new();
+        let anchor = graph.add_position(Vec3::default()).expect("position");
+        let target = graph
+            .add_position(Vec3::new(f64::from_bits(1), 0.0, 0.0))
+            .expect("position");
+
+        graph
+            .set_distance(anchor, target, 2.0)
+            .expect("distance constraint");
+        graph.solve().expect("nonzero direction");
+
+        assert_eq!(graph.position(target), Ok(Vec3::new(2.0, 0.0, 0.0)));
+    }
+
+    #[test]
+    fn fixed_distance_normalizes_vectors_whose_length_exceeds_f64_max() {
+        let mut graph = ConstraintGraph::new();
+        let anchor = graph.add_position(Vec3::default()).expect("position");
+        let target = graph
+            .add_position(Vec3::new(f64::MAX, f64::MAX, 0.0))
+            .expect("position");
+
+        graph
+            .set_distance(anchor, target, 10.0)
+            .expect("distance constraint");
+        graph.solve().expect("finite normalized direction");
+
+        let position = graph.position(target).expect("target");
+        let expected = 10.0 / std::f64::consts::SQRT_2;
+        assert!((position.x - expected).abs() < 1.0e-12);
+        assert!((position.y - expected).abs() < 1.0e-12);
+        assert_eq!(position.z, 0.0);
+    }
+
+    #[test]
+    fn fixed_distance_handles_endpoint_subtraction_overflow() {
+        let mut graph = ConstraintGraph::new();
+        let anchor = graph
+            .add_position(Vec3::new(-f64::MAX, 0.0, 0.0))
+            .expect("position");
+        let target = graph
+            .add_position(Vec3::new(f64::MAX, f64::MAX, 0.0))
+            .expect("position");
+
+        graph
+            .set_distance(anchor, target, 1.0)
+            .expect("distance constraint");
+        graph.solve().expect("scaled endpoint difference");
+
+        let position = graph.position(target).expect("target");
+        assert_eq!(position.x, -f64::MAX);
+        assert!((position.y - (1.0 / 5.0_f64.sqrt())).abs() < 1.0e-12);
+        assert_eq!(position.z, 0.0);
     }
 
     #[test]
