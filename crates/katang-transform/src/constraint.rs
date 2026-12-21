@@ -513,7 +513,7 @@ mod tests {
 
         let position = graph.position(target).expect("target");
         assert_eq!(position.x, -f64::MAX);
-        assert!((position.y - std::f64::consts::FRAC_1_SQRT_5).abs() < 1.0e-12);
+        assert!((position.y - (1.0 / 5.0_f64.sqrt())).abs() < 1.0e-12);
         assert_eq!(position.z, 0.0);
     }
 
