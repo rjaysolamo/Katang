@@ -573,9 +573,13 @@ mod tests {
             .expect("valid hierarchy");
 
         let worlds = graph.world_transforms();
-        assert_eq!(worlds.len(), 1);
+        assert_eq!(worlds.len(), 2);
         assert_eq!(worlds[0], (valid, Transform3D::IDENTITY));
-        assert!(!worlds.iter().any(|(id, _)| *id == overflowed));
+        assert_eq!(
+            worlds[1].0, overflowed,
+            "the finite root transform remains a valid world transform"
+        );
+        assert!(worlds[1].1.translation.x.is_finite());
         assert!(!worlds.iter().any(|(id, _)| *id == child));
     }
 
