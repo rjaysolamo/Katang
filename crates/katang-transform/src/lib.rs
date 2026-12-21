@@ -45,12 +45,23 @@ impl Vec3 {
         self.x * other.x + self.y * other.y + self.z * other.z
     }
 
-    /// Returns a normalized vector, or zero for a zero/non-finite length.
+    /// Returns a normalized vector, or zero for a zero/non-finite input.
+    ///
+    /// Scaling before computing the norm avoids overflow for large finite
+    /// components and underflow for subnormal components.
     #[must_use]
     pub fn normalized(self) -> Self {
-        let length = self.length();
-        if length.is_finite() && length > f64::EPSILON {
-            Self::new(self.x / length, self.y / length, self.z / length)
+        let scale = self.x.abs().max(self.y.abs()).max(self.z.abs());
+        if !scale.is_finite() || scale == 0.0 {
+            return Self::default();
+        }
+
+        let x = self.x / scale;
+        let y = self.y / scale;
+        let z = self.z / scale;
+        let length = (x * x + y * y + z * z).sqrt();
+        if length.is_finite() && length > 0.0 {
+            Self::new(x / length, y / length, z / length)
         } else {
             Self::default()
         }
@@ -319,6 +330,28 @@ mod tests {
     fn interpolates_three_dimensional_position_and_scale() {
         let value = Vec3::interpolate(Vec3::default(), Vec3::new(10.0, 20.0, 30.0), 0.5);
         assert_eq!(value, Vec3::new(5.0, 10.0, 15.0));
+    }
+
+    #[test]
+    fn vector_normalization_handles_extreme_finite_magnitudes() {
+        let large = Vec3::new(f64::MAX, f64::MAX, 0.0).normalized();
+        let smallest = f64::from_bits(1);
+        let subnormal = Vec3::new(smallest, smallest, 0.0).normalized();
+
+        for vector in [large, subnormal] {
+            assert!((vector.x - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
+            assert!((vector.y - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
+            assert_eq!(vector.z, 0.0);
+        }
+    }
+
+    #[test]
+    fn large_finite_axis_produces_a_valid_axis_angle_rotation() {
+        let rotation =
+            Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, f64::MAX), std::f64::consts::FRAC_PI_2);
+        let rotated = rotation.rotate_vector(Vec3::new(1.0, 0.0, 0.0));
+        assert!(rotated.x.abs() < 1.0e-10);
+        assert!((rotated.y - 1.0).abs() < 1.0e-10);
     }
 
     #[test]
