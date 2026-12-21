@@ -328,14 +328,12 @@ impl SceneGraph {
 
         while let Some((id, parent_world)) = pending.pop() {
             if let Some(node) = self.node(id) {
-                let local = if is_finite_transform(node.local_transform) {
-                    node.local_transform
-                } else {
-                    // The bulk API is infallible; omit invalid branches rather than
-                    // returning non-finite world matrices to renderer consumers.
+                if !is_finite_transform(node.local_transform) {
+                    // The bulk API is infallible; omit this node and its descendants
+                    // rather than attaching children to a fabricated parent transform.
                     continue;
-                };
-                let world = parent_world.compose(local);
+                }
+                let world = parent_world.compose(node.local_transform);
                 if !is_finite_transform(world) {
                     continue;
                 }
@@ -564,11 +562,16 @@ mod tests {
             translation: Vec3::new(f64::NAN, 0.0, 0.0),
             ..Transform3D::IDENTITY
         });
+        let child = graph.add_node(Transform3D::IDENTITY);
+        graph
+            .set_parent(child, Some(invalid))
+            .expect("valid hierarchy");
 
         let worlds = graph.world_transforms();
         assert_eq!(worlds.len(), 1);
         assert_eq!(worlds[0], (valid, Transform3D::IDENTITY));
         assert!(!worlds.iter().any(|(id, _)| *id == invalid));
+        assert!(!worlds.iter().any(|(id, _)| *id == child));
     }
 
     #[test]
