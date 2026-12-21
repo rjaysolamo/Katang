@@ -133,9 +133,9 @@ impl Skeleton {
         }
 
         let joint_id = JointId(node_id);
-        self.names_by_id.insert(joint_id, name.clone());
-        self.ids_by_name.insert(name, joint_id);
-        self.bind_transforms.insert(joint_id, bind_transform);
+        let _ = self.names_by_id.insert(joint_id, name.clone());
+        let _ = self.ids_by_name.insert(name, joint_id);
+        let _ = self.bind_transforms.insert(joint_id, bind_transform);
         Ok(joint_id)
     }
 
@@ -368,14 +368,9 @@ mod tests {
         let child = skeleton
             .add_joint("child", Some(root), translated(f64::MAX, 0.0, 0.0))
             .expect("child");
-        assert_eq!(
-            skeleton.world_transform(child),
-            Err(SkeletonError::Graph(crate::scene::SceneGraphError::NumericalOverflow))
-        );
-        assert_eq!(
-            skeleton.evaluate_pose(),
-            Err(SkeletonError::Graph(crate::scene::SceneGraphError::NumericalOverflow))
-        );
+        let overflow = SkeletonError::Graph(crate::scene::SceneGraphError::NumericalOverflow);
+        assert_eq!(skeleton.world_transform(child), Err(overflow));
+        assert_eq!(skeleton.evaluate_pose(), Err(overflow));
     }
 
     #[test]
