@@ -472,8 +472,6 @@ mod tests {
             .expect("planar joint");
         let world = skeleton.world_transform(joint).expect("world");
         assert_eq!(world.translation, Vec3::new(1.0, 2.0, 0.0));
-        assert!(
-            (world.rotation.z - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12
-        );
+        assert!((world.rotation.z - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
     }
 }
