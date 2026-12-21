@@ -58,13 +58,15 @@ fn run_render(rectangle_count: usize) -> Option<Duration> {
     Some(started.elapsed())
 }
 
-fn benchmark_render(rectangle_count: usize) {
-    let _ = run_render(rectangle_count);
+fn benchmark_render(rectangle_count: usize) -> bool {
+    if run_render(rectangle_count).is_none() {
+        return false;
+    }
     let mut durations = Vec::with_capacity(MEASURED_RUNS);
 
     for _ in 0..MEASURED_RUNS {
         let Some(elapsed) = run_render(rectangle_count) else {
-            return;
+            return false;
         };
         durations.push(elapsed);
     }
@@ -76,14 +78,19 @@ fn benchmark_render(rectangle_count: usize) {
     println!(
         "rectangles={rectangle_count:>4} frames={FRAME_COUNT:>3} median_ns/frame={nanos_per_frame:>12.2}"
     );
+    true
 }
 
-fn main() {
+fn main() -> std::process::ExitCode {
     println!("KATANG CPU renderer baseline (release profile)");
     println!("Target: 640x360; one warm-up run, then median of {MEASURED_RUNS} measured runs.");
     println!("Results are machine-specific; no pass/fail threshold applies.");
 
     for rectangle_count in RECTANGLE_COUNTS {
-        benchmark_render(rectangle_count);
+        if !benchmark_render(rectangle_count) {
+            return std::process::ExitCode::FAILURE;
+        }
     }
+
+    std::process::ExitCode::SUCCESS
 }

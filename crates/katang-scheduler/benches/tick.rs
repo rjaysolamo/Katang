@@ -44,13 +44,15 @@ fn run_tick(animation_count: usize) -> Option<Duration> {
     Some(started.elapsed())
 }
 
-fn benchmark_tick(animation_count: usize) {
-    let _ = run_tick(animation_count);
+fn benchmark_tick(animation_count: usize) -> bool {
+    if run_tick(animation_count).is_none() {
+        return false;
+    }
     let mut durations = Vec::with_capacity(MEASURED_RUNS);
 
     for _ in 0..MEASURED_RUNS {
         let Some(elapsed) = run_tick(animation_count) else {
-            return;
+            return false;
         };
         durations.push(elapsed);
     }
@@ -65,14 +67,19 @@ fn benchmark_tick(animation_count: usize) {
         "animations={animation_count:>5} frames={FRAME_COUNT:>4} \
          median_ns/frame={nanos_per_frame:>12.2} median_ns/animation={nanos_per_animation:>9.2}"
     );
+    true
 }
 
-fn main() {
+fn main() -> std::process::ExitCode {
     println!("KATANG scheduler tick baseline (release profile)");
     println!("One warm-up run, then median of {MEASURED_RUNS} measured runs.");
     println!("Results are machine-specific; no pass/fail threshold is applied.");
 
     for animation_count in ANIMATION_COUNTS {
-        benchmark_tick(animation_count);
+        if !benchmark_tick(animation_count) {
+            return std::process::ExitCode::FAILURE;
+        }
     }
+
+    std::process::ExitCode::SUCCESS
 }
