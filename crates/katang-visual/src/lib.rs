@@ -226,6 +226,8 @@ pub struct LinearGradient {
 pub enum GradientError {
     /// A gradient requires at least two stops.
     TooFewStops,
+    /// Every stop position must be finite and within 0..=1.
+    InvalidStopPosition,
     /// Stop positions must be strictly increasing.
     StopsNotOrdered,
 }
@@ -235,6 +237,12 @@ impl LinearGradient {
     pub fn new(angle_degrees: f64, stops: Vec<GradientStop>) -> Result<Self, GradientError> {
         if stops.len() < 2 {
             return Err(GradientError::TooFewStops);
+        }
+        if stops
+            .iter()
+            .any(|stop| !stop.position.is_finite() || !(0.0..=1.0).contains(&stop.position))
+        {
+            return Err(GradientError::InvalidStopPosition);
         }
         if stops
             .windows(2)
@@ -287,6 +295,26 @@ mod tests {
         assert_eq!(frame.blur_radius, 6.0);
         assert_eq!(frame.spread, 2.0);
         assert_eq!(frame.color, Color::new(0.5, 0.5, 0.5, 1.0));
+    }
+
+    #[test]
+    fn rejects_directly_constructed_invalid_gradient_stop_positions() {
+        for position in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -0.1, 1.1] {
+            let stops = vec![
+                GradientStop {
+                    position: 0.0,
+                    color: Color::BLACK,
+                },
+                GradientStop {
+                    position,
+                    color: Color::WHITE,
+                },
+            ];
+            assert_eq!(
+                LinearGradient::new(0.0, stops),
+                Err(GradientError::InvalidStopPosition)
+            );
+        }
     }
 
     #[test]
