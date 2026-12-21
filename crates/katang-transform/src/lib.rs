@@ -148,13 +148,31 @@ impl Quaternion {
     /// Returns the normalized quaternion, or identity when it cannot be normalized.
     #[must_use]
     pub fn normalized(self) -> Self {
-        let length = (self.x * self.x + self.y * self.y + self.z * self.z + self.w * self.w).sqrt();
-        if length.is_finite() && length > f64::EPSILON {
+        // Scale first so squaring large finite components cannot overflow and
+        // squaring tiny components cannot underflow to a false zero magnitude.
+        let scale = self
+            .x
+            .abs()
+            .max(self.y.abs())
+            .max(self.z.abs())
+            .max(self.w.abs());
+
+        if !scale.is_finite() || scale == 0.0 {
+            return Self::IDENTITY;
+        }
+
+        let x = self.x / scale;
+        let y = self.y / scale;
+        let z = self.z / scale;
+        let w = self.w / scale;
+        let length = (x * x + y * y + z * z + w * w).sqrt();
+
+        if length.is_finite() && length > 0.0 {
             Self {
-                x: self.x / length,
-                y: self.y / length,
-                z: self.z / length,
-                w: self.w / length,
+                x: x / length,
+                y: y / length,
+                z: z / length,
+                w: w / length,
             }
         } else {
             Self::IDENTITY
@@ -319,6 +337,38 @@ mod tests {
             (middle.x * middle.x + middle.y * middle.y + middle.z * middle.z + middle.w * middle.w)
                 .sqrt();
         assert!((length - 1.0).abs() < 1.0e-10);
+    }
+
+    #[test]
+    fn quaternion_normalization_handles_extreme_finite_magnitudes() {
+        let large = Quaternion::new(f64::MAX, f64::MAX, 0.0, 0.0);
+        let small = Quaternion::new(f64::MIN_POSITIVE, f64::MIN_POSITIVE, 0.0, 0.0);
+
+        for quaternion in [large, small] {
+            assert!((quaternion.x - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
+            assert!((quaternion.y - std::f64::consts::FRAC_1_SQRT_2).abs() < 1.0e-12);
+            assert_eq!(quaternion.z, 0.0);
+            assert_eq!(quaternion.w, 0.0);
+        }
+
+        let rotated = large.rotate_vector(Vec3::new(1.0, 0.0, 0.0));
+        assert!(rotated.x.is_finite());
+        assert!(rotated.y.is_finite());
+        assert!(rotated.z.is_finite());
+        assert!((rotated.length() - 1.0).abs() < 1.0e-12);
+    }
+
+    #[test]
+    fn quaternion_normalization_keeps_invalid_and_zero_inputs_safe() {
+        assert_eq!(
+            Quaternion::new(f64::NAN, 0.0, 0.0, 1.0),
+            Quaternion::IDENTITY
+        );
+        assert_eq!(
+            Quaternion::new(f64::INFINITY, 0.0, 0.0, 1.0),
+            Quaternion::IDENTITY
+        );
+        assert_eq!(Quaternion::new(0.0, 0.0, 0.0, 0.0), Quaternion::IDENTITY);
     }
 
     #[test]
