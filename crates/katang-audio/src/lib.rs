@@ -205,7 +205,7 @@ fn is_normalized(value: f64) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::{map_normalized, AudioAnalysisSample, AudioSampleError, FrequencyBands};
+    use super::{AudioAnalysisSample, AudioSampleError, FrequencyBands, map_normalized};
 
     fn bands() -> FrequencyBands {
         FrequencyBands {
