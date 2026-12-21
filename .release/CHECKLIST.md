@@ -22,11 +22,13 @@
 
 ## Publish
 
-- [ ] Review and approve the exact release commit.
-- [ ] Create an annotated version tag.
-- [ ] Publish release notes with known limitations.
-- [ ] Publish crates only when explicitly intended and approved.
-- [ ] Verify the GitHub release and any published artifacts.
+- [ ] Review and approve the generated release-plz pull request, including exact crate versions and changelogs.
+- [ ] Confirm GitHub Actions write permissions and crates.io Trusted Publishing setup for every eligible crate.
+- [ ] Confirm any never-before-published crate has completed its one-time manual bootstrap publish.
+- [ ] Merge the approved release pull request to trigger the main-branch publication workflow.
+- [ ] Verify the Publish crates.io workflow and per-crate publication results.
+- [ ] Create a version tag only when an owner explicitly intends to run the separate tag-validation workflow.
+- [ ] Record known limitations and verify the published crate pages and installation instructions.
 
 ## After release
 
