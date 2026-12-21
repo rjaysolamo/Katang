@@ -157,7 +157,7 @@ impl Quaternion {
             .max(self.z.abs())
             .max(self.w.abs());
 
-        if !scale.is_finite() || scale <= f64::MIN_POSITIVE {
+        if !scale.is_finite() || scale == 0.0 {
             return Self::IDENTITY;
         }
 
