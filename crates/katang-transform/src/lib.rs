@@ -360,8 +360,14 @@ mod tests {
 
     #[test]
     fn quaternion_normalization_keeps_invalid_and_zero_inputs_safe() {
-        assert_eq!(Quaternion::new(f64::NAN, 0.0, 0.0, 1.0), Quaternion::IDENTITY);
-        assert_eq!(Quaternion::new(f64::INFINITY, 0.0, 0.0, 1.0), Quaternion::IDENTITY);
+        assert_eq!(
+            Quaternion::new(f64::NAN, 0.0, 0.0, 1.0),
+            Quaternion::IDENTITY
+        );
+        assert_eq!(
+            Quaternion::new(f64::INFINITY, 0.0, 0.0, 1.0),
+            Quaternion::IDENTITY
+        );
         assert_eq!(Quaternion::new(0.0, 0.0, 0.0, 0.0), Quaternion::IDENTITY);
     }
 
