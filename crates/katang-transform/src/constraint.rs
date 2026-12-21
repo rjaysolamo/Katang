@@ -374,6 +374,24 @@ mod tests {
     }
 
     #[test]
+    fn zero_fixed_distance_collapses_target_without_a_direction() {
+        let mut graph = ConstraintGraph::new();
+        let anchor = graph
+            .add_position(Vec3::new(1.0, 2.0, 3.0))
+            .expect("position");
+        let target = graph
+            .add_position(Vec3::new(4.0, 5.0, 6.0))
+            .expect("position");
+
+        graph
+            .set_distance(anchor, target, 0.0)
+            .expect("zero distance");
+        graph.solve().expect("zero distance needs no direction");
+
+        assert_eq!(graph.position(target), Ok(Vec3::new(1.0, 2.0, 3.0)));
+    }
+
+    #[test]
     fn rejects_invalid_fixed_distances_and_degenerate_directions() {
         let mut graph = ConstraintGraph::new();
         let anchor = graph.add_position(Vec3::default()).expect("position");
