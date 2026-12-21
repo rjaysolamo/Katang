@@ -1,6 +1,6 @@
 # API stability and compatibility policy
 
-KATANG is currently version `0.1.2`. Its public APIs are experimental and may change before the first stable `1.0.0` release. A successful build or a published `0.x` crate does not imply a stable API guarantee.
+KATANG is currently version `0.1.3`. Its public APIs are experimental and may change before the first stable `1.0.0` release. A successful build or a published `0.x` crate does not imply a stable API guarantee.
 
 This policy defines how compatibility changes are reviewed and communicated. It does not promise that every pre-1.0 change is backwards-compatible.
 
