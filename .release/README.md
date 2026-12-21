@@ -28,7 +28,8 @@ Merging a release PR is an explicit maintainer approval of its proposed versions
 
 Before relying on automated publishing, an owner must verify all of the following in the GitHub and crates.io settings:
 
-- GitHub Actions workflow permissions allow the required repository write and pull-request operations. The called CI workflow should retain read-only permissions.
+- In **Repository Settings → Actions → General → Workflow permissions**, enable **Allow GitHub Actions to create and approve pull requests**. This repository-level toggle is separate from the YAML `permissions:` block; the `release-pr` job also needs `contents: write` and `pull-requests: write`. If the setting is disabled, GitHub rejects release-plz PR creation with HTTP 403 even when the workflow requests the correct job permissions. If the repository inherits a restrictive organization policy, an organization owner must allow it.
+- Keep the called CI workflow read-only; grant write permissions only to the release jobs that need them.
 - The crates.io Trusted Publishing configuration is set up for this exact GitHub repository and publishing workflow for every crate that has completed its first manual publication.
 - Any crate that has never been published is bootstrapped with a one-time manual publish by an authorized owner before Trusted Publishing can take over.
 - The workflow has the OIDC `id-token: write` permission required by Trusted Publishing.
