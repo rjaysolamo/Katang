@@ -53,6 +53,41 @@ Handles contain a private slot index and generation. Removing a subtree invalida
 
 `world_transform(node)` calculates one node's world transform by composing its local transform with each ancestor, from root to node. It allocates a temporary list proportional to hierarchy depth. `world_transforms()` calculates every live node in one deterministic depth-first traversal and returns a vector of (node handle, world transform) pairs, allocating one output pair per live node. World transforms are computed on demand; the graph does not maintain a cache, so local-transform or hierarchy mutations cannot leave cached world values stale.
 
+
+## Skeletal pose hierarchy
+
+The `skeleton` module builds named joints on top of the existing scene graph;
+it does not introduce a second hierarchy implementation. Joint names are
+unique and case-sensitive, and returned `JointId` handles are local to their
+owning skeleton. Each joint retains its original local bind transform while
+the current local pose can be updated independently.
+
+Pose evaluation composes parent transforms before child transforms and returns
+joints in deterministic depth-first pre-order. A planar rig can use XY
+translations, rotations around the Z axis, and unit Z scale. Mesh skinning,
+vertex deformation, inverse kinematics, model import, and renderer integration
+are not implemented by this module.
+
+```rust
+use katang_transform::skeleton::Skeleton;
+use katang_transform::{Transform3D, Vec3};
+
+let mut skeleton = Skeleton::new();
+let root = skeleton.add_joint("root", None, Transform3D::IDENTITY)?;
+let hand = skeleton.add_joint(
+    "hand",
+    Some(root),
+    Transform3D {
+        translation: Vec3::new(1.0, 0.0, 0.0),
+        ..Transform3D::IDENTITY
+    },
+)?;
+let pose = skeleton.evaluate_pose()?;
+assert_eq!(pose.len(), 2);
+assert_eq!(skeleton.joint_id("hand"), Some(hand));
+# Ok::<(), katang_transform::skeleton::SkeletonError>(())
+```
+
 ## Usage
 
 See the [API documentation](https://docs.rs/katang-transform) for constructors, validation rules, and interpolation APIs.
