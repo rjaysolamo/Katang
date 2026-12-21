@@ -83,6 +83,61 @@ impl std::fmt::Display for AssetMetadataError {
 
 impl std::error::Error for AssetMetadataError {}
 
+
+/// Host-managed lifecycle state for loading an asset.
+///
+/// This enum models state only; it does not start tasks, perform I/O, retry
+/// failures, or impose an asynchronous runtime. The host owns transitions and
+/// decides when a failed load should be retried. A ready value is owned by the
+/// state and may be an `Arc` when shared ownership is required.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AssetLoadState<T, E> {
+    /// No load has been started.
+    NotLoaded,
+    /// A host loader is currently obtaining or preparing the resource.
+    Loading,
+    /// The resource has been loaded and validated by the host.
+    Ready(T),
+    /// The host loader failed; the typed error is preserved for the caller.
+    Failed(E),
+}
+
+impl<T, E> AssetLoadState<T, E> {
+    /// Returns true while the host reports an active load.
+    #[must_use]
+    pub const fn is_loading(&self) -> bool {
+        matches!(self, Self::Loading)
+    }
+
+    /// Borrows the ready resource, if loading succeeded.
+    #[must_use]
+    pub const fn as_ready(&self) -> Option<&T> {
+        match self {
+            Self::Ready(resource) => Some(resource),
+            Self::NotLoaded | Self::Loading | Self::Failed(_) => None,
+        }
+    }
+
+    /// Borrows the load error, if loading failed.
+    #[must_use]
+    pub const fn as_error(&self) -> Option<&E> {
+        match self {
+            Self::Failed(error) => Some(error),
+            Self::NotLoaded | Self::Loading | Self::Ready(_) => None,
+        }
+    }
+
+    /// Converts the state by mapping only a successfully loaded resource.
+    pub fn map<U>(self, map: impl FnOnce(T) -> U) -> AssetLoadState<U, E> {
+        match self {
+            Self::NotLoaded => AssetLoadState::NotLoaded,
+            Self::Loading => AssetLoadState::Loading,
+            Self::Ready(resource) => AssetLoadState::Ready(map(resource)),
+            Self::Failed(error) => AssetLoadState::Failed(error),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{AssetDescriptor, AssetId, AssetMetadataError};
