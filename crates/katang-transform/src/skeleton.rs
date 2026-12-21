@@ -266,7 +266,7 @@ impl Skeleton {
 
 #[cfg(test)]
 mod tests {
-    use super::{JointId, Skeleton, SkeletonError};
+    use super::{Skeleton, SkeletonError};
     use crate::{Quaternion, Transform3D, Vec3};
 
     fn translated(x: f64, y: f64, z: f64) -> Transform3D {
