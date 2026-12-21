@@ -1,6 +1,6 @@
 # Katang Release Process
 
-This directory contains the human-reviewed release procedure and checklist. The GitHub release workflow validates tagged source revisions; it does not publish crates or upload compiled binaries.
+This directory contains the human-reviewed release procedure and checklist. The repository uses `release-plz` to prepare version/changelog pull requests and publish eligible crates after the corresponding release PR is merged. The separate tag-triggered workflow validates a tagged source revision; it does not publish crates or upload compiled binaries.
 
 ## Versioning
 
@@ -15,29 +15,41 @@ Follow Semantic Versioning:
 
 Because Katang is in early development, clearly label pre-release artifacts and document API instability. A pushed version tag must match the workspace version (for example, workspace version `0.1.0-alpha.1` requires tag `v0.1.0-alpha.1`).
 
+## Automated crates.io release flow
+
+The `.github/workflows/publish-crates.yml` workflow runs on pushes to `main` and first calls the shared CI workflow. If CI succeeds, it runs two independent `release-plz` operations:
+
+1. **Prepare next crate releases:** create or update a release pull request with the eligible workspace version and changelog changes. Review this PR like any other public API/version change; do not auto-merge it without checking the generated diff.
+2. **Publish eligible workspace crates:** publish versions that are eligible and not yet present on crates.io. The release configuration disables unconditional releases, so an unchanged crate should not be force-released on every push.
+
+Merging a release PR is an explicit maintainer approval of its proposed versions and changelogs. That merge then triggers the normal main-branch workflow; publication still depends on all required CI jobs succeeding.
+
+### One-time repository and registry setup
+
+Before relying on automated publishing, an owner must verify all of the following in the GitHub and crates.io settings:
+
+- GitHub Actions workflow permissions allow the required repository write and pull-request operations. The called CI workflow should retain read-only permissions.
+- The crates.io Trusted Publishing configuration is set up for this exact GitHub repository and publishing workflow for every crate that has completed its first manual publication.
+- Any crate that has never been published is bootstrapped with a one-time manual publish by an authorized owner before Trusted Publishing can take over.
+- The workflow has the OIDC `id-token: write` permission required by Trusted Publishing.
+- Crate ownership, package metadata, dependency order, and the exact eligible versions have been reviewed.
+
+These repository/registry settings cannot be verified from source files alone. A successful Rust CI run does not prove that OIDC trust, GitHub Actions repository permissions, or crates.io crate ownership are configured correctly.
+
 ## Release preparation
 
-1. Review merged changes since the previous release.
-2. Confirm the intended version and compatibility impact.
-3. Update the workspace version and any version references that must remain synchronized.
-4. Review README, architecture docs, changelog, and crate metadata.
-5. Run the full validation checklist in `CHECKLIST.md`.
-6. Inspect the final diff and commit the release preparation.
-7. Create an annotated version tag matching the workspace version.
-8. Push the tag to run the release validation workflow.
-9. Publish release notes that describe changes, breaking changes, known limitations, and validation.
-10. Verify the GitHub release after publication.
+1. Review changes since the previous release and determine whether a release is intended.
+2. Review the release-plz PR and confirm version increments, dependency ordering, generated changelogs, and workspace version alignment.
+3. Check public API and MSRV compatibility, package metadata, licenses, README files, and included package contents.
+4. Run the full validation checklist in `CHECKLIST.md`.
+5. Merge the release PR only after the generated release diff is approved.
+6. Verify the subsequent `Publish crates.io` workflow and inspect its per-crate publication results.
+7. Verify the published crate pages and installation instructions. Record any crates skipped because first-publication bootstrap or Trusted Publishing setup remains outstanding.
 
-Do not publish or tag a release until the repository owner has reviewed the exact commit and version.
+Do not manually create a release tag or run `cargo publish` as a substitute for the automated flow unless an owner has intentionally chosen a documented manual recovery procedure. Never store registry tokens in the repository.
 
-## Release assets
+## Tag validation and release assets
 
-Katang is currently a Rust library workspace with no dedicated binary or WASM distribution crate. GitHub automatically provides source archives for tags. The release workflow validates all workspace crates and their package contents, but does not upload compiled release assets.
+The `.github/workflows/release.yml` workflow validates a tag against the workspace version and runs locked formatting, Clippy, tests, workspace checks, and package validation. It does not create a GitHub Release, upload compiled binaries, or publish crates.
 
-Add compiled assets only when a supported distributable target exists and its build, naming, checksums, and platform support can be tested in CI.
-
-## Cargo publishing
-
-Publishing crates to crates.io is a separate, explicit operation. Confirm crate metadata, dependency order, package contents, ownership, and registry credentials before running `cargo publish`. Never store registry tokens in the repository.
-
-Trusted publishing and crate ownership must be configured before adding an automated crates.io publish job.
+Katang is currently a Rust library workspace without a dedicated binary distribution. GitHub provides source archives for tags. Add compiled assets only when a supported distributable target exists and its build, naming, checksums, and platform support can be tested in CI.
