@@ -34,6 +34,8 @@ pub enum SkeletonError {
     InvalidJoint,
     /// A bind or pose transform contains a non-finite component.
     NonFiniteTransform,
+    /// A bind or pose transform contains a zero-length rotation quaternion.
+    InvalidRotation,
     /// A graph operation rejected the requested hierarchy change.
     Graph(SceneGraphError),
 }
@@ -47,6 +49,9 @@ impl std::fmt::Display for SkeletonError {
             Self::NonFiniteTransform => {
                 formatter.write_str("joint transforms must contain finite components")
             }
+            Self::InvalidRotation => {
+                formatter.write_str("joint rotation quaternion must have non-zero length")
+            }
             Self::Graph(error) => write!(formatter, "skeleton hierarchy error: {error}"),
         }
     }
@@ -59,7 +64,7 @@ impl std::error::Error for SkeletonError {}
 /// Joint names are unique and case-sensitive. Parent/child ordering and pose
 /// evaluation follow deterministic depth-first pre-order. The skeleton owns
 /// its hierarchy; it does not load assets or allocate renderer resources.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct Skeleton {
     graph: SceneGraph,
     names_by_id: HashMap<JointId, String>,
@@ -67,8 +72,8 @@ pub struct Skeleton {
     bind_transforms: HashMap<JointId, Transform3D>,
 }
 
-fn is_finite_transform(transform: Transform3D) -> bool {
-    [
+fn validated_transform(mut transform: Transform3D) -> Result<Transform3D, SkeletonError> {
+    let components = [
         transform.translation.x,
         transform.translation.y,
         transform.translation.z,
@@ -79,9 +84,23 @@ fn is_finite_transform(transform: Transform3D) -> bool {
         transform.scale.x,
         transform.scale.y,
         transform.scale.z,
-    ]
-    .into_iter()
-    .all(f64::is_finite)
+    ];
+    if !components.into_iter().all(f64::is_finite) {
+        return Err(SkeletonError::NonFiniteTransform);
+    }
+
+    let rotation_scale = transform
+        .rotation
+        .x
+        .abs()
+        .max(transform.rotation.y.abs())
+        .max(transform.rotation.z.abs())
+        .max(transform.rotation.w.abs());
+    if rotation_scale == 0.0 {
+        return Err(SkeletonError::InvalidRotation);
+    }
+    transform.rotation = transform.rotation.normalized();
+    Ok(transform)
 }
 
 impl Skeleton {
@@ -115,9 +134,7 @@ impl Skeleton {
         if self.ids_by_name.contains_key(&name) {
             return Err(SkeletonError::DuplicateName);
         }
-        if !is_finite_transform(bind_transform) {
-            return Err(SkeletonError::NonFiniteTransform);
-        }
+        let bind_transform = validated_transform(bind_transform)?;
         if let Some(parent_id) = parent {
             if !self.names_by_id.contains_key(&parent_id) {
                 return Err(SkeletonError::InvalidJoint);
@@ -209,9 +226,7 @@ impl Skeleton {
         if !self.names_by_id.contains_key(&joint) {
             return Err(SkeletonError::InvalidJoint);
         }
-        if !is_finite_transform(transform) {
-            return Err(SkeletonError::NonFiniteTransform);
-        }
+        let transform = validated_transform(transform)?;
         self.graph
             .set_local_transform(joint.0, transform)
             .map_err(SkeletonError::Graph)
@@ -299,13 +314,28 @@ mod tests {
             skeleton.add_joint("root", None, Transform3D::IDENTITY),
             Err(SkeletonError::DuplicateName)
         );
+        let mut other = Skeleton::new();
+        let foreign_root = other
+            .add_joint("foreign", None, Transform3D::IDENTITY)
+            .expect("foreign root");
+        assert_eq!(
+            skeleton.add_joint("invalid-parent", Some(foreign_root), Transform3D::IDENTITY),
+            Err(SkeletonError::InvalidJoint)
+        );
+        assert_eq!(
+            skeleton.add_joint("invalid", None, translated(f64::NAN, 0.0, 0.0)),
+            Err(SkeletonError::NonFiniteTransform)
+        );
         assert_eq!(
             skeleton.add_joint(
-                "invalid",
-                Some(JointId(root.0)),
-                translated(f64::NAN, 0.0, 0.0)
+                "zero-rotation",
+                None,
+                Transform3D {
+                    rotation: Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+                    ..Transform3D::IDENTITY
+                }
             ),
-            Err(SkeletonError::NonFiniteTransform)
+            Err(SkeletonError::InvalidRotation)
         );
     }
 
@@ -344,6 +374,32 @@ mod tests {
         );
         skeleton.reset_joint(joint).expect("reset");
         assert_eq!(skeleton.local_pose(joint), Ok(bind));
+    }
+
+    #[test]
+    fn normalizes_nonzero_rotation_quaternions() {
+        let mut skeleton = Skeleton::new();
+        let joint = skeleton
+            .add_joint(
+                "joint",
+                None,
+                Transform3D {
+                    rotation: Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 2.0 },
+                    ..Transform3D::IDENTITY
+                },
+            )
+            .expect("valid rotation");
+        assert_eq!(skeleton.bind_transform(joint).expect("bind").rotation, Quaternion::IDENTITY);
+        skeleton
+            .set_local_pose(
+                joint,
+                Transform3D {
+                    rotation: Quaternion { x: 0.0, y: 0.0, z: 0.0, w: 4.0 },
+                    ..Transform3D::IDENTITY
+                },
+            )
+            .expect("pose");
+        assert_eq!(skeleton.local_pose(joint).expect("local").rotation, Quaternion::IDENTITY);
     }
 
     #[test]
