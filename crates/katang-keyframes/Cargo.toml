@@ -13,12 +13,12 @@ readme = "README.md"
 description = "Typed keyframe tracks and repeat/reverse playback for Katang"
 
 [dependencies]
-katang-core = { path = "../katang-core", version = "0.1.2" }
-katang-easing = { path = "../katang-easing", version = "0.1.2" }
-katang-interpolate = { path = "../katang-interpolate", version = "0.1.2" }
+katang-core = { path = "../katang-core", version = "0.1.3" }
+katang-easing = { path = "../katang-easing", version = "0.1.3" }
+katang-interpolate = { path = "../katang-interpolate", version = "0.1.3" }
 
 [dev-dependencies]
-katang-scheduler = { path = "../katang-scheduler", version = "0.1.2" }
+katang-scheduler = { path = "../katang-scheduler", version = "0.1.3" }
 
 [lints]
 workspace = true
