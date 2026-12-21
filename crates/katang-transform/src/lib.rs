@@ -347,10 +347,8 @@ mod tests {
 
     #[test]
     fn large_finite_axis_produces_a_valid_axis_angle_rotation() {
-        let rotation = Quaternion::from_axis_angle(
-            Vec3::new(0.0, 0.0, f64::MAX),
-            std::f64::consts::FRAC_PI_2,
-        );
+        let rotation =
+            Quaternion::from_axis_angle(Vec3::new(0.0, 0.0, f64::MAX), std::f64::consts::FRAC_PI_2);
         let rotated = rotation.rotate_vector(Vec3::new(1.0, 0.0, 0.0));
         assert!(rotated.x.abs() < 1.0e-10);
         assert!((rotated.y - 1.0).abs() < 1.0e-10);
