@@ -63,6 +63,20 @@ jobs:
       - run: cargo check --workspace --all-targets --all-features
       - run: cargo doc --workspace --no-deps
 
+  benchmarks:
+    name: Compile performance benchmarks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compile scheduler benchmark
+        run: cargo bench -p katang-scheduler --bench tick --no-run
+      - name: Compile CPU renderer benchmark
+        run: cargo bench -p katang-render --bench cpu --no-run
+      - name: Compile typed sampling benchmark
+        run: cargo bench -p katang-tween --bench sampling --no-run
+
   wasm-adapter:
     name: WebAssembly browser host boundary
     runs-on: ubuntu-latest
