@@ -140,7 +140,7 @@ impl<T, E> AssetLoadState<T, E> {
 
 #[cfg(test)]
 mod tests {
-    use super::{AssetDescriptor, AssetId, AssetMetadataError};
+    use super::{AssetDescriptor, AssetId, AssetLoadState, AssetMetadataError};
 
     #[test]
     fn rejects_zero_asset_identifier() {
@@ -162,4 +162,29 @@ mod tests {
         assert_eq!(descriptor.id().get(), 42);
         assert_eq!(descriptor.byte_len(), 4096);
     }
+    #[test]
+    fn asset_load_state_preserves_lifecycle_and_typed_failure() {
+        let not_loaded: AssetLoadState<u32, &'static str> = AssetLoadState::NotLoaded;
+        let loading: AssetLoadState<u32, &'static str> = AssetLoadState::Loading;
+        let ready = AssetLoadState::<u32, &'static str>::Ready(42);
+        let failed = AssetLoadState::<u32, &'static str>::Failed("decode failed");
+
+        assert!(matches!(not_loaded, AssetLoadState::NotLoaded));
+        assert!(loading.is_loading());
+        assert_eq!(ready.as_ready(), Some(&42));
+        assert_eq!(failed.as_error(), Some(&"decode failed"));
+        assert_eq!(failed.map(str::len), AssetLoadState::Failed(13));
+    }
+
+    #[test]
+    fn asset_load_state_map_preserves_non_ready_states() {
+        let not_loaded: AssetLoadState<u32, &'static str> = AssetLoadState::NotLoaded;
+        let loading: AssetLoadState<u32, &'static str> = AssetLoadState::Loading;
+        let failed: AssetLoadState<u32, &'static str> = AssetLoadState::Failed("offline");
+
+        assert_eq!(not_loaded.map(|value| value.to_string()), AssetLoadState::NotLoaded);
+        assert_eq!(loading.map(|value| value.to_string()), AssetLoadState::Loading);
+        assert_eq!(failed.map(|value| value.to_string()), AssetLoadState::Failed("offline"));
+    }
+
 }
