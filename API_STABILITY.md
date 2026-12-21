@@ -64,4 +64,6 @@ Review the generated release-plz diff before merging it. The release PR is the m
 
 ## 1.0 readiness gate
 
+Use the [1.0 release readiness checklist](docs/RELEASE_READINESS.md) to track the evidence and maintainer reviews required before a stable release.
+
 Before declaring any crate stable at `1.0.0`, maintainers must review its public API, error and validation contracts, MSRV, supported targets, examples, and known limitations. The review must identify APIs that remain experimental or unsupported. Do not declare the entire workspace stable while a crate or platform integration still has unresolved compatibility guarantees.
