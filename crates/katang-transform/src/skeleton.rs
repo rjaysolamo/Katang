@@ -399,7 +399,7 @@ mod tests {
 
         assert_eq!(skeleton.joint_id("child"), Some(child.clone()));
         assert_eq!(skeleton.joint_name(&root), Ok("root"));
-        assert_eq!(skeleton.parent(&child), Ok(Some(root)));
+        assert_eq!(skeleton.parent(&child), Ok(Some(root.clone())));
         assert_eq!(
             skeleton.set_parent(&root, Some(&child)),
             Err(SkeletonError::Graph(crate::scene::SceneGraphError::Cycle))
@@ -413,7 +413,7 @@ mod tests {
         let bind = translated(1.0, 2.0, 3.0);
         let joint = skeleton.add_joint("joint", None, bind).expect("joint");
         skeleton
-            .set_local_pose(joint, translated(9.0, 8.0, 7.0))
+            .set_local_pose(&joint, translated(9.0, 8.0, 7.0))
             .expect("pose");
         assert_eq!(skeleton.bind_transform(&joint), Ok(bind));
         assert_eq!(
@@ -421,7 +421,7 @@ mod tests {
             translated(9.0, 8.0, 7.0)
         );
         skeleton.reset_joint(&joint).expect("reset");
-        assert_eq!(skeleton.local_pose(joint), Ok(bind));
+        assert_eq!(skeleton.local_pose(&joint), Ok(bind));
     }
 
     #[test]
@@ -443,7 +443,7 @@ mod tests {
             )
             .expect("valid rotation");
         assert_eq!(
-            skeleton.bind_transform(joint).expect("bind").rotation,
+            skeleton.bind_transform(&joint).expect("bind").rotation,
             Quaternion::IDENTITY
         );
         skeleton
@@ -461,7 +461,7 @@ mod tests {
             )
             .expect("pose");
         assert_eq!(
-            skeleton.local_pose(joint).expect("local").rotation,
+            skeleton.local_pose(&joint).expect("local").rotation,
             Quaternion::IDENTITY
         );
     }
@@ -476,7 +476,7 @@ mod tests {
             skeleton.set_local_pose(&joint, translated(0.0, f64::INFINITY, 0.0)),
             Err(SkeletonError::NonFiniteTransform)
         );
-        assert_eq!(skeleton.local_pose(joint), Ok(Transform3D::IDENTITY));
+        assert_eq!(skeleton.local_pose(&joint), Ok(Transform3D::IDENTITY));
     }
 
     #[test]
