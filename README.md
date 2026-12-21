@@ -237,7 +237,7 @@ The `katang-transform` crate provides renderer-independent 3D vectors, normalize
 
 The shared Rust engine owns lifecycle, easing, interpolation, tween behavior, spring physics, keyframe playback, and deterministic scheduling. Rust rendering adapters apply sampled values to native and GPU targets.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and milestone roadmap. See [NATIVE_HOST.md](NATIVE_HOST.md) for the native frame/lifecycle adapter contract. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the cross-platform architecture and milestone roadmap. See [NATIVE_HOST.md](NATIVE_HOST.md) for the native frame/lifecycle adapter contract. See [USAGE.md](USAGE.md) for integration examples and the easing catalogue. See the [platform integration guide](docs/PLATFORM_INTEGRATION.md) for Android and iOS setup, lifecycle ownership, rendering boundaries, and validation procedures.
 
 ## Performance baselines
 
