@@ -17,7 +17,12 @@
 - [ ] `cargo check --workspace --locked`
 - [ ] `cargo clippy --workspace --all-targets --locked -- -D warnings`
 - [ ] `cargo test --workspace --locked`
-- [ ] Review examples and platform-specific validation relevant to the release.
+- [ ] `cargo test --workspace --doc`
+- [ ] `cargo doc --workspace --no-deps`
+- [ ] `cargo audit`
+- [ ] `cargo deny check`
+- [ ] `cargo machete`
+- [ ] Review examples and platform-specific validation relevant to the release, including the WebAssembly target where applicable.
 - [ ] Inspect package contents before any registry publication.
 
 ## Publish
