@@ -23,6 +23,41 @@ pub enum SceneGraphError {
     InvalidNode,
     /// Reparenting would make a node its own ancestor.
     Cycle,
+    /// A local transform contains non-finite components.
+    NonFiniteTransform,
+    /// Transform composition produced a non-finite world transform.
+    NumericalOverflow,
+}
+
+impl std::fmt::Display for SceneGraphError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let message = match self {
+            Self::InvalidNode => "scene graph node handle is invalid",
+            Self::Cycle => "scene graph reparenting would create a cycle",
+            Self::NonFiniteTransform => "scene graph transforms must contain finite components",
+            Self::NumericalOverflow => "scene graph transform composition overflowed",
+        };
+        formatter.write_str(message)
+    }
+}
+
+impl std::error::Error for SceneGraphError {}
+
+fn is_finite_transform(transform: Transform3D) -> bool {
+    [
+        transform.translation.x,
+        transform.translation.y,
+        transform.translation.z,
+        transform.rotation.x,
+        transform.rotation.y,
+        transform.rotation.z,
+        transform.rotation.w,
+        transform.scale.x,
+        transform.scale.y,
+        transform.scale.z,
+    ]
+    .into_iter()
+    .all(f64::is_finite)
 }
 
 #[derive(Debug, Clone)]
@@ -73,6 +108,11 @@ impl SceneGraph {
 
     /// Adds a new root node with the supplied local transform.
     pub fn add_node(&mut self, local_transform: Transform3D) -> NodeId {
+        let local_transform = if is_finite_transform(local_transform) {
+            local_transform
+        } else {
+            Transform3D::IDENTITY
+        };
         let node = Node {
             local_transform,
             parent: None,
@@ -114,6 +154,9 @@ impl SceneGraph {
         id: NodeId,
         transform: Transform3D,
     ) -> Result<(), SceneGraphError> {
+        if !is_finite_transform(transform) {
+            return Err(SceneGraphError::NonFiniteTransform);
+        }
         let node = self.node_mut(id).ok_or(SceneGraphError::InvalidNode)?;
         node.local_transform = transform;
         Ok(())
@@ -251,6 +294,9 @@ impl SceneGraph {
         let mut current = Some(id);
         while let Some(node_id) = current {
             let node = self.node(node_id).ok_or(SceneGraphError::InvalidNode)?;
+            if !is_finite_transform(node.local_transform) {
+                return Err(SceneGraphError::NonFiniteTransform);
+            }
             chain.push(node.local_transform);
             current = node.parent;
         }
@@ -258,6 +304,9 @@ impl SceneGraph {
         let mut world = Transform3D::IDENTITY;
         for local in chain.into_iter().rev() {
             world = world.compose(local);
+            if !is_finite_transform(world) {
+                return Err(SceneGraphError::NumericalOverflow);
+            }
         }
         Ok(world)
     }
@@ -279,7 +328,17 @@ impl SceneGraph {
 
         while let Some((id, parent_world)) = pending.pop() {
             if let Some(node) = self.node(id) {
-                let world = parent_world.compose(node.local_transform);
+                let local = if is_finite_transform(node.local_transform) {
+                    node.local_transform
+                } else {
+                    // The bulk API is infallible; omit invalid branches rather than
+                    // returning non-finite world matrices to renderer consumers.
+                    continue;
+                };
+                let world = parent_world.compose(local);
+                if !is_finite_transform(world) {
+                    continue;
+                }
                 worlds.push((id, world));
                 pending.extend(node.children.iter().rev().map(|child| (*child, world)));
             }
@@ -460,6 +519,56 @@ mod tests {
         assert!(world.translation.x.abs() < 1.0e-10);
         assert!((world.translation.y - 2.0).abs() < 1.0e-10);
         assert_eq!(world.scale, Vec3::new(2.0, 2.0, 2.0));
+    }
+
+    #[test]
+    fn rejects_non_finite_local_transform_updates_without_mutation() {
+        let mut graph = SceneGraph::new();
+        let id = graph.add_node(Transform3D::IDENTITY);
+        let invalid = Transform3D {
+            translation: Vec3::new(f64::NAN, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        };
+
+        assert_eq!(
+            graph.set_local_transform(id, invalid),
+            Err(SceneGraphError::NonFiniteTransform)
+        );
+        assert_eq!(graph.local_transform(id), Ok(Transform3D::IDENTITY));
+    }
+
+    #[test]
+    fn world_transform_reports_composition_overflow() {
+        let mut graph = SceneGraph::new();
+        let root = graph.add_node(Transform3D {
+            translation: Vec3::new(f64::MAX, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        let child = graph.add_node(Transform3D {
+            translation: Vec3::new(f64::MAX, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+        graph.set_parent(child, Some(root)).expect("valid hierarchy");
+
+        assert_eq!(
+            graph.world_transform(child),
+            Err(SceneGraphError::NumericalOverflow)
+        );
+    }
+
+    #[test]
+    fn bulk_world_transforms_skip_invalid_and_overflowed_nodes() {
+        let mut graph = SceneGraph::new();
+        let valid = graph.add_node(Transform3D::IDENTITY);
+        let invalid = graph.add_node(Transform3D {
+            translation: Vec3::new(f64::NAN, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
+
+        let worlds = graph.world_transforms();
+        assert_eq!(worlds.len(), 1);
+        assert_eq!(worlds[0], (valid, Transform3D::IDENTITY));
+        assert!(!worlds.iter().any(|(id, _)| *id == invalid));
     }
 
     #[test]
