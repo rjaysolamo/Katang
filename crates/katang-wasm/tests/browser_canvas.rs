@@ -43,9 +43,10 @@ fn browser_host_executes_canvas_commands_and_tracks_surface_lifecycle() {
     assert!(host.is_renderable());
     host.start().expect("renderable canvas can start");
     assert!(host.frame_requested());
-    assert!(host
-        .on_animation_frame(1.0)
-        .expect("browser timestamp is accepted"));
+    assert!(
+        host.on_animation_frame(1.0)
+            .expect("browser timestamp is accepted")
+    );
 
     let mut render_frame = RenderFrame::new();
     render_frame.push(DrawCommand::Clear(Color::BLACK));
