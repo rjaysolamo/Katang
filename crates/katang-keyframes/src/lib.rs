@@ -178,7 +178,7 @@ impl<T: Interpolate> KeyframeTrack<T> {
         if now_ms.is_finite()
             && self.state == AnimationState::Running
             && self.started_at_ms.is_some_and(|started| now_ms >= started)
-            && self.last_tick_ms.map_or(true, |last| now_ms >= last)
+            && self.last_tick_ms.is_none_or(|last| now_ms >= last)
         {
             self.paused_at_ms = Some(now_ms);
             self.last_tick_ms = Some(now_ms);
