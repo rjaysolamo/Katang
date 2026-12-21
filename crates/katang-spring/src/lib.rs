@@ -361,6 +361,10 @@ impl<T: SpringValue> Spring<T> {
     }
 
     /// Advances the spring and returns its current sample.
+    ///
+    /// Returns `None` for an invalid or backwards timestamp, or when numerical
+    /// overflow prevents a finite sample. On overflow, the previous state is
+    /// preserved so the host may retry with a smaller time step.
     pub fn tick(&mut self, now_ms: f64) -> Option<SpringFrame<T>> {
         if !matches!(self.advance(now_ms), Ok(true)) {
             return None;
