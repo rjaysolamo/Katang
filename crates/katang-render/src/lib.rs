@@ -8,7 +8,7 @@ mod cache;
 ///
 /// These types describe resources; loading, decoding, and GPU ownership remain
 /// responsibilities of the host or rendering backend.
-pub use asset::{AssetDescriptor, AssetId, AssetMetadataError};
+pub use asset::{AssetDescriptor, AssetId, AssetLoadState, AssetMetadataError};
 
 /// A bounded cache for host-provided asset values.
 ///

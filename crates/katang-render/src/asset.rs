@@ -83,9 +83,63 @@ impl std::fmt::Display for AssetMetadataError {
 
 impl std::error::Error for AssetMetadataError {}
 
+/// Host-managed lifecycle state for loading an asset.
+///
+/// This enum models state only; it does not start tasks, perform I/O, retry
+/// failures, or impose an asynchronous runtime. The host owns transitions and
+/// decides when a failed load should be retried. A ready value is owned by the
+/// state and may be an `Arc` when shared ownership is required.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AssetLoadState<T, E> {
+    /// No load has been started.
+    NotLoaded,
+    /// A host loader is currently obtaining or preparing the resource.
+    Loading,
+    /// The resource has been loaded and validated by the host.
+    Ready(T),
+    /// The host loader failed; the typed error is preserved for the caller.
+    Failed(E),
+}
+
+impl<T, E> AssetLoadState<T, E> {
+    /// Returns true while the host reports an active load.
+    #[must_use]
+    pub const fn is_loading(&self) -> bool {
+        matches!(self, Self::Loading)
+    }
+
+    /// Borrows the ready resource, if loading succeeded.
+    #[must_use]
+    pub const fn as_ready(&self) -> Option<&T> {
+        match self {
+            Self::Ready(resource) => Some(resource),
+            Self::NotLoaded | Self::Loading | Self::Failed(_) => None,
+        }
+    }
+
+    /// Borrows the load error, if loading failed.
+    #[must_use]
+    pub const fn as_error(&self) -> Option<&E> {
+        match self {
+            Self::Failed(error) => Some(error),
+            Self::NotLoaded | Self::Loading | Self::Ready(_) => None,
+        }
+    }
+
+    /// Converts the state by mapping only a successfully loaded resource.
+    pub fn map<U>(self, map: impl FnOnce(T) -> U) -> AssetLoadState<U, E> {
+        match self {
+            Self::NotLoaded => AssetLoadState::NotLoaded,
+            Self::Loading => AssetLoadState::Loading,
+            Self::Ready(resource) => AssetLoadState::Ready(map(resource)),
+            Self::Failed(error) => AssetLoadState::Failed(error),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{AssetDescriptor, AssetId, AssetMetadataError};
+    use super::{AssetDescriptor, AssetId, AssetLoadState, AssetMetadataError};
 
     #[test]
     fn rejects_zero_asset_identifier() {
@@ -106,5 +160,42 @@ mod tests {
         let descriptor = AssetDescriptor::new(42, 4096).expect("valid metadata");
         assert_eq!(descriptor.id().get(), 42);
         assert_eq!(descriptor.byte_len(), 4096);
+    }
+
+    #[test]
+    fn asset_load_state_preserves_lifecycle_and_typed_failure() {
+        let not_loaded: AssetLoadState<u32, &'static str> = AssetLoadState::NotLoaded;
+        let loading: AssetLoadState<u32, &'static str> = AssetLoadState::Loading;
+        let ready = AssetLoadState::<u32, &'static str>::Ready(42);
+        let failed = AssetLoadState::<u32, &'static str>::Failed("decode failed");
+
+        assert!(matches!(not_loaded, AssetLoadState::NotLoaded));
+        assert!(loading.is_loading());
+        assert_eq!(ready.as_ready(), Some(&42));
+        assert_eq!(failed.as_error(), Some(&"decode failed"));
+        assert_eq!(
+            failed.map(|value| value.to_string()),
+            AssetLoadState::Failed("decode failed")
+        );
+    }
+
+    #[test]
+    fn asset_load_state_map_preserves_non_ready_states() {
+        let not_loaded: AssetLoadState<u32, &'static str> = AssetLoadState::NotLoaded;
+        let loading: AssetLoadState<u32, &'static str> = AssetLoadState::Loading;
+        let failed: AssetLoadState<u32, &'static str> = AssetLoadState::Failed("offline");
+
+        assert_eq!(
+            not_loaded.map(|value| value.to_string()),
+            AssetLoadState::NotLoaded
+        );
+        assert_eq!(
+            loading.map(|value| value.to_string()),
+            AssetLoadState::Loading
+        );
+        assert_eq!(
+            failed.map(|value| value.to_string()),
+            AssetLoadState::Failed("offline")
+        );
     }
 }
