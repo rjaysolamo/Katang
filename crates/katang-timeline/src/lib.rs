@@ -125,10 +125,7 @@ mod tests {
     #[test]
     fn overflowing_entry_start_is_skipped_without_blocking_valid_entries() {
         let mut timeline = Timeline::new();
-        timeline.add(
-            f64::MAX,
-            Animation::new(AnimationConfig::new(100.0)),
-        );
+        timeline.add(f64::MAX, Animation::new(AnimationConfig::new(100.0)));
         timeline.add(0.0, Animation::new(AnimationConfig::new(100.0)));
 
         timeline.play(f64::MAX);
