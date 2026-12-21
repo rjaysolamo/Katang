@@ -557,22 +557,25 @@ mod tests {
     }
 
     #[test]
-    fn bulk_world_transforms_skip_invalid_and_overflowed_nodes() {
+    fn bulk_world_transforms_skip_overflowed_nodes_and_descendants() {
         let mut graph = SceneGraph::new();
         let valid = graph.add_node(Transform3D::IDENTITY);
-        let invalid = graph.add_node(Transform3D {
-            translation: Vec3::new(f64::NAN, 0.0, 0.0),
+        let overflowed = graph.add_node(Transform3D {
+            translation: Vec3::new(f64::MAX, 0.0, 0.0),
             ..Transform3D::IDENTITY
         });
-        let child = graph.add_node(Transform3D::IDENTITY);
+        let child = graph.add_node(Transform3D {
+            translation: Vec3::new(f64::MAX, 0.0, 0.0),
+            ..Transform3D::IDENTITY
+        });
         graph
-            .set_parent(child, Some(invalid))
+            .set_parent(child, Some(overflowed))
             .expect("valid hierarchy");
 
         let worlds = graph.world_transforms();
         assert_eq!(worlds.len(), 1);
         assert_eq!(worlds[0], (valid, Transform3D::IDENTITY));
-        assert!(!worlds.iter().any(|(id, _)| *id == invalid));
+        assert!(!worlds.iter().any(|(id, _)| *id == overflowed));
         assert!(!worlds.iter().any(|(id, _)| *id == child));
     }
 
