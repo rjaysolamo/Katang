@@ -86,14 +86,14 @@ mod ios {
     use std::cell::Cell;
     use std::ffi::c_void;
     use std::marker::PhantomData;
-    use std::panic::{catch_unwind, AssertUnwindSafe};
+    use std::panic::{AssertUnwindSafe, catch_unwind};
     use std::rc::Rc;
     use std::sync::Mutex;
 
     use katang_render::FrameTimestamp;
     use katang_runtime::{FrameCallback, NativeRuntime, RuntimeState};
     use objc2::rc::Retained;
-    use objc2::{define_class, msg_send, sel, AnyThread, DefinedClass};
+    use objc2::{AnyThread, DefinedClass, define_class, msg_send, sel};
     use objc2_foundation::{NSObject, NSRunLoop, NSRunLoopCommonModes, NSThread};
     use objc2_quartz_core::CADisplayLink;
 
@@ -367,7 +367,7 @@ pub use ios::IosFrameAdapter;
 
 #[cfg(test)]
 mod tests {
-    use super::{timestamp_to_nanos, FrameAdapterError};
+    use super::{FrameAdapterError, timestamp_to_nanos};
 
     #[test]
     fn converts_monotonic_seconds_to_nanoseconds() {
