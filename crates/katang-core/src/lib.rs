@@ -83,6 +83,14 @@ impl AnimationConfig {
     }
 }
 
+fn normalize_non_negative(value: f64) -> f64 {
+    if value.is_finite() {
+        value.max(0.0)
+    } else {
+        0.0
+    }
+}
+
 /// A sampled animation frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AnimationFrame {
@@ -108,7 +116,12 @@ pub struct Animation {
 impl Animation {
     /// Creates an idle animation.
     #[must_use]
-    pub fn new(config: AnimationConfig) -> Self {
+    pub fn new(mut config: AnimationConfig) -> Self {
+        // AnimationConfig has public fields for ergonomic construction, so
+        // normalize them again at this boundary to preserve runtime invariants.
+        config.duration_ms = normalize_non_negative(config.duration_ms);
+        config.delay_ms = normalize_non_negative(config.delay_ms);
+
         Self {
             config,
             state: AnimationState::Idle,
@@ -303,6 +316,30 @@ mod tests {
         let frame = animation.tick(0.0).expect("zero duration frame");
         assert!(frame.completed);
         assert_eq!(animation.state(), AnimationState::Completed);
+    }
+
+    #[test]
+    fn direct_config_construction_preserves_finite_non_negative_invariants() {
+        for duration_ms in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0] {
+            let mut animation = Animation::new(AnimationConfig {
+                duration_ms,
+                delay_ms: 0.0,
+            });
+            animation.play(0.0);
+            let frame = animation.tick(0.0).expect("normalized zero duration");
+            assert_eq!(frame.progress, 1.0);
+            assert!(frame.completed);
+        }
+
+        for delay_ms in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, -1.0] {
+            let mut animation = Animation::new(AnimationConfig {
+                duration_ms: 100.0,
+                delay_ms,
+            });
+            animation.play(0.0);
+            let frame = animation.tick(50.0).expect("normalized zero delay");
+            assert_eq!(frame.progress, 0.5);
+        }
     }
 
     #[test]
