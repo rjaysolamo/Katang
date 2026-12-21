@@ -290,11 +290,7 @@ fn fixed_distance_position(
     if !length.is_finite() || length == 0.0 {
         return Err(ConstraintError::NonFiniteResult);
     }
-    let direction = Vec3::new(
-        scaled.x / length,
-        scaled.y / length,
-        scaled.z / length,
-    );
+    let direction = Vec3::new(scaled.x / length, scaled.y / length, scaled.z / length);
 
     let position = Vec3::new(
         anchor.x + direction.x * distance,
