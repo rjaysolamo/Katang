@@ -24,7 +24,7 @@ guides linked below; it does not define additional APIs or promise backend capab
 | [katang-text-animation](https://docs.rs/katang-text-animation) | Grouping supplied glyph ranges and calculating stagger offsets | Font shaping, glyph rasterization, and text layout belong to an external text stack. |
 | [katang-gesture](https://docs.rs/katang-gesture) | Deterministic drag, swipe, and two-pointer tracking | The host translates events, coordinates, pointer identity, cancellation, and timestamps. |
 | [katang-audio](https://docs.rs/katang-audio) | Validated audio envelope and frequency-band samples | Accepts analysis results; it does not capture, decode, play, or analyze audio. |
-| [katang-render](https://docs.rs/katang-render) | Backend-independent draw commands, frame contracts, and CPU reference rendering | The CPU renderer is a correctness baseline, not a GPU-accelerated renderer. |
+| [katang-render](https://docs.rs/katang-render) | Backend-independent draw commands, frame contracts, CPU reference rendering, validated asset descriptors, host-managed load states, and bounded asset caching | The CPU renderer is a correctness baseline, not a GPU-accelerated renderer. Asset I/O and decoded/GPU memory accounting remain host/backend responsibilities. |
 | [katang-runtime](https://docs.rs/katang-runtime) | Host-driven frame and suspend/resume lifecycle coordination | The host owns the event loop and frame scheduling. |
 | [katang-wasm](https://docs.rs/katang-wasm) | Browser timestamp, lifecycle, canvas-surface, and Canvas 2D command boundary | Browser bindings are compiled for `wasm32`; the browser owns animation-frame callbacks and DOM events. |
 
