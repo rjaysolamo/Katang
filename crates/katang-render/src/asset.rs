@@ -83,7 +83,6 @@ impl std::fmt::Display for AssetMetadataError {
 
 impl std::error::Error for AssetMetadataError {}
 
-
 /// Host-managed lifecycle state for loading an asset.
 ///
 /// This enum models state only; it does not start tasks, perform I/O, retry
@@ -162,6 +161,7 @@ mod tests {
         assert_eq!(descriptor.id().get(), 42);
         assert_eq!(descriptor.byte_len(), 4096);
     }
+
     #[test]
     fn asset_load_state_preserves_lifecycle_and_typed_failure() {
         let not_loaded: AssetLoadState<u32, &'static str> = AssetLoadState::NotLoaded;
@@ -182,9 +182,17 @@ mod tests {
         let loading: AssetLoadState<u32, &'static str> = AssetLoadState::Loading;
         let failed: AssetLoadState<u32, &'static str> = AssetLoadState::Failed("offline");
 
-        assert_eq!(not_loaded.map(|value| value.to_string()), AssetLoadState::NotLoaded);
-        assert_eq!(loading.map(|value| value.to_string()), AssetLoadState::Loading);
-        assert_eq!(failed.map(|value| value.to_string()), AssetLoadState::Failed("offline"));
+        assert_eq!(
+            not_loaded.map(|value| value.to_string()),
+            AssetLoadState::NotLoaded
+        );
+        assert_eq!(
+            loading.map(|value| value.to_string()),
+            AssetLoadState::Loading
+        );
+        assert_eq!(
+            failed.map(|value| value.to_string()),
+            AssetLoadState::Failed("offline")
+        );
     }
-
 }
