@@ -6,7 +6,7 @@
 
 use crate::metal_context::{MetalContext, MetalContextError};
 use crate::metal_pipeline::MetalPipeline;
-use crate::metal_readback::{validate_frame, MetalParityError, PixelMismatch};
+use crate::metal_readback::{MetalParityError, PixelMismatch, validate_frame};
 use crate::metal_surface::MetalSurface;
 use crate::metal_targets::{MetalCompositingTargets, MetalTargetsError};
 use katang_render::{DrawCommand, Pixel, Rect, RenderFrame, RenderSize};
