@@ -65,3 +65,8 @@ See the [API documentation](https://docs.rs/katang-transform) for constructors, 
 ## License
 
 MIT OR Apache-2.0.
+
+
+## Scene graph transform validation
+
+Scene graph nodes accept only finite transform components. `add_node` replaces a non-finite initial transform with `Transform3D::IDENTITY` because node creation is infallible; use `set_local_transform` to update an existing node, which returns `SceneGraphError::NonFiniteTransform` and leaves the graph unchanged for invalid input. `world_transform` reports invalid stored transforms and arithmetic overflow. The infallible bulk `world_transforms` traversal omits nodes whose local or composed world transform is non-finite.
