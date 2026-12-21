@@ -1,6 +1,6 @@
 # API stability and compatibility policy
 
-KATANG is currently version `0.1.2`. Its public APIs are experimental and may change before the first stable `1.0.0` release. A successful build or a published `0.x` crate does not imply a stable API guarantee.
+KATANG is currently version `0.1.3`. Its public APIs are experimental and may change before the first stable `1.0.0` release. A successful build or a published `0.x` crate does not imply a stable API guarantee.
 
 This policy defines how compatibility changes are reviewed and communicated. It does not promise that every pre-1.0 change is backwards-compatible.
 
@@ -63,5 +63,7 @@ Every pull request that changes a public API or documented behavior must:
 Review the generated release-plz diff before merging it. The release PR is the maintainer approval point for crate versions and changelog entries. Do not infer API compatibility from CI success alone.
 
 ## 1.0 readiness gate
+
+Use the [1.0 release readiness checklist](docs/RELEASE_READINESS.md) to track the evidence and maintainer reviews required before a stable release.
 
 Before declaring any crate stable at `1.0.0`, maintainers must review its public API, error and validation contracts, MSRV, supported targets, examples, and known limitations. The review must identify APIs that remain experimental or unsupported. Do not declare the entire workspace stable while a crate or platform integration still has unresolved compatibility guarantees.
